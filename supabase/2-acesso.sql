@@ -47,6 +47,6 @@ BEGIN
     GRANT SELECT ON public.precos_atuais TO authenticated;
   END IF;
   IF to_regclass('public.fotos_cartas') IS NOT NULL THEN
-    GRANT SELECT, INSERT, UPDATE, DELETE ON public.fotos_cartas TO authenticated;
+    GRANT SELECT, INSERT, UPDATE ON public.fotos_cartas TO authenticated;
   END IF;
 END $$;

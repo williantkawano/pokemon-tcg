@@ -80,7 +80,6 @@ th{text-align:left;font-size:10.5px;font-weight:600;color:#334155}th,td{padding:
 .quem button{display:block;max-width:100%;border:0;background:none;padding:0;min-height:0;text-align:left;font-weight:700;font-size:12px;line-height:1.35;color:var(--tinta);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.quem button:hover{background:none;text-decoration:underline}
 .acoes{width:1px}.acoes div{display:flex;gap:4px;justify-content:flex-end}.acoes button{padding:3px 8px;min-height:24px;border-radius:6px;font-size:10px;white-space:nowrap}.acoes .coral{background:#df58741f;border-color:var(--linha-rosa);color:var(--coral-texto)}.acoes button:disabled{opacity:.4}
 #d-foto{border:0;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}#d-foto button{flex:1 1 auto;min-height:28px;padding:3px 8px;font-size:11px}
-#pacote{margin-top:22px;padding-top:14px;border-top:1px solid #1e293b14}#pacote p{margin:4px 0 8px;font-size:12px}
 #rapido{width:min(400px,calc(100vw - 20px));padding:18px;border-radius:16px}#rapido h2{font-size:16px}#rapido p{margin:4px 0 0;font-size:12px}#rapido .campos{margin-top:14px;grid-template-columns:1fr 1fr}.rp-botoes{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 
 /* Entrar */

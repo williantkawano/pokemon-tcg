@@ -95,14 +95,14 @@ function imagens(lingua, colecao) {
 }
 /* Fotos suas, guardadas no Supabase. Valem mais que a imagem do catálogo e só são baixadas quando aparecem na tela. */
 const FOTO = /^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/=]+$/;
-const comFoto = new Set(), fotos = new Map(); let semFotos = false, pedidas = null;
+const comFoto = new Set(), fotos = new Map(), externas = new Map(); let semFotos = false, pedidas = null;
 async function lerFotos() {
-  comFoto.clear(); fotos.clear(); semFotos = false;
+  comFoto.clear(); fotos.clear(); externas.clear(); semFotos = false;
   for (let ultima = ''; ;) {
-    const { data, error } = await sb.from('fotos_cartas').select('carta_id').gt('carta_id', ultima).order('carta_id').limit(1000);
-    if (error) { if (['PGRST205', '42P01', '42501'].includes(error.code)) { semFotos = true; return; } throw error; }
+    const { data, error } = await sb.from('fotos_cartas').select('carta_id,imagem,tem_foto').gt('carta_id', ultima).order('carta_id').limit(1000);
+    if (error) { if (['PGRST205', '42P01', '42501', '42703'].includes(error.code)) { semFotos = true; return; } throw error; }
     if (!data.length) return;
-    for (const f of data) comFoto.add(f.carta_id);
+    for (const f of data) { if (f.tem_foto) comFoto.add(f.carta_id); if (f.imagem) externas.set(f.carta_id, f.imagem); }
     ultima = data.at(-1).carta_id;
   }
 }
@@ -118,7 +118,16 @@ function foto(id) {
   }
   return fotos.get(id);
 }
-const imagemOk = u => typeof u === 'string' && (u.startsWith('https://assets.tcgdex.net/') || FOTO.test(u));
+/* Segundo catálogo, o Scrydex, para coleções que no TCGdex estão sem imagem. Ele permite usar o endereço das imagens direto.
+   A Coleção Clássica de 30 Anos usa lá o número original de cada carta. */
+const SCRYDEX = { M2a: 'm2a_ja', PMCG2: 'base2_ja', mep: 'mep', svp: 'svp', smp: 'smp', 'swsh4.5sv': 'swsh45sv', 'swsh12.5gg': 'swsh12pt5gg', '2021swsh': 'mcd21', '30th-c': 'me55c' };
+const CLASSICAS = '4 5 11 11g 18 19 25 33 41 43 47 50 57 58 69 85 89 94 99 100 101 106p 106m 106 108 114 123 138 149 203'.split(' ');
+function noScrydex(id) {
+  const c = colecaoDaCarta(id), n = id.slice(c.length + 1).replace(/^0+(?=\d)/, ''), colecao = Object.hasOwn(SCRYDEX, c) && SCRYDEX[c], numero = c === '30th-c' ? CLASSICAS[n - 1] : n;
+  return colecao && numero && `https://images.scrydex.com/pokemon/${colecao}-${numero}`;
+}
+const noTamanho = (u, tamanho) => u && `${u}/${u.startsWith('https://images.scrydex.com/') ? tamanho === 'high' ? 'large' : 'small' : tamanho + '.webp'}`;
+const imagemOk = u => typeof u === 'string' && (/^https:\/\/(assets\.tcgdex\.net|images\.scrydex\.com)\//.test(u) || FOTO.test(u));
 /* Quadro da imagem: mostra o nome até a imagem carregar, e continua com ele se não houver imagem. */
 function quadro(legenda, fontes, logo) {
   const q = el('div', { className: 'img' + (logo ? ' logo' : '') }, el('span', { textContent: legenda }));
@@ -136,14 +145,14 @@ function quadro(legenda, fontes, logo) {
 }
 function imagemDoItem(i, tamanho = 'low') {
   const legenda = i.nome + (i.id_impresso ? `\n${i.id_impresso}` : '');
-  const minha = i.carta_id && comFoto.has(i.carta_id) ? [() => foto(i.carta_id)] : [];
+  const minha = i.carta_id && comFoto.has(i.carta_id) ? [() => foto(i.carta_id)] : [], externa = i.carta_id ? [() => noTamanho(externas.get(i.carta_id), tamanho)] : [];
   if (i.tipo === 'carta' && i.carta_id && !i.carta_id.startsWith('man-')) {
     const c = colecaoDaCarta(i.carta_id), linguas = i.idioma === 'PT' ? ['pt', 'en'] : i.idioma === 'ES' ? ['es', 'en', 'pt'] : i.idioma === 'JP' ? ['ja', 'en', 'pt'] : ['en', 'pt'];
-    return quadro(legenda, [...minha, ...linguas.map(l => async () => { const u = (await imagens(l, c)).cartas[i.carta_id]; return u && `${u}/${tamanho}.webp`; })]);
+    return quadro(legenda, [...minha, ...linguas.map(l => async () => { const u = (await imagens(l, c)).cartas[i.carta_id]; return noTamanho(u, tamanho); }), ...externa, () => noTamanho(noScrydex(i.carta_id), tamanho)]);
   }
   const m = i.tipo === 'selado' && /^sel-(.+?)_/.exec(i.sku);
   if (m) return quadro(legenda, ['pt', 'en'].map(l => async () => { const u = (await imagens(l, m[1])).logo; return u && u + '.webp'; }), true);
-  return quadro(legenda, minha);
+  return quadro(legenda, [...minha, ...externa]);
 }
 
 /* ---------- Referência de preço de fora, em reais ----------
@@ -289,7 +298,7 @@ async function iniciar() {
   try { c = validaConexao(c.url, c.chave); sb = window.supabase.createClient(c.url, c.chave, { auth: { detectSessionInUrl: false } }); }
   catch (e) { sb = null; entrada('f-conexao'); $('f-conexao').querySelector('.aviso').textContent = explica(e); return; }
   $('trocar').hidden = !guarda.ler('conexao');
-  sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { itens = []; dadosGrafico = null; vezGrafico++; chaveTopo = ''; for (const k of ['g-qtd', 'g-preco', 'g-tabela', 'n-topo']) $(k).replaceChildren(); carregado = false; todas = false; vezRef++; refs.clear(); comFoto.clear(); fotos.clear(); semRef.clear(); semResposta.clear(); $('lista').replaceChildren(); for (const d of ['d', 'rapido']) if ($(d).open) $(d).close(); entrada('f-login'); } });
+  sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { itens = []; dadosGrafico = null; vezGrafico++; chaveTopo = ''; for (const k of ['g-qtd', 'g-preco', 'g-tabela', 'n-topo']) $(k).replaceChildren(); carregado = false; todas = false; vezRef++; refs.clear(); comFoto.clear(); fotos.clear(); externas.clear(); semRef.clear(); semResposta.clear(); $('lista').replaceChildren(); for (const d of ['d', 'rapido']) if ($(d).open) $(d).close(); entrada('f-login'); } });
   const { data } = await sb.auth.getSession();
   if (data.session) await abrir(); else entrada('f-login');
 }
@@ -742,25 +751,7 @@ $('d-foto-arquivo').onchange = () => {
   const a = $('d-foto-arquivo').files[0]; $('d-foto-arquivo').value = ''; if (!a) return;
   gravaFoto(async id => { tira(await sb.from('fotos_cartas').upsert({ carta_id: id, foto: await reduz(a), atualizado_em: new Date().toISOString() })); comFoto.add(id); }, 'Foto guardada no Supabase.');
 };
-$('d-foto-tirar').onclick = () => gravaFoto(async id => { tira(await sb.from('fotos_cartas').delete().eq('carta_id', id)); comFoto.delete(id); }, 'Foto retirada.');
-/* Pacote: várias fotos em um arquivo só. Pula cartas que não estão no estoque e as que já têm foto. */
-$('pct-por').onclick = () => { $('pct-msg').textContent = semFotos ? FALTA_FOTOS : ''; if (!semFotos) $('pct-arquivo').click(); };
-$('pct-arquivo').onchange = async () => {
-  const a = $('pct-arquivo').files[0], diz = t => { $('pct-msg').textContent = t; }; $('pct-arquivo').value = ''; if (!a) return;
-  $('pct-por').disabled = true;
-  try {
-    let p; try { p = Object.entries(JSON.parse(await a.text()).fotos); } catch { throw new Error('Este arquivo não é um pacote de fotos.'); }
-    const minhas = new Set(itens.map(i => i.carta_id)), boas = p.filter(([, f]) => FOTO.test(f)), novas = boas.filter(([id]) => minhas.has(id) && !comFoto.has(id)), fora = boas.filter(([id]) => !minhas.has(id)).length;
-    for (let n = 0; n < novas.length; n += 10) {
-      const l = novas.slice(n, n + 10); diz(`Guardando ${inteiro(n + l.length)} de ${inteiro(novas.length)}…`);
-      tira(await sb.from('fotos_cartas').upsert(l.map(([carta_id, foto]) => ({ carta_id, foto })), { ignoreDuplicates: true }));
-      for (const [id] of l) { comFoto.add(id); fotos.delete(id); }
-    }
-    chaveTopo = '';
-    diz(`${plural(novas.length, 'foto guardada', 'fotos guardadas')}.` + (fora ? ` ${plural(fora, 'foto ficou', 'fotos ficaram')} de fora, porque a carta não está no estoque.` : ''));
-  } catch (e) { diz(explica(e)); } finally { $('pct-por').disabled = false; }
-};
-
+$('d-foto-tirar').onclick = () => gravaFoto(async id => { tira(await sb.from('fotos_cartas').update({ foto: null }).eq('carta_id', id)); comFoto.delete(id); }, 'Foto retirada.');
 /* Compra e venda rápidas, pelos botões da lista. */
 let rapido = null;
 function abreRapido(id, tipo) {
