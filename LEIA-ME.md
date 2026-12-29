@@ -1,6 +1,6 @@
-# Porygon TCG: estoque da loja
+# Dieiqui TCG: estoque da loja
 
-Aplicativo para ver e editar o estoque guardado no Supabase, no celular e no computador. As imagens vêm do catálogo gratuito [TCGdex](https://tcgdex.dev). O layout de fichário, em rosa-coral e azul-ciano, segue o HTML de referência do Will.
+Aplicativo para ver e editar o estoque guardado no Supabase, no celular e no computador. As imagens vêm do catálogo gratuito [TCGdex](https://tcgdex.dev). O layout de fichário é em rosa-coral e azul-ciano.
 
 Este repositório é público. Ele tem só o código: nenhuma carta, custo ou senha.
 
@@ -8,7 +8,7 @@ Este repositório é público. Ele tem só o código: nenhuma carta, custo ou se
 
 1. **Crie o seu usuário.** No Supabase, abra [Authentication > Users](https://supabase.com/dashboard/project/_/auth/users), clique em **Add user**, informe e-mail e senha e deixe **Auto Confirm User** marcado.
 2. **Feche o cadastro.** Em [Authentication > Sign In / Providers](https://supabase.com/dashboard/project/_/auth/providers), desligue **Allow new users to sign up**. Assim, ninguém mais cria conta.
-3. **Prepare o banco.** Abra o [SQL Editor](https://supabase.com/dashboard/project/_/sql/new), cole todo o conteúdo de [`supabase/3-app.sql`](supabase/3-app.sql) e clique em **Run**. O resultado deve mostrar só o seu e-mail.
+3. **Prepare o banco.** Abra o [SQL Editor](https://supabase.com/dashboard/project/_/sql/new), cole todo o conteúdo de [`supabase/3-app.sql`](supabase/3-app.sql) e clique em **Run**. O resultado deve mostrar só o seu e-mail. Se você já rodou uma versão antiga deste arquivo, rode a atual de novo: ela não apaga nada.
 4. **Conecte o aplicativo.** Abra o `index.html`. Ele pede o endereço do projeto e a chave pública, que começa com `sb_publishable_` e fica em [Settings > API Keys](https://supabase.com/dashboard/project/_/settings/api-keys).
 5. **Entre** com o e-mail e a senha do passo 1.
 
@@ -20,8 +20,9 @@ Para não digitar o endereço e a chave em cada aparelho, preencha o `config.js`
 
 | Tela | Para quê |
 | --- | --- |
-| Meu estoque | Ver os totais e as coleções com mais cartas, folhear o fichário (3×3, 4×3 ou 6×4) ou usar a lista, buscar, filtrar e baixar a planilha |
-| Ficha (toque no item) | Mudar nome, ID, coleção, artista, preço, custo, caixa e situação; registrar entrada, venda, contagem ou perda; ver o histórico |
+| Meu estoque | Ver os totais e as coleções com mais cartas, folhear o fichário (8×5, 6×4 ou 4×3; três colunas no celular) ou usar a lista, buscar, filtrar e baixar a planilha |
+| Abas | **Tudo da loja** soma Cartas, Selados e Bulk. **Coleção pessoal** é separada |
+| Ficha (toque no item) | Mudar nome, ID, coleção, artista, preço, custo, caixa e situação; registrar entrada, venda, contagem ou perda; mover unidades para outra aba; ver a referência de preço e o histórico |
 | Adicionar | Registrar carta pelo número ou nome, selado, lote ou carta fora do catálogo |
 
 ## Como o aplicativo decide
@@ -32,7 +33,11 @@ Para não digitar o endereço e a chave em cada aparelho, preencha o `config.js`
 - **Nome, ID, coleção e artista são da carta.** Mudar em uma versão muda em todas.
 - **Lucro previsto** é preço menos custo, só dos itens que têm os dois. Não desconta taxas, embalagem nem impostos.
 - **Imagem:** procura primeiro no idioma da carta e depois em outro. Se não houver, mostra o nome. Selados mostram o logo da coleção.
-- **Referência em euro** é a média europeia do Cardmarket no dia do registro. Não é o preço do Brasil.
+- **Bulk** é para vender por volume e entra nos totais da loja. Lotes ficam sempre em Bulk ou na coleção pessoal. Uma carta movida para Bulk vai sem preço, porque o preço avulso não vale para o volume.
+- **Coleção pessoal** nunca entra no valor, no custo, no lucro nem na contagem da loja. A mesma carta pode ter unidades na loja e na coleção: são dois itens, e o código do segundo termina em `~pessoal`.
+- **Referência estrangeira** vem da TCGdex: média de 30 dias do Cardmarket (Europa, euro) ou, na falta dela, preço de mercado do TCGplayer (Estados Unidos, dólar). Não é o preço do Brasil, não separa idioma nem estado e nunca muda o seu preço sozinha.
+- **Cotação:** Banco Central, última venda publicada. Se ele não responder, o aplicativo usa o Frankfurter. A ficha mostra a cotação e a data usadas.
+- **Quando atualiza:** as cartas que estão na tela, se a referência tiver mais de 24 horas. **Atualizar referências** faz o estoque todo. O Supabase guarda uma referência por dia na tabela `precos_referencia`, que também servirá para outras fontes, como a MYP.
 
 ## Cartas registradas por foto
 
@@ -52,7 +57,7 @@ Em Settings > Pages do repositório, escolha **Deploy from a branch**, `main` e 
 
 | Mensagem | O que fazer |
 | --- | --- |
-| Falta preparar o Supabase | Faça o passo 3 |
+| Falta preparar o Supabase | Faça o passo 3, com o arquivo atual |
 | Falta liberar este login | Rode o passo 3 com o seu e-mail na linha `v_email` |
 | Sem conexão com o Supabase | O projeto grátis pausa após cerca de uma semana com pouco uso. Reative no painel |
 | Esqueci a senha | No Supabase, crie outro usuário e rode o passo 3 com o novo e-mail em `v_email` |
@@ -69,6 +74,10 @@ O plano grátis não faz backup. Use `7-Backup-da-nuvem.cmd`, na pasta `estoque-
 | `supabase/3-app.sql` | Funções que o aplicativo usa para gravar, e a liberação do seu login |
 | `vendor/` | Biblioteca do Supabase 2.121.0 e fonte Inter, com as licenças |
 
-Para mudar as cores, edite as primeiras linhas do `estilo.css`.
+## Trocar o nome, o logo e as cores
+
+- **Logo:** substitua o arquivo `logo.svg` por outro com o mesmo nome, quadrado. O atual é um desenho provisório inspirado no Jake, de Hora de Aventura, personagem da Cartoon Network. Troque antes de usar a marca em uma loja pública.
+- **Nome:** "Dieiqui TCG" é provisório. Está no `index.html` (título e cabeçalho) e no `app.webmanifest`.
+- **Cores:** primeiras linhas do `estilo.css`.
 
 Projeto pessoal, sem vínculo com a Nintendo, a Creatures, a GAME FREAK ou a The Pokémon Company.

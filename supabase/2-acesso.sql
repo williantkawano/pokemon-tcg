@@ -38,3 +38,12 @@ DROP POLICY IF EXISTS dono ON public.movimentacoes;
 CREATE POLICY dono ON public.cartas TO authenticated USING ((SELECT privado.e_dono())) WITH CHECK ((SELECT privado.e_dono()));
 CREATE POLICY dono ON public.itens_estoque TO authenticated USING ((SELECT privado.e_dono())) WITH CHECK ((SELECT privado.e_dono()));
 CREATE POLICY dono ON public.movimentacoes TO authenticated USING ((SELECT privado.e_dono())) WITH CHECK ((SELECT privado.e_dono()));
+
+-- O aplicativo cria estas em 3-app.sql. O REVOKE acima tira a permissão delas, então devolve aqui.
+DO $$
+BEGIN
+  IF to_regclass('public.precos_referencia') IS NOT NULL THEN
+    GRANT SELECT, INSERT, UPDATE ON public.precos_referencia TO authenticated;
+    GRANT SELECT ON public.precos_atuais TO authenticated;
+  END IF;
+END $$;

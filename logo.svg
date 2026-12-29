@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Logo provisório: desenho próprio inspirado no Jake. Para trocar, substitua este arquivo por outro logo.svg quadrado. -->
+  <rect width="100" height="100" rx="22" fill="#dff2fa"/>
+  <g stroke="#1e293b" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="12" y="13" width="31" height="44" rx="4" fill="#df5874" transform="rotate(-16 27 35)"/>
+    <rect x="57" y="13" width="31" height="44" rx="4" fill="#4ca4ce" transform="rotate(16 73 35)"/>
+    <path d="M27 36c-7-1-10 5-6 10M73 36c7-1 10 5 6 10" fill="#eeb136"/>
+    <path d="M50 21c-19 0-28 13-28 31 0 11-3 17-3 27 0 9 6 13 13 13h36c7 0 13-4 13-13 0-10-3-16-3-27 0-18-9-31-28-31z" fill="#f4bd45"/>
+    <circle cx="36" cy="46" r="9.5" fill="#fff"/><circle cx="64" cy="46" r="9.5" fill="#fff"/>
+    <path d="M50 51c-9 0-14 5-15 13-1 7-3 9-3 13 0 5 8 6 10 0l1-7h14l1 7c2 6 10 5 10 0 0-4-2-6-3-13-1-8-6-13-15-13z" fill="#f4bd45"/>
+    <path d="M43 70c3 4 11 4 14 0" fill="none"/>
+  </g>
+  <ellipse cx="50" cy="55" rx="6.5" ry="4.5" fill="#1e293b"/>
+  <circle cx="37.500" cy="46" r="6" fill="#1e293b"/><circle cx="62.500" cy="46" r="6" fill="#1e293b"/>
+  <circle cx="39.500" cy="43.500" r="2" fill="#fff"/><circle cx="64.500" cy="43.500" r="2" fill="#fff"/>
+</svg>
