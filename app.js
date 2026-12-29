@@ -136,15 +136,15 @@ function validaConexao(url, chave) {
 const TELAS = ['entrar', 'estoque', 'adicionar'];
 function tela(nome) {
   for (const t of TELAS) $('t-' + t).hidden = t !== nome;
-  $('nav').hidden = nome === 'entrar';
-  for (const b of document.querySelectorAll('[data-tela]')) b.toggleAttribute('aria-current', b.dataset.tela === nome);
+  $('topo').hidden = $('acoes').hidden = nome === 'entrar';
+  for (const b of $('nav').children) if (b.dataset.tela === nome) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   if (nome === 'adicionar') modo(modoAtual);
 }
 function entrada(parte) {
   for (const p of ['f-conexao', 'f-login', 'bloqueio']) $(p).hidden = p !== parte;
   tela('entrar');
 }
-function bloqueio(titulo, texto) { $('b-titulo').textContent = titulo; $('b-texto').textContent = texto; entrada('bloqueio'); $('nav').hidden = !sb; }
+function bloqueio(titulo, texto) { $('b-titulo').textContent = titulo; $('b-texto').textContent = texto; entrada('bloqueio'); $('acoes').hidden = !sb; }
 
 async function iniciar() {
   let c = conexao();
@@ -199,10 +199,12 @@ $('sair').onclick = async () => { const { error } = await sb.auth.signOut({ scop
 for (const b of document.querySelectorAll('[data-tela]')) b.onclick = () => { if (b.dataset.tela === 'estoque' && !carregado) abrir(); else tela(b.dataset.tela); };
 
 /* ---------- 4. Lista do estoque ---------- */
-let limite = 60, visao = guarda.ler('visao') || 'fotos';
+let pagina = 1, tipo = '', visao = guarda.ler('visao') || 'fotos', folha = guarda.ler('folha') || 3;
+const POR_FOLHA = { 3: 9, 4: 12, 6: 24 }, POR_LISTA = 50;
+if (!POR_FOLHA[folha]) folha = 3;
 function montaColecoes() {
   const s = $('q-colecao'), v = s.value, nomes = [...new Set(itens.map(i => i.colecao).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt'));
-  opcoes(s, [['', 'Todas'], ...nomes.map(n => [n])]); s.value = nomes.includes(v) ? v : '';
+  opcoes(s, [['', 'Todas as coleções'], ...nomes.map(n => [n])]); s.value = nomes.includes(v) ? v : '';
 }
 const ordemNumero = new Intl.Collator('pt', { numeric: true });
 function filtrados() {
@@ -210,7 +212,7 @@ function filtrados() {
   const r = itens.filter(i => {
     if (sit === 'zero' ? i.quantidade > 0 : i.quantidade === 0) return false;
     if (col && i.colecao !== col) return false;
-    if (['carta', 'selado', 'lote'].includes(sit) && i.tipo !== sit) return false;
+    if (tipo && i.tipo !== tipo) return false;
     if (sit === 'sempreco' && i.preco != null) return false;
     if (sit === 'semcaixa' && i.local) return false;
     if (['a_venda', 'reservado'].includes(sit) && i.situacao !== sit) return false;
@@ -223,41 +225,79 @@ function filtrados() {
 const versao = i => i.tipo === 'carta' ? [nomeDe(IDIOMAS, i.idioma), i.acabamento, i.estado].filter(Boolean).join(', ')
   : i.tipo === 'selado' ? [nomeDe(IDIOMAS, i.idioma), i.unidades_por_caixa > 1 && `${i.unidades_por_caixa} por caixa`, i.embalagem === 'avariada' && 'com avaria'].filter(Boolean).join(', ')
   : nomeDe(IDIOMAS, i.idioma) ?? '';
-function desenha() {
-  const vivos = itens.filter(i => i.quantidade > 0), soma = (l, f) => l.reduce((t, i) => t + f(i), 0);
-  $('n-cartas').textContent = inteiro(soma(vivos.filter(i => i.tipo !== 'selado'), i => i.quantidade));
-  $('n-selados').textContent = inteiro(soma(vivos.filter(i => i.tipo === 'selado'), i => i.quantidade));
-  $('n-itens').textContent = inteiro(vivos.length);
+const soma = (l, f) => l.reduce((t, i) => t + f(i), 0);
+const plural = (n, um, varios) => `${inteiro(n)} ${n === 1 ? um : varios}`;
+function painel() {
+  const vivos = itens.filter(i => i.quantidade > 0), cartas = vivos.filter(i => i.tipo !== 'selado'), ambos = vivos.filter(i => i.preco != null && i.custo != null);
+  const semPreco = vivos.filter(i => i.preco == null).length, semCusto = vivos.filter(i => i.custo == null).length;
   $('n-valor').textContent = reais(soma(vivos, i => i.quantidade * (i.preco ?? 0)));
-  $('n-sempreco').textContent = inteiro(vivos.filter(i => i.preco == null).length);
-  const r = filtrados(), mostra = r.slice(0, limite);
-  $('resumo').textContent = `${inteiro(r.length)} ${r.length === 1 ? 'item' : 'itens'}, ${inteiro(soma(r, i => i.quantidade))} unidades`;
-  $('mais').hidden = r.length <= limite;
-  $('v-fotos').setAttribute('aria-pressed', visao === 'fotos'); $('v-tabela').setAttribute('aria-pressed', visao !== 'fotos');
-  if (!r.length) return $('lista').replaceChildren(el('p', { className: 'vazio', textContent: itens.length ? 'Nenhum item com esses filtros. Limpe a busca ou escolha outra coleção.' : 'O estoque está vazio. Toque em Adicionar para registrar a primeira carta.' }));
-  $('lista').replaceChildren(visao === 'fotos' ? el('ul', { className: 'grade' }, ...mostra.map(cartao)) : tabela(mostra));
+  $('n-sempreco').textContent = semPreco ? `${plural(semPreco, 'item', 'itens')} sem preço` : 'Todos os itens têm preço';
+  $('n-custo').textContent = reais(soma(vivos, i => i.quantidade * (i.custo ?? 0)));
+  $('n-semcusto').textContent = semCusto ? `${plural(semCusto, 'item', 'itens')} sem custo` : 'Todos os itens têm custo';
+  /* Só entra no lucro o item que tem preço e custo. */
+  const lucro = soma(ambos, i => i.quantidade * (i.preco - i.custo)), pago = soma(ambos, i => i.quantidade * i.custo);
+  $('n-lucro').textContent = ambos.length ? (lucro > 0 ? '+' : '') + reais(lucro) : '–';
+  $('n-lucro').className = !ambos.length ? '' : lucro < 0 ? 'queda' : 'alta';
+  $('n-lucrot').textContent = ambos.length ? `${plural(ambos.length, 'item', 'itens')} com preço e custo, sem taxas` : 'Preencha preço e custo para ver';
+  $('n-pct').hidden = !pago; $('n-pct').className = lucro < 0 ? 'queda' : 'alta';
+  if (pago) $('n-pct').textContent = `${lucro > 0 ? '+' : ''}${(lucro / pago * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
+  $('n-cartas').textContent = inteiro(soma(cartas, i => i.quantidade));
+  $('n-itens').textContent = inteiro(vivos.length); $('n-aba').textContent = inteiro(vivos.length);
+  $('n-selados').textContent = inteiro(soma(vivos.filter(i => i.tipo === 'selado'), i => i.quantidade));
+  const por = new Map(); for (const i of cartas) if (i.colecao && i.colecao !== 'Várias coleções') por.set(i.colecao, (por.get(i.colecao) ?? 0) + i.quantidade);
+  const top = [...por].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pt')).slice(0, 6);
+  $('barras').replaceChildren(...top.map(([nome, n]) => {
+    const barra = el('i'); barra.style.width = `${n / top[0][1] * 100}%`;
+    return el('button', { title: `Ver só ${nome}`, onclick: () => { $('q-colecao').value = nome; volta(); $('abas').scrollIntoView({ behavior: 'smooth' }); } }, el('span', { textContent: nome }), el('span', { className: 'trilho' }, barra), el('b', { textContent: inteiro(n) }));
+  }));
+  if (!top.length) $('barras').append(el('p', { textContent: 'As coleções aparecem quando houver cartas no estoque.' }));
+  $('abas').replaceChildren(...[['', 'Todos'], ['carta', 'Cartas'], ['selado', 'Selados'], ['lote', 'Lotes']].map(([v, t]) => {
+    const b = el('button', { onclick: () => { tipo = v; volta(); } }, t + ' ', el('i', { textContent: inteiro(vivos.filter(i => !v || i.tipo === v).length) }));
+    b.setAttribute('aria-pressed', tipo === v); return b;
+  }));
 }
-const selo = q => el('span', { className: 'selo' + (q ? '' : ' zero'), textContent: inteiro(q) });
-function cartao(i) {
-  const b = el('button', { className: 'carta', onclick: () => abreFicha(i.id) }, imagemDoItem(i), selo(i.quantidade), el('b', { textContent: i.nome }),
-    i.id_impresso && el('small', { textContent: i.id_impresso }), i.colecao && el('small', { textContent: i.colecao }), i.artista && el('small', { textContent: i.artista }),
-    el('small', { textContent: versao(i) }), el('small', { className: 'preco', textContent: i.preco == null ? 'Sem preço' : reais(i.preco) }));
+function desenha() {
+  painel();
+  const r = filtrados(), fichario = visao === 'fotos', por = fichario ? POR_FOLHA[folha] : POR_LISTA, total = Math.max(1, Math.ceil(r.length / por));
+  pagina = Math.min(Math.max(1, pagina), total);
+  const mostra = r.slice((pagina - 1) * por, pagina * por);
+  $('pagina').textContent = `Página ${inteiro(pagina)} de ${inteiro(total)}`;
+  $('resumo').textContent = `${plural(r.length, 'item', 'itens')}, ${plural(soma(r, i => i.quantidade), 'unidade', 'unidades')}`;
+  $('p-antes').disabled = pagina === 1; $('p-depois').disabled = pagina === total;
+  $('v-fotos').setAttribute('aria-pressed', fichario); $('v-tabela').setAttribute('aria-pressed', !fichario);
+  $('tamanhos').hidden = !fichario; for (const b of $('tamanhos').children) b.setAttribute('aria-pressed', Number(b.dataset.folha) === folha);
+  if (!r.length && itens.length) return $('lista').replaceChildren(el('p', { className: 'cartao misto', textContent: 'Nenhum item com esses filtros. Limpe a busca ou escolha outra coleção.' }));
+  if (!fichario) return $('lista').replaceChildren(tabela(mostra));
+  const vazios = Array.from({ length: por - mostra.length }, () => el('li', { className: 'livre' }, el('button', { className: 'bolso', onclick: () => tela('adicionar') }, el('b', { textContent: 'Bolso vazio' }), el('small', { textContent: 'Adicionar carta' }))));
+  $('lista').replaceChildren(el('div', { className: 'folha' }, el('ul', { className: `grade g${folha}` }, ...mostra.map(bolso), ...vazios)));
+}
+/* Volta à primeira página sempre que um filtro muda. */
+function volta() { pagina = 1; desenha(); }
+const etiqueta = (t, cor) => t && el('span', { className: 'etiqueta ' + cor, textContent: t });
+function bolso(i) {
+  const b = el('button', { className: 'bolso', onclick: () => abreFicha(i.id) },
+    el('span', { className: 'topo' }, etiqueta(i.idioma, 'rosa'), etiqueta(i.estado, 'ciano'), i.tipo === 'carta' && i.acabamento !== 'Normal' ? etiqueta(i.acabamento, 'ciano') : null, el('span', { className: 'selo' + (i.quantidade ? '' : ' zero'), textContent: inteiro(i.quantidade) + '×' })),
+    imagemDoItem(i, folha === 3 ? 'high' : 'low'),
+    el('span', { className: 'pe' }, el('b', { textContent: i.nome }), i.id_impresso && el('small', { textContent: i.id_impresso }), i.colecao && el('small', { textContent: i.colecao }), i.artista && el('small', { textContent: i.artista }),
+      el('strong', { textContent: i.preco == null ? 'Sem preço' : reais(i.preco) })));
   b.setAttribute('aria-label', `${i.nome}, ${i.id_impresso ?? i.colecao ?? ''}, ${i.quantidade} no estoque. Abrir ficha`);
   return el('li', {}, b);
 }
 function tabela(l) {
   const cab = ['', 'Pokémon', 'Qtd.', 'ID da carta', 'Coleção', 'Artista', 'Versão', 'Caixa', 'Preço'];
   const td = (t, num) => el('td', { textContent: t ?? '', className: num ? 'num' : '' });
-  return el('div', { className: 'tabela' }, el('table', {}, el('thead', {}, el('tr', {}, ...cab.map((t, k) => el('th', { textContent: t, className: k === 2 || k === 8 ? 'num' : '' })))),
+  return el('div', { className: 'tabela cartao misto' }, el('table', {}, el('thead', {}, el('tr', {}, ...cab.map((t, k) => el('th', { textContent: t, className: k === 2 || k === 8 ? 'num' : '' })))),
     el('tbody', {}, ...l.map(i => el('tr', {}, el('td', {}, imagemDoItem(i)), el('td', {}, el('button', { textContent: i.nome, onclick: () => abreFicha(i.id) })),
       td(inteiro(i.quantidade), true), td(i.id_impresso), td(i.colecao), td(i.artista), td(versao(i)), td(i.local), td(i.preco == null ? '' : reais(i.preco), true))))));
 }
 let espera;
-$('q').oninput = () => { clearTimeout(espera); espera = setTimeout(() => { limite = 60; desenha(); }, 150); };
-for (const id of ['q-colecao', 'q-situacao', 'q-ordem']) $(id).onchange = () => { limite = 60; desenha(); };
-$('mais').onclick = () => { limite += 60; desenha(); };
-$('v-fotos').onclick = () => { visao = 'fotos'; guarda.por('visao', visao); desenha(); };
-$('v-tabela').onclick = () => { visao = 'tabela'; guarda.por('visao', visao); desenha(); };
+$('q').oninput = () => { clearTimeout(espera); espera = setTimeout(volta, 150); };
+for (const id of ['q-colecao', 'q-situacao', 'q-ordem']) $(id).onchange = volta;
+const vira = n => { pagina += n; desenha(); document.querySelector('.paginas').scrollIntoView({ behavior: 'smooth' }); };
+$('p-antes').onclick = () => vira(-1); $('p-depois').onclick = () => vira(1);
+for (const b of $('tamanhos').children) b.onclick = () => { folha = Number(b.dataset.folha); guarda.por('folha', folha); volta(); };
+$('v-fotos').onclick = () => { visao = 'fotos'; guarda.por('visao', visao); volta(); };
+$('v-tabela').onclick = () => { visao = 'tabela'; guarda.por('visao', visao); volta(); };
 $('baixar').onclick = () => {
   /* Texto que começa com =, +, - ou @ ganha apóstrofo, para o Excel não tratar como fórmula. */
   const c = v => { const s = typeof v === 'number' ? String(v).replace('.', ',') : String(v ?? '').replace(/^(?=[=+\-@\t\r])/, "'"); return `"${s.replace(/"/g, '""')}"`; };

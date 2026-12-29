@@ -1,6 +1,6 @@
-# Estoque da loja
+# Porygon TCG: estoque da loja
 
-Aplicativo para ver e editar o estoque guardado no Supabase, no celular e no computador. As imagens vêm do catálogo gratuito [TCGdex](https://tcgdex.dev). As cores, coral e azul claro, são as do Porygon.
+Aplicativo para ver e editar o estoque guardado no Supabase, no celular e no computador. As imagens vêm do catálogo gratuito [TCGdex](https://tcgdex.dev). O layout de fichário, em rosa-coral e azul-ciano, segue o HTML de referência do Will.
 
 Este repositório é público. Ele tem só o código: nenhuma carta, custo ou senha.
 
@@ -20,7 +20,7 @@ Para não digitar o endereço e a chave em cada aparelho, preencha o `config.js`
 
 | Tela | Para quê |
 | --- | --- |
-| Estoque | Ver tudo em imagens ou em tabela, buscar, filtrar e baixar a planilha |
+| Meu estoque | Ver os totais e as coleções com mais cartas, folhear o fichário (3×3, 4×3 ou 6×4) ou usar a lista, buscar, filtrar e baixar a planilha |
 | Ficha (toque no item) | Mudar nome, ID, coleção, artista, preço, custo, caixa e situação; registrar entrada, venda, contagem ou perda; ver o histórico |
 | Adicionar | Registrar carta pelo número ou nome, selado, lote ou carta fora do catálogo |
 
@@ -30,6 +30,7 @@ Para não digitar o endereço e a chave em cada aparelho, preencha o `config.js`
 - **A quantidade só muda por movimentação.** Toda entrada e saída fica no histórico, que ninguém altera nem apaga. Para retirar um item, use **Tirar tudo do estoque**.
 - **Cada versão é um item.** A mesma carta em Normal e em Reverse são dois itens. Se errou a versão, use **Corrigir idioma, acabamento ou estado**: as unidades passam para o item certo.
 - **Nome, ID, coleção e artista são da carta.** Mudar em uma versão muda em todas.
+- **Lucro previsto** é preço menos custo, só dos itens que têm os dois. Não desconta taxas, embalagem nem impostos.
 - **Imagem:** procura primeiro no idioma da carta e depois em outro. Se não houver, mostra o nome. Selados mostram o logo da coleção.
 - **Referência em euro** é a média europeia do Cardmarket no dia do registro. Não é o preço do Brasil.
 
@@ -66,7 +67,7 @@ O plano grátis não faz backup. Use `7-Backup-da-nuvem.cmd`, na pasta `estoque-
 | `config.js` | Endereço e chave pública, opcional |
 | `supabase/1-estrutura.sql`, `2-acesso.sql` | Tabelas e regras já aplicadas pelo atalho 6. Estão aqui como registro |
 | `supabase/3-app.sql` | Funções que o aplicativo usa para gravar, e a liberação do seu login |
-| `vendor/` | Biblioteca do Supabase 2.121.0 e fonte Lexend, com as licenças |
+| `vendor/` | Biblioteca do Supabase 2.121.0 e fonte Inter, com as licenças |
 
 Para mudar as cores, edite as primeiras linhas do `estilo.css`.
 
