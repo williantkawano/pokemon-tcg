@@ -271,7 +271,7 @@ async function consulta(lista, aoAndar, parar = () => false) {
 function pintaPreco(e, i) {
   const r = refs.get(i.id), meu = i.preco != null; e.dataset.preco = i.id;
   e.textContent = meu ? reais(i.preco) : r ? reais(r.valor_brl) : 'Sem preço';
-  e.classList.toggle('estimado', !meu && !!r); e.classList.toggle('vazio', !meu && !r);
+  e.classList.toggle('longo', e.textContent.length > 11); e.classList.toggle('estimado', !meu && !!r); e.classList.toggle('vazio', !meu && !r);
   e.title = meu ? 'Seu preço' : r ? 'Referência estrangeira. Você ainda não definiu o preço.' : '';
   return e;
 }
