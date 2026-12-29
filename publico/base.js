@@ -7,6 +7,8 @@ const { $, el, texto, tira, conexao, validaConexao, aoEnviar } = window.Comum;
 const SECOES = [['fichario', 'Fichários']];
 /* Endereço da raiz do site, para os links funcionarem em qualquer pasta. */
 const RAIZ = new URL('../', document.currentScript.src).href;
+/* Com o cadastro fechado, a tela só oferece entrar. Quem impede contas novas de verdade é o Supabase. */
+const CADASTRO = window.ESTOQUE_CONFIG?.cadastro === true, FECHADO = 'O cadastro de visitantes ainda não está aberto. Volte em breve.';
 let sb = null, aberto = null;
 
 let tempoRecado;
@@ -51,9 +53,9 @@ const FORMAS = {
 };
 let trocando = false;
 function conta(qual, aviso) {
-  const f = FORMAS[qual], form = el('form', { className: 'cartao f-painel' }, el('h2', { textContent: f.titulo }), aviso ? el('p', { className: 'informe', textContent: aviso, role: 'status' }) : null, ...f.campos(),
-    f.nota ? el('p', { className: 'suave', textContent: f.nota }) : null, el('button', { className: 'forte', textContent: f.botao }), el('p', { className: 'aviso', role: 'alert' }),
-    f.outras.length ? el('p', { className: 'outras' }, ...f.outras.map(([v, t]) => el('button', { type: 'button', className: 'link', textContent: t, onclick: () => conta(v) }))) : null);
+  const f = FORMAS[qual], outras = f.outras.filter(([v]) => CADASTRO || v !== 'criar'), nota = f.nota ?? (qual === 'entrar' && !CADASTRO ? FECHADO : ''), form = el('form', { className: 'cartao f-painel' }, el('h2', { textContent: f.titulo }), aviso ? el('p', { className: 'informe', textContent: aviso, role: 'status' }) : null, ...f.campos(),
+    nota ? el('p', { className: 'suave', textContent: nota }) : null, el('button', { className: 'forte', textContent: f.botao }), el('p', { className: 'aviso', role: 'alert' }),
+    outras.length ? el('p', { className: 'outras' }, ...outras.map(([v, t]) => el('button', { type: 'button', className: 'link', textContent: t, onclick: () => conta(v) }))) : null);
   aoEnviar(form, f.envia, explica); $('t-conta').replaceChildren($('apresenta'), form); telas(false);
 }
 function telas(dentro) { $('t-conta').hidden = dentro; $('t-parte').hidden = !dentro; $('minha-conta').hidden = !dentro; }
@@ -68,7 +70,7 @@ async function minhaConta() {
   const apagar = el('button', { type: 'button', textContent: 'Apagar minha conta', onclick: async () => {
     if (!certeza) { certeza = true; apagar.textContent = 'Apagar conta e fichários para sempre'; apagar.classList.add('forte'); return; }
     apagar.disabled = true;
-    try { tira(await sb.rpc('app_apagar_conta')); d.close(); await sb.auth.signOut({ scope: 'local' }); conta('criar', 'Sua conta e os seus fichários foram apagados.'); } catch (e) { erro.textContent = explica(e); } finally { apagar.disabled = false; }
+    try { tira(await sb.rpc('app_apagar_conta')); d.close(); await sb.auth.signOut({ scope: 'local' }); conta(CADASTRO ? 'criar' : 'entrar', 'Sua conta e os seus fichários foram apagados.'); } catch (e) { erro.textContent = explica(e); } finally { apagar.disabled = false; }
   } });
   d.replaceChildren(el('div', { className: 'barra' }, el('h2', { textContent: 'Minha conta' }), el('button', { className: 'ciano', textContent: 'Fechar', onclick: () => d.close() })),
     el('p', { textContent: data.session?.user.email ?? '' }),

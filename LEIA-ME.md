@@ -21,7 +21,7 @@ Este repositório é público. Ele tem só o código: nenhuma carta, custo ou se
 
 A chave pública pode aparecer no código, porque sozinha ela não abre nada. A **chave secreta** e a **senha do banco** nunca entram no aplicativo nem no Git.
 
-Para não digitar o endereço e a chave em cada aparelho, preencha o `config.js`.
+O `config.js` já guarda o endereço e a chave, então nenhum aparelho precisa digitá-los.
 
 ## O que dá para fazer
 
@@ -79,9 +79,9 @@ Cada pessoa cria uma conta e monta os próprios fichários. A aba **Fichários**
 Siga nesta ordem. Até o passo 4, nada fica aberto a visitantes.
 
 1. **Prepare o banco.** No [SQL Editor](https://supabase.com/dashboard/project/_/sql/new), rode [`supabase/6-ficharios.sql`](supabase/6-ficharios.sql). No fim, ele tenta ler a gestão como um visitante. Se conseguir, desfaz tudo e mostra **PARE**. Se aparecer **Pronto**, confira se a coluna "Quem vê o estoque" tem só o seu e-mail.
-2. **Preencha o `config.js`** com o endereço do projeto e a chave pública. Sem isso, o visitante vê "Em breve".
+2. **Preencha o `config.js`** com o endereço do projeto e a chave pública. Feito em 29/12/2026. Com `cadastro: false`, a página só oferece Entrar e avisa que o cadastro ainda não está aberto.
 3. **Configure o envio de e-mails.** O envio padrão do Supabase só entrega para a equipe do projeto, no máximo 2 por hora. Para o público, ligue um serviço próprio em Authentication > Emails > SMTP ([guia do Supabase](https://supabase.com/docs/guides/auth/auth-smtp)). Em Authentication > URL Configuration, ponha `https://williantkawano.github.io/pokemon-tcg/fichario/` em **Site URL**.
-4. **Abra o cadastro.** Ligue **Allow new users to sign up**, com **Confirm email** ligado.
+4. **Abra o cadastro.** Ligue **Allow new users to sign up**, com **Confirm email** ligado. Depois, troque `cadastro` para `true` no `config.js`, para o botão Criar conta aparecer.
 
 Antes de divulgar para muita gente: troque o logo (veja no fim), ligue a proteção contra robôs (CAPTCHA, que ainda exige um ajuste na tela) e reveja as regras da LGPD e do ECA Digital, porque crianças podem usar o site.
 
