@@ -1,0 +1,9 @@
+# Dados do estoque, backups e senhas nunca vão para o Git
+*.csv
+*.xlsx
+*.dump
+.env*
+conexao.json
+senha.txt
+backups/
+node_modules/

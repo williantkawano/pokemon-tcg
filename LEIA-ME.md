@@ -1,0 +1,73 @@
+# Estoque da loja
+
+Aplicativo para ver e editar o estoque guardado no Supabase, no celular e no computador. As imagens vêm do catálogo gratuito [TCGdex](https://tcgdex.dev). As cores, coral e azul claro, são as do Porygon.
+
+Este repositório é público. Ele tem só o código: nenhuma carta, custo ou senha.
+
+## Primeira configuração (uma vez)
+
+1. **Crie o seu usuário.** No Supabase, abra [Authentication > Users](https://supabase.com/dashboard/project/_/auth/users), clique em **Add user**, informe e-mail e senha e deixe **Auto Confirm User** marcado.
+2. **Feche o cadastro.** Em [Authentication > Sign In / Providers](https://supabase.com/dashboard/project/_/auth/providers), desligue **Allow new users to sign up**. Assim, ninguém mais cria conta.
+3. **Prepare o banco.** Abra o [SQL Editor](https://supabase.com/dashboard/project/_/sql/new), cole todo o conteúdo de [`supabase/3-app.sql`](supabase/3-app.sql) e clique em **Run**. O resultado deve mostrar só o seu e-mail.
+4. **Conecte o aplicativo.** Abra o `index.html`. Ele pede o endereço do projeto e a chave pública, que começa com `sb_publishable_` e fica em [Settings > API Keys](https://supabase.com/dashboard/project/_/settings/api-keys).
+5. **Entre** com o e-mail e a senha do passo 1.
+
+A chave pública pode aparecer no código, porque sozinha ela não abre nada. A **chave secreta** e a **senha do banco** nunca entram no aplicativo nem no Git.
+
+Para não digitar o endereço e a chave em cada aparelho, preencha o `config.js`.
+
+## O que dá para fazer
+
+| Tela | Para quê |
+| --- | --- |
+| Estoque | Ver tudo em imagens ou em tabela, buscar, filtrar e baixar a planilha |
+| Ficha (toque no item) | Mudar nome, ID, coleção, artista, preço, custo, caixa e situação; registrar entrada, venda, contagem ou perda; ver o histórico |
+| Adicionar | Registrar carta pelo número ou nome, selado, lote ou carta fora do catálogo |
+
+## Como o aplicativo decide
+
+- **O Supabase é a origem do estoque.** O que você muda no aplicativo vale.
+- **A quantidade só muda por movimentação.** Toda entrada e saída fica no histórico, que ninguém altera nem apaga. Para retirar um item, use **Tirar tudo do estoque**.
+- **Cada versão é um item.** A mesma carta em Normal e em Reverse são dois itens. Se errou a versão, use **Corrigir idioma, acabamento ou estado**: as unidades passam para o item certo.
+- **Nome, ID, coleção e artista são da carta.** Mudar em uma versão muda em todas.
+- **Imagem:** procura primeiro no idioma da carta e depois em outro. Se não houver, mostra o nome. Selados mostram o logo da coleção.
+- **Referência em euro** é a média europeia do Cardmarket no dia do registro. Não é o preço do Brasil.
+
+## Cartas registradas por foto
+
+A leitura por foto continua na tela antiga, dentro do Claude. Depois de ler as fotos:
+
+1. Nela, abra Estoque e toque em **Baixar planilha**.
+2. Ponha o arquivo em `T:\pokemon-tcg\estoque-local\importar`.
+3. Abra `6-Enviar-para-nuvem.cmd`.
+
+O atalho soma só o que entrou desde a última planilha e não desfaz o que você mudou aqui. Não registre a mesma carta nos dois lugares, porque ela contaria em dobro. Não ponha na pasta a planilha baixada deste aplicativo.
+
+## Publicar na internet
+
+Em Settings > Pages do repositório, escolha **Deploy from a branch**, `main` e `/ (root)`. O endereço será `https://williantkawano.github.io/pokemon-tcg/`. Qualquer pessoa verá a tela de login, mas só quem estiver liberado vê o estoque.
+
+## Se algo der errado
+
+| Mensagem | O que fazer |
+| --- | --- |
+| Falta preparar o Supabase | Faça o passo 3 |
+| Falta liberar este login | Rode o passo 3 com o seu e-mail na linha `v_email` |
+| Sem conexão com o Supabase | O projeto grátis pausa após cerca de uma semana com pouco uso. Reative no painel |
+| Esqueci a senha | No Supabase, crie outro usuário e rode o passo 3 com o novo e-mail em `v_email` |
+
+O plano grátis não faz backup. Use `7-Backup-da-nuvem.cmd`, na pasta `estoque-local`, uma vez por semana.
+
+## Arquivos
+
+| Arquivo | O que é |
+| --- | --- |
+| `index.html`, `estilo.css`, `app.js` | Telas, cores e funcionamento |
+| `config.js` | Endereço e chave pública, opcional |
+| `supabase/1-estrutura.sql`, `2-acesso.sql` | Tabelas e regras já aplicadas pelo atalho 6. Estão aqui como registro |
+| `supabase/3-app.sql` | Funções que o aplicativo usa para gravar, e a liberação do seu login |
+| `vendor/` | Biblioteca do Supabase 2.121.0 e fonte Lexend, com as licenças |
+
+Para mudar as cores, edite as primeiras linhas do `estilo.css`.
+
+Projeto pessoal, sem vínculo com a Nintendo, a Creatures, a GAME FREAK ou a The Pokémon Company.

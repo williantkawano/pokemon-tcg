@@ -1,0 +1,450 @@
+/* Estoque da loja. Guia em LEIA-ME.md.
+   Partes: 1 utilidades · 2 catálogo TCGdex · 3 conexão e login · 4 lista · 5 ficha do item · 6 adicionar */
+(() => {
+'use strict';
+
+/* ---------- 1. Utilidades ---------- */
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...filhos) => { const e = Object.assign(document.createElement(tag), props); e.append(...filhos.filter(f => f != null)); return e; };
+const semAcento = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const reais = v => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const inteiro = v => Number(v).toLocaleString('pt-BR');
+const texto = v => String(v ?? '').trim() || null;
+const guarda = {
+  ler(k) { try { return JSON.parse(localStorage.getItem('estoque.' + k)); } catch { return null; } },
+  por(k, v) { try { localStorage.setItem('estoque.' + k, JSON.stringify(v)); } catch { /* sem espaço: segue sem guardar */ } },
+};
+/* Aceita 1.234,56, 1234,56 e 1234.56. Vazio vira null. */
+function dinheiro(v) {
+  let s = String(v ?? '').replace(/R\$|\s/g, '');
+  if (!s) return null;
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+  if (!/^\d+(\.\d+)?$/.test(s)) throw new Error('Digite o valor assim: 12,50');
+  return Math.round(s * 100) / 100;
+}
+const mostraValor = v => v == null ? '' : Number(v).toFixed(2).replace('.', ',');
+
+const IDIOMAS = [['PT', 'Português'], ['EN', 'Inglês'], ['JP', 'Japonês'], ['ES', 'Espanhol'], ['XX', 'Outro']];
+const ACABAMENTOS = [['Normal'], ['Reverse'], ['Holo'], ['Outro']];
+const ESTADOS = [['NM', 'NM, quase nova'], ['SP', 'SP, pouco usada'], ['MP', 'MP, usada'], ['HP', 'HP, muito usada'], ['D', 'D, danificada']];
+const SITUACOES = [['rascunho', 'Guardado'], ['a_venda', 'À venda'], ['reservado', 'Reservado'], ['vendido', 'Vendido']];
+const FORMATOS = [['BT', 'Blister triplo'], ['B1', 'Blister unitário'], ['ETB', 'ETB'], ['CX', 'Caixa de boosters'], ['BO', 'Booster avulso'], ['LT', 'Lata'], ['BX', 'Box ou coleção especial'], ['DK', 'Baralho'], ['OU', 'Outro']];
+const MOVIMENTOS = [['entrada', 'Entrada'], ['venda', 'Venda'], ['contagem', 'Contagem'], ['devolucao', 'Devolução de cliente'], ['perda', 'Perda ou dano'], ['abertura', 'Abri o produto'], ['exclusao', 'Tirar tudo do estoque']];
+const NOME_MOV = { ...Object.fromEntries(MOVIMENTOS), ajuste: 'Ajuste', exclusao: 'Retirada' };
+const opcoes = (sel, lista) => sel.replaceChildren(...lista.map(([v, t]) => el('option', { value: v, textContent: t ?? v })));
+const nomeDe = (lista, v) => (lista.find(x => x[0] === v) || [])[1] ?? v;
+
+let tempoRecado;
+function recado(t) { ($('d').open ? $('d') : document.body).append($('recado')); $('recado').textContent = t; clearTimeout(tempoRecado); tempoRecado = setTimeout(() => { $('recado').textContent = ''; }, 5000); }
+
+function explica(e) {
+  const m = e?.message || String(e);
+  if (e?.code === 'PGRST202') return 'Falta preparar o Supabase: rode o arquivo supabase/3-app.sql no SQL Editor.';
+  if (e?.code === '42501') return 'Este login não tem permissão para o estoque.';
+  if (/invalid login credentials/i.test(m)) return 'E-mail ou senha incorretos.';
+  if (/email not confirmed/i.test(m)) return 'O e-mail deste usuário não foi confirmado. No Supabase, crie o usuário com Auto Confirm User marcado.';
+  if (/invalid api key|no api key/i.test(m)) return 'O Supabase recusou a chave pública. Confira se você copiou a chave deste projeto.';
+  if (/jwt|refresh token/i.test(m)) return 'Seu login venceu. Saia e entre de novo.';
+  if (/failed to fetch|networkerror|load failed|fetch failed/i.test(m)) return 'Sem conexão com o Supabase. Confira a internet. Se ela estiver normal, o projeto grátis pode estar pausado: abra o painel do Supabase e reative.';
+  return m;
+}
+/* Envia um formulário uma vez só e mostra o erro nele mesmo. */
+function aoEnviar(form, fazer) {
+  form.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const b = form.querySelector('button:not([type=button])'), aviso = form.querySelector('.aviso');
+    if (b.disabled) return;
+    b.disabled = true; aviso.textContent = '';
+    try { await fazer(form.elements); } catch (e) { aviso.textContent = explica(e); } finally { b.disabled = false; }
+  });
+}
+
+/* ---------- 2. Catálogo TCGdex (nomes, artistas e imagens) ---------- */
+const API = 'https://api.tcgdex.net/v2/';
+const idas = new Map();
+function tcgdex(caminho) {
+  if (!idas.has(caminho)) {
+    const p = fetch(API + caminho).then(r => { if (r.status === 404) return null; if (!r.ok) throw new Error('O catálogo TCGdex não respondeu. Tente de novo.'); return r.json(); });
+    p.catch(() => idas.delete(caminho));
+    idas.set(caminho, p);
+  }
+  return idas.get(caminho);
+}
+const colecaoDaCarta = id => id.slice(0, id.lastIndexOf('-'));
+/* Endereços das imagens de uma coleção, guardados por 7 dias no aparelho. */
+const mapas = new Map();
+function imagens(lingua, colecao) {
+  const k = `${lingua}/${colecao}`;
+  if (!mapas.has(k)) {
+    const p = (async () => {
+      const g = guarda.ler('img.' + k);
+      if (g && Date.now() - g.em < 6048e5) return g;
+      const s = await tcgdex(`${lingua}/sets/${encodeURIComponent(colecao)}`);
+      const m = { em: Date.now(), logo: s?.logo ?? null, cartas: Object.fromEntries((s?.cards ?? []).filter(c => c.image).map(c => [c.id, c.image])) };
+      if (s) guarda.por('img.' + k, m);
+      return m;
+    })();
+    p.catch(() => mapas.delete(k));
+    mapas.set(k, p);
+  }
+  return mapas.get(k);
+}
+const imagemOk = u => typeof u === 'string' && u.startsWith('https://assets.tcgdex.net/');
+/* Quadro da imagem: mostra o nome até a imagem carregar, e continua com ele se não houver imagem. */
+function quadro(legenda, fontes, logo) {
+  const q = el('div', { className: 'img' + (logo ? ' logo' : '') }, el('span', { textContent: legenda }));
+  (async () => {
+    for (const f of fontes) {
+      let u; try { u = await f(); } catch { continue; }
+      if (!imagemOk(u)) continue;
+      const img = el('img', { alt: '', loading: 'lazy', decoding: 'async' });
+      const deu = await new Promise(ok => { img.onload = () => ok(true); img.onerror = () => ok(false); img.src = u; q.append(img); });
+      if (deu) { img.classList.add('ok'); if (!logo) q.querySelector('span').textContent = ''; return; }
+      img.remove();
+    }
+  })();
+  return q;
+}
+function imagemDoItem(i, tamanho = 'low') {
+  const legenda = i.nome + (i.id_impresso ? `\n${i.id_impresso}` : '');
+  if (i.tipo === 'carta' && i.carta_id && !i.carta_id.startsWith('man-')) {
+    const c = colecaoDaCarta(i.carta_id), linguas = i.idioma === 'PT' ? ['pt', 'en'] : i.idioma === 'ES' ? ['es', 'en', 'pt'] : ['en', 'pt'];
+    return quadro(legenda, linguas.map(l => async () => { const u = (await imagens(l, c)).cartas[i.carta_id]; return u && `${u}/${tamanho}.webp`; }));
+  }
+  const m = i.tipo === 'selado' && /^sel-(.+?)_/.exec(i.sku);
+  if (m) return quadro(legenda, ['pt', 'en'].map(l => async () => { const u = (await imagens(l, m[1])).logo; return u && u + '.webp'; }), true);
+  return quadro(legenda, []);
+}
+
+/* ---------- 3. Conexão e login ---------- */
+let sb = null, itens = [], carregado = false;
+function conexao() {
+  const c = window.ESTOQUE_CONFIG || {};
+  return c.url && c.chave ? c : guarda.ler('conexao');
+}
+function validaConexao(url, chave) {
+  const m = /^(https:\/\/[a-z0-9-]+\.supabase\.co)(\/|$)/i.exec(url.trim());
+  if (!m) throw new Error('O endereço precisa ser como https://abcdefgh.supabase.co');
+  chave = chave.trim();
+  let secreta = chave.startsWith('sb_secret_');
+  if (chave.startsWith('eyJ')) { try { secreta = JSON.parse(atob(chave.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).role !== 'anon'; } catch { secreta = true; } }
+  else if (!chave.startsWith('sb_publishable_') && !secreta) throw new Error('A chave pública começa com sb_publishable_');
+  if (secreta) throw new Error('Esta não é a chave pública. Não use a chave secreta aqui: ela passa por cima das regras de acesso. Copie a que começa com sb_publishable_');
+  return { url: m[1].toLowerCase(), chave };
+}
+const TELAS = ['entrar', 'estoque', 'adicionar'];
+function tela(nome) {
+  for (const t of TELAS) $('t-' + t).hidden = t !== nome;
+  $('nav').hidden = nome === 'entrar';
+  for (const b of document.querySelectorAll('[data-tela]')) b.toggleAttribute('aria-current', b.dataset.tela === nome);
+  if (nome === 'adicionar') modo(modoAtual);
+}
+function entrada(parte) {
+  for (const p of ['f-conexao', 'f-login', 'bloqueio']) $(p).hidden = p !== parte;
+  tela('entrar');
+}
+function bloqueio(titulo, texto) { $('b-titulo').textContent = titulo; $('b-texto').textContent = texto; entrada('bloqueio'); $('nav').hidden = !sb; }
+
+async function iniciar() {
+  let c = conexao();
+  if (!c) return entrada('f-conexao');
+  try { c = validaConexao(c.url, c.chave); sb = window.supabase.createClient(c.url, c.chave, { auth: { detectSessionInUrl: false } }); }
+  catch (e) { sb = null; entrada('f-conexao'); $('f-conexao').querySelector('.aviso').textContent = explica(e); return; }
+  $('trocar').hidden = !guarda.ler('conexao');
+  sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { itens = []; carregado = false; $('lista').replaceChildren(); if ($('d').open) $('d').close(); entrada('f-login'); } });
+  const { data } = await sb.auth.getSession();
+  if (data.session) await abrir(); else entrada('f-login');
+}
+const tira = r => { if (r.error) throw r.error; return r.data; };
+async function abrir() {
+  try {
+    if (!tira(await sb.rpc('app_sou_dono'))) return bloqueio('Falta liberar este login', 'O login funcionou, mas ele não está na lista de quem pode usar o estoque. No Supabase, abra o SQL Editor e rode o arquivo supabase/3-app.sql.');
+    tela('estoque');
+    await carregar();
+  } catch (e) { bloqueio('Não foi possível abrir o estoque', explica(e)); }
+}
+const COLUNAS = 'id,sku,tipo,carta_id,nome,colecao,acabamento,estado,idioma,local,quantidade,custo,preco,situacao,formato,unidades_por_caixa,embalagem,referencia_eur,criado_em,atualizado_em,cartas(id_impresso,numero,artista,raridade)';
+const achata = ({ cartas, ...i }) => {
+  const x = { ...i, id_impresso: cartas?.id_impresso ?? null, numero: cartas?.numero ?? null, artista: cartas?.artista ?? null, raridade: cartas?.raridade ?? null };
+  x.chave = semAcento([x.nome, x.id_impresso, x.colecao, x.artista, x.local, x.sku].join(' '));
+  return x;
+};
+/* O Supabase entrega no máximo 1.000 linhas por vez, então lê em páginas pelo id. */
+async function carregar() {
+  const todos = [];
+  for (let ultimo = 0; ;) {
+    const p = tira(await sb.from('itens_estoque').select(COLUNAS).gt('id', ultimo).order('id').limit(1000));
+    if (!p.length) break;
+    todos.push(...p.map(achata)); ultimo = p.at(-1).id;
+    if (!carregado) $('resumo').textContent = `Carregando… ${inteiro(todos.length)} itens`;
+  }
+  itens = todos; carregado = true; montaColecoes(); desenha();
+}
+/* Depois de gravar, relê só os itens afetados. */
+async function reler(filtro) {
+  const novos = tira(await filtro(sb.from('itens_estoque').select(COLUNAS))).map(achata);
+  const m = new Map(itens.map(i => [i.id, i])); for (const n of novos) m.set(n.id, n);
+  itens = [...m.values()]; montaColecoes(); desenha();
+}
+
+aoEnviar($('f-conexao'), async f => { const c = validaConexao(f.url.value, f.chave.value); guarda.por('conexao', c); f.chave.value = ''; await iniciar(); });
+aoEnviar($('f-login'), async f => {
+  tira(await sb.auth.signInWithPassword({ email: f.email.value.trim(), password: f.senha.value }));
+  f.senha.value = ''; await abrir();
+});
+$('trocar').onclick = () => { localStorage.removeItem('estoque.conexao'); location.reload(); };
+$('b-tentar').onclick = () => sb ? abrir() : iniciar();
+$('sair').onclick = async () => { const { error } = await sb.auth.signOut({ scope: 'local' }); if (error) recado(explica(error)); };
+for (const b of document.querySelectorAll('[data-tela]')) b.onclick = () => { if (b.dataset.tela === 'estoque' && !carregado) abrir(); else tela(b.dataset.tela); };
+
+/* ---------- 4. Lista do estoque ---------- */
+let limite = 60, visao = guarda.ler('visao') || 'fotos';
+function montaColecoes() {
+  const s = $('q-colecao'), v = s.value, nomes = [...new Set(itens.map(i => i.colecao).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt'));
+  opcoes(s, [['', 'Todas'], ...nomes.map(n => [n])]); s.value = nomes.includes(v) ? v : '';
+}
+const ordemNumero = new Intl.Collator('pt', { numeric: true });
+function filtrados() {
+  const termos = semAcento($('q').value).split(/\s+/).filter(Boolean), col = $('q-colecao').value, sit = $('q-situacao').value;
+  const r = itens.filter(i => {
+    if (sit === 'zero' ? i.quantidade > 0 : i.quantidade === 0) return false;
+    if (col && i.colecao !== col) return false;
+    if (['carta', 'selado', 'lote'].includes(sit) && i.tipo !== sit) return false;
+    if (sit === 'sempreco' && i.preco != null) return false;
+    if (sit === 'semcaixa' && i.local) return false;
+    if (['a_venda', 'reservado'].includes(sit) && i.situacao !== sit) return false;
+    return termos.every(t => i.chave.includes(t));
+  });
+  const o = { recente: (a, b) => b.id - a.id, nome: (a, b) => a.nome.localeCompare(b.nome, 'pt'), qtd: (a, b) => b.quantidade - a.quantidade, valor: (a, b) => (b.preco ?? -1) - (a.preco ?? -1),
+    colecao: (a, b) => ordemNumero.compare(a.colecao ?? '', b.colecao ?? '') || ordemNumero.compare(a.numero ?? '', b.numero ?? '') }[$('q-ordem').value];
+  return r.sort((a, b) => o(a, b) || b.id - a.id);
+}
+const versao = i => i.tipo === 'carta' ? [nomeDe(IDIOMAS, i.idioma), i.acabamento, i.estado].filter(Boolean).join(', ')
+  : i.tipo === 'selado' ? [nomeDe(IDIOMAS, i.idioma), i.unidades_por_caixa > 1 && `${i.unidades_por_caixa} por caixa`, i.embalagem === 'avariada' && 'com avaria'].filter(Boolean).join(', ')
+  : nomeDe(IDIOMAS, i.idioma) ?? '';
+function desenha() {
+  const vivos = itens.filter(i => i.quantidade > 0), soma = (l, f) => l.reduce((t, i) => t + f(i), 0);
+  $('n-cartas').textContent = inteiro(soma(vivos.filter(i => i.tipo !== 'selado'), i => i.quantidade));
+  $('n-selados').textContent = inteiro(soma(vivos.filter(i => i.tipo === 'selado'), i => i.quantidade));
+  $('n-itens').textContent = inteiro(vivos.length);
+  $('n-valor').textContent = reais(soma(vivos, i => i.quantidade * (i.preco ?? 0)));
+  $('n-sempreco').textContent = inteiro(vivos.filter(i => i.preco == null).length);
+  const r = filtrados(), mostra = r.slice(0, limite);
+  $('resumo').textContent = `${inteiro(r.length)} ${r.length === 1 ? 'item' : 'itens'}, ${inteiro(soma(r, i => i.quantidade))} unidades`;
+  $('mais').hidden = r.length <= limite;
+  $('v-fotos').setAttribute('aria-pressed', visao === 'fotos'); $('v-tabela').setAttribute('aria-pressed', visao !== 'fotos');
+  if (!r.length) return $('lista').replaceChildren(el('p', { className: 'vazio', textContent: itens.length ? 'Nenhum item com esses filtros. Limpe a busca ou escolha outra coleção.' : 'O estoque está vazio. Toque em Adicionar para registrar a primeira carta.' }));
+  $('lista').replaceChildren(visao === 'fotos' ? el('ul', { className: 'grade' }, ...mostra.map(cartao)) : tabela(mostra));
+}
+const selo = q => el('span', { className: 'selo' + (q ? '' : ' zero'), textContent: inteiro(q) });
+function cartao(i) {
+  const b = el('button', { className: 'carta', onclick: () => abreFicha(i.id) }, imagemDoItem(i), selo(i.quantidade), el('b', { textContent: i.nome }),
+    i.id_impresso && el('small', { textContent: i.id_impresso }), i.colecao && el('small', { textContent: i.colecao }), i.artista && el('small', { textContent: i.artista }),
+    el('small', { textContent: versao(i) }), el('small', { className: 'preco', textContent: i.preco == null ? 'Sem preço' : reais(i.preco) }));
+  b.setAttribute('aria-label', `${i.nome}, ${i.id_impresso ?? i.colecao ?? ''}, ${i.quantidade} no estoque. Abrir ficha`);
+  return el('li', {}, b);
+}
+function tabela(l) {
+  const cab = ['', 'Pokémon', 'Qtd.', 'ID da carta', 'Coleção', 'Artista', 'Versão', 'Caixa', 'Preço'];
+  const td = (t, num) => el('td', { textContent: t ?? '', className: num ? 'num' : '' });
+  return el('div', { className: 'tabela' }, el('table', {}, el('thead', {}, el('tr', {}, ...cab.map((t, k) => el('th', { textContent: t, className: k === 2 || k === 8 ? 'num' : '' })))),
+    el('tbody', {}, ...l.map(i => el('tr', {}, el('td', {}, imagemDoItem(i)), el('td', {}, el('button', { textContent: i.nome, onclick: () => abreFicha(i.id) })),
+      td(inteiro(i.quantidade), true), td(i.id_impresso), td(i.colecao), td(i.artista), td(versao(i)), td(i.local), td(i.preco == null ? '' : reais(i.preco), true))))));
+}
+let espera;
+$('q').oninput = () => { clearTimeout(espera); espera = setTimeout(() => { limite = 60; desenha(); }, 150); };
+for (const id of ['q-colecao', 'q-situacao', 'q-ordem']) $(id).onchange = () => { limite = 60; desenha(); };
+$('mais').onclick = () => { limite += 60; desenha(); };
+$('v-fotos').onclick = () => { visao = 'fotos'; guarda.por('visao', visao); desenha(); };
+$('v-tabela').onclick = () => { visao = 'tabela'; guarda.por('visao', visao); desenha(); };
+$('baixar').onclick = () => {
+  /* Texto que começa com =, +, - ou @ ganha apóstrofo, para o Excel não tratar como fórmula. */
+  const c = v => { const s = typeof v === 'number' ? String(v).replace('.', ',') : String(v ?? '').replace(/^(?=[=+\-@\t\r])/, "'"); return `"${s.replace(/"/g, '""')}"`; };
+  const linhas = filtrados().map(i => [i.nome, i.quantidade, i.id_impresso, i.colecao, i.artista, nomeDe(IDIOMAS, i.idioma), i.acabamento, i.estado, i.local, i.custo, i.preco, nomeDe(SITUACOES, i.situacao), i.sku].map(c).join(';'));
+  const u = URL.createObjectURL(new Blob(['\ufeff' + ['Pokémon;Quantidade;ID da carta;Coleção;Artista;Idioma;Acabamento;Estado;Caixa;Custo;Preço;Situação;Código', ...linhas].join('\r\n') + '\r\n'], { type: 'text/csv' }));
+  el('a', { href: u, download: `estoque-app_${new Date().toLocaleDateString('sv')}.csv` }).click(); setTimeout(() => URL.revokeObjectURL(u), 1e4);
+};
+
+/* ---------- 5. Ficha do item ---------- */
+let atual = null;
+const item = () => itens.find(i => i.id === atual);
+opcoes($('f-mov').elements.tipo, MOVIMENTOS); opcoes($('f-ficha').elements.situacao, SITUACOES);
+for (const f of [$('f-corrige'), $('f-novo')]) { opcoes(f.elements.idioma, IDIOMAS); opcoes(f.elements.acabamento, ACABAMENTOS); opcoes(f.elements.estado, ESTADOS); }
+opcoes($('f-novo').elements.formato, FORMATOS);
+
+function abreFicha(id) {
+  atual = id; const i = item(); if (!i) return;
+  for (const a of $('d').querySelectorAll('.aviso')) a.textContent = '';
+  $('f-mov').reset(); $('f-mov').elements.tipo.value = i.quantidade ? 'venda' : 'entrada'; ajustaMov();
+  $('d-img').replaceChildren(imagemDoItem(i, 'high'));
+  preencheFicha(); topo(); historico();
+  if (!$('d').open) $('d').showModal();
+  $('d').scrollTop = 0;
+}
+/* Parte de cima e correção: podem mudar depois de cada gravação. */
+function topo() {
+  const i = item();
+  $('d-nome').textContent = i.nome; $('d-qtd').textContent = inteiro(i.quantidade); $('d-qtdt').textContent = i.quantidade === 1 ? 'unidade no estoque' : 'unidades no estoque';
+  $('d-versao').textContent = versao(i);
+  $('d-ref').textContent = [i.tipo === 'carta' && 'Nome, ID, coleção e artista mudam em todas as versões desta carta.', i.referencia_eur != null && `Referência europeia quando foi registrada: € ${mostraValor(i.referencia_eur)}.`].filter(Boolean).join(' ');
+  const c = $('f-corrige'); c.hidden = i.tipo !== 'carta' || !i.quantidade;
+  const e = c.elements; e.idioma.value = i.idioma ?? 'XX'; e.acabamento.value = i.acabamento ?? 'Outro'; e.estado.value = i.estado ?? 'NM'; e.quantidade.max = i.quantidade; e.quantidade.value = i.quantidade;
+}
+function preencheFicha() {
+  const i = item(), e = $('f-ficha').elements;
+  for (const k of ['nome', 'id_impresso', 'colecao', 'artista', 'local']) e[k].value = i[k] ?? '';
+  e.preco.value = mostraValor(i.preco); e.custo.value = mostraValor(i.custo); e.situacao.value = i.situacao;
+  for (const l of $('f-ficha').querySelectorAll('[data-so]')) l.hidden = i.tipo !== 'carta';
+}
+function ajustaMov() {
+  const f = $('f-mov'), t = f.elements.tipo.value, q = f.querySelector('[data-campo=quantidade]'), v = f.querySelector('[data-campo=valor]');
+  q.hidden = t === 'exclusao'; q.firstElementChild.textContent = t === 'contagem' ? 'Total contado' : 'Quantidade'; f.elements.quantidade.min = t === 'contagem' ? 0 : 1;
+  v.hidden = !['venda', 'entrada'].includes(t); v.firstElementChild.textContent = t === 'entrada' ? 'Custo por unidade (R$)' : 'Preço por unidade (R$)';
+  f.elements.valor.value = t === 'venda' ? mostraValor(item()?.preco) : '';
+}
+$('f-mov').elements.tipo.onchange = ajustaMov;
+async function historico() {
+  const id = atual, h = $('d-hist'); h.replaceChildren(el('li', {}, '', 'Carregando…'));
+  try {
+    const l = tira(await sb.from('movimentacoes').select('tipo,quantidade,valor_unitario,observacao,ocorrido_em').eq('item_id', id).order('id', { ascending: false }).limit(50));
+    if (id !== atual) return;
+    h.replaceChildren(...l.map(m => el('li', {}, el('b', { textContent: (m.quantidade > 0 ? '+' : '−') + inteiro(Math.abs(m.quantidade)) }),
+      el('span', {}, NOME_MOV[m.tipo] ?? m.tipo, m.valor_unitario != null ? `, ${reais(m.valor_unitario)} cada` : '', m.observacao && el('small', { textContent: m.observacao })),
+      el('span', { textContent: new Date(m.ocorrido_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) }))));
+    if (!l.length) h.append(el('li', {}, '', 'Nenhuma movimentação.'));
+  } catch (e) { if (id === atual) h.replaceChildren(el('li', {}, '', explica(e))); }
+}
+aoEnviar($('f-mov'), async f => {
+  const id = atual, tipo = f.tipo.value, q = tipo === 'exclusao' ? 0 : Number(f.quantidade.value);
+  if (!Number.isInteger(q) || f.quantidade.value === '' || (q < 1 && !['contagem', 'exclusao'].includes(tipo))) throw new Error('Digite uma quantidade inteira.');
+  const novo = tira(await sb.rpc('app_movimentar', { item: id, tipo, quantidade: q, valor: ['venda', 'entrada'].includes(tipo) ? dinheiro(f.valor.value) : null, observacao: texto(f.observacao.value) }));
+  await reler(c => c.eq('id', id)); f.quantidade.value = 1; f.observacao.value = '';
+  if (id === atual) { topo(); historico(); }
+  recado(`Registrado. Agora são ${inteiro(novo)} no estoque.`);
+});
+aoEnviar($('f-ficha'), async f => {
+  const id = atual, i = item();
+  const dados = { nome: f.nome.value, id_impresso: texto(f.id_impresso.value), colecao: texto(f.colecao.value), artista: texto(f.artista.value), local: texto(f.local.value)?.toUpperCase() ?? null, preco: dinheiro(f.preco.value), custo: dinheiro(f.custo.value), situacao: f.situacao.value };
+  tira(await sb.rpc('app_salvar_ficha', { item: id, dados }));
+  await reler(c => i.carta_id ? c.eq('carta_id', i.carta_id) : c.eq('id', id));
+  if (id === atual) { preencheFicha(); topo(); }
+  recado('Ficha salva no Supabase.');
+});
+aoEnviar($('f-corrige'), async f => {
+  const id = atual, novo = tira(await sb.rpc('app_corrigir', { item: id, idioma: f.idioma.value, acabamento: f.acabamento.value, estado: f.estado.value, quantidade: Number(f.quantidade.value) }));
+  await reler(c => c.in('id', [id, novo])); if (id === atual) abreFicha(novo);
+  recado('Correção feita. Você está vendo a versão certa.');
+});
+$('d-fechar').onclick = () => $('d').close();
+$('d').addEventListener('close', () => { atual = null; document.body.append($('recado')); });
+
+/* ---------- 6. Adicionar ---------- */
+let modoAtual = 'carta', colecoes = null, escolhida = null, busca = 0;
+const nf = $('f-novo');
+async function carregaColecoes() {
+  if (colecoes) return;
+  const [pt, en] = await Promise.all([tcgdex('pt/sets'), tcgdex('en/sets')]);
+  const m = new Map((en ?? []).map(s => [s.id, { ...s, lingua: 'en' }])); for (const s of pt ?? []) m.set(s.id, { ...s, lingua: 'pt' });
+  colecoes = [...m.values()].sort((a, b) => a.name.localeCompare(b.name, 'pt'));
+  const l = colecoes.map(s => [s.id, `${s.name} (${s.cardCount?.official ?? '?'})`]);
+  opcoes($('c-colecao'), [['', 'Todas'], ...l]); opcoes(nf.elements.colecao_id, [['', 'Escolha a coleção'], ['*', 'Várias coleções'], ...l]);
+}
+function modo(m) {
+  modoAtual = m; escolhida = null;
+  for (const b of document.querySelectorAll('[data-modo]')) b.setAttribute('aria-pressed', b.dataset.modo === m);
+  $('m-carta').hidden = m !== 'carta'; nf.hidden = m === 'carta'; $('nv-carta').replaceChildren(); nf.querySelector('.aviso').textContent = '';
+  for (const l of nf.querySelectorAll('[data-em]')) l.hidden = !l.dataset.em.split(' ').includes(m);
+  $('nv-qtd').textContent = m === 'selado' ? 'Caixas ou pacotes' : m === 'lote' ? 'Quantas cartas' : 'Quantidade';
+  if (m === 'lote') nf.elements.codigo.value = 'L' + String(Math.max(0, ...itens.map(i => Number(/^lote-L(\d+)$/.exec(i.sku)?.[1] ?? 0))) + 1).padStart(3, '0');
+  total();
+  carregaColecoes().catch(e => { $('c-msg').textContent = nf.querySelector('.aviso').textContent = explicaCatalogo(e); });
+}
+const explicaCatalogo = e => /fetch|network|load failed/i.test(e.message) ? 'Não consegui abrir o catálogo TCGdex. Confira a internet e tente de novo.' : e.message;
+for (const b of document.querySelectorAll('[data-modo]')) b.onclick = () => modo(b.dataset.modo);
+
+const semZeros = n => String(n).toUpperCase().replace(/^([A-Z]*)0+(?=\d)/, '$1');
+async function procura() {
+  const vez = ++busca, s = $('c-busca').value.trim(), col = $('c-colecao').value; $('c-achados').replaceChildren(); escolhida = null; nf.hidden = true;
+  const diz = t => { if (vez === busca) $('c-msg').textContent = t; };
+  if (!s) return diz(col ? 'Digite o número ou o nome.' : 'Escolha a coleção e digite o número, ou digite número e total, como 63/165.');
+  const n = /^([a-z]{0,4}\d{1,3}[a-z]?)(?:\s*\/\s*[a-z]{0,3}(\d{1,3}))?$/i.exec(s);
+  if (!n && s.length < 3) return diz('Continue digitando.');
+  if (n && !n[2] && !col) return diz('Escolha a coleção, ou digite também o total, como 63/165.');
+  diz('Procurando…');
+  try {
+    await carregaColecoes(); let r = [];
+    if (n || col) {
+      const alvo = col ? colecoes.filter(c => c.id === col) : colecoes.filter(c => c.cardCount?.official === Number(n[2]));
+      const sets = await Promise.all(alvo.map(c => tcgdex(`${c.lingua}/sets/${encodeURIComponent(c.id)}`)));
+      r = sets.flatMap((x, k) => (x?.cards ?? []).filter(c => n ? semZeros(c.localId) === semZeros(n[1]) : semAcento(c.name).includes(semAcento(s))).map(c => ({ ...c, colecao: x.name, lingua: alvo[k].lingua })));
+    } else {
+      const l = await tcgdex(`pt/cards?name=${encodeURIComponent(s)}`), por = new Map(colecoes.map(c => [c.id, c]));
+      r = (l ?? []).filter(c => por.has(colecaoDaCarta(c.id))).map(c => ({ ...c, colecao: por.get(colecaoDaCarta(c.id)).name, lingua: 'pt' }));
+    }
+    if (vez !== busca) return;
+    diz(!r.length ? 'Nenhuma carta encontrada. Confira o número, ou use Fora do catálogo.' : r.length > 60 ? `${inteiro(r.length)} cartas encontradas. Estas são as 60 primeiras: escolha a coleção para reduzir.` : r.length === 1 ? 'Encontrei esta carta.' : 'Qual destas?');
+    if (r.length === 1) return escolhe(r[0]);
+    $('c-achados').replaceChildren(...r.slice(0, 60).map(c => el('li', {}, el('button', { className: 'carta', onclick: () => escolhe(c) }, quadro(c.name, [() => c.image && c.image + '/low.webp']), el('b', { textContent: c.name }), el('small', { textContent: `${c.localId} · ${c.colecao}` })))));
+  } catch (e) { diz(explicaCatalogo(e)); }
+}
+let esperaBusca;
+$('c-busca').oninput = () => { busca++; clearTimeout(esperaBusca); esperaBusca = setTimeout(procura, 350); };
+$('c-colecao').onchange = () => { procura(); $('c-busca').focus(); };
+
+async function escolhe(c) {
+  const vez = ++busca; $('c-msg').textContent = 'Abrindo a carta…';
+  try {
+    const [d, s] = await Promise.all([tcgdex(`${c.lingua}/cards/${encodeURIComponent(c.id)}`), tcgdex(`${c.lingua}/sets/${encodeURIComponent(colecaoDaCarta(c.id))}`)]);
+    if (vez !== busca) return;
+    if (!d) throw new Error('O catálogo não tem os detalhes desta carta. Use Fora do catálogo.');
+    const cm = d.pricing?.cardmarket ?? {}, v = d.variants ?? {}, of = s?.cardCount?.official;
+    escolhida = { carta_id: d.id, nome: d.name, numero: d.localId, colecao: s?.name ?? c.colecao, artista: texto(d.illustrator), raridade: d.rarity && d.rarity !== 'None' ? d.rarity : null,
+      id_impresso: [s?.abbreviation?.official, d.localId + (of && /^\d+$/.test(d.localId) ? '/' + String(of).padStart(3, '0') : '')].filter(Boolean).join(' '),
+      refs: { normal: cm.avg30 || cm.trend || null, brilho: cm['avg30-holo'] || cm['trend-holo'] || null } };
+    const e = nf.elements, x = escolhida; e.acabamento.value = v.normal ? 'Normal' : v.holo ? 'Holo' : v.reverse ? 'Reverse' : 'Normal'; e.quantidade.value = 1; e.custo.value = e.preco.value = '';
+    $('nv-carta').replaceChildren(quadro(x.nome, [() => d.image && d.image + '/high.webp']), el('p', {}, el('b', { textContent: x.nome })), el('p', { textContent: `${x.id_impresso}, ${x.colecao}` }), el('p', { textContent: x.artista ? `Artista: ${x.artista}` : 'O catálogo não informa o artista. Você pode preencher depois, na ficha.' }));
+    $('c-achados').replaceChildren(); $('c-msg').textContent = ''; nf.querySelector('.aviso').textContent = ''; nf.hidden = false; total(); e.quantidade.focus(); e.quantidade.select();
+  } catch (e) { if (vez === busca) $('c-msg').textContent = explicaCatalogo(e); }
+}
+const refEur = acab => escolhida && (acab === 'Reverse' ? escolhida.refs.brilho ?? escolhida.refs.normal : escolhida.refs.normal ?? escolhida.refs.brilho);
+const sufixo = e => `_${e.idioma.value}_${{ Normal: 'N', Reverse: 'R', Holo: 'H', Outro: 'O' }[e.acabamento.value]}_${e.estado.value}`;
+const seguro = t => t.replace(/[^\w.+-]/g, x => '~' + x.codePointAt(0).toString(16));
+function total() {
+  const e = nf.elements; let t = '';
+  if (modoAtual === 'carta' && escolhida) {
+    const ja = itens.find(i => i.sku === seguro(escolhida.carta_id) + sufixo(e)), r = refEur(e.acabamento.value);
+    t = [ja && `Você já tem ${inteiro(ja.quantidade)} desta versão. A quantidade será somada.`, r && `Referência europeia: € ${mostraValor(r)}.`].filter(Boolean).join(' ');
+  } else if (modoAtual === 'selado') t = `${inteiro(e.quantidade.value * e.unidades.value)} unidades no total. O custo e o preço são por unidade.`;
+  $('nv-total').textContent = t;
+}
+nf.addEventListener('input', total);
+aoEnviar(nf, async e => {
+  const q = Number(e.quantidade.value); if (!Number.isInteger(q) || q < 1) throw new Error('Digite uma quantidade inteira.');
+  const d = { tipo: modoAtual === 'mao' ? 'carta' : modoAtual, idioma: e.idioma.value, quantidade: q, local: texto(e.local.value)?.toUpperCase() ?? null, custo: dinheiro(e.custo.value), preco: dinheiro(e.preco.value) };
+  if (d.tipo === 'carta') Object.assign(d, { acabamento: e.acabamento.value, estado: e.estado.value });
+  const col = colecoes?.find(c => c.id === e.colecao_id.value);
+  if (modoAtual === 'carta') { if (!escolhida) throw new Error('Escolha a carta.'); const { refs, ...c } = escolhida; Object.assign(d, c, { sku: seguro(c.carta_id) + sufixo(e), referencia_eur: refEur(d.acabamento) }); }
+  if (modoAtual === 'mao') { if (!texto(e.nome.value)) throw new Error('Informe o nome.'); Object.assign(d, { nome: texto(e.nome.value), id_impresso: texto(e.id_impresso.value), colecao: texto(e.colecao.value), artista: texto(e.artista.value) }); }
+  if (modoAtual === 'selado') {
+    if (!col) throw new Error('Escolha a coleção do produto.');
+    const u = Number(e.unidades.value); if (!Number.isInteger(u) || u < 1) throw new Error('Digite as unidades em cada caixa.');
+    /* O estoque guarda unidades: 5 caixas com 12 viram 60. */
+    Object.assign(d, { nome: `${nomeDe(FORMATOS, e.formato.value)} ${col.name}`, colecao: col.name, formato: e.formato.value, unidades_por_caixa: u, embalagem: e.embalagem.value, quantidade: q * u,
+      sku: `sel-${seguro(col.id)}_${e.formato.value}_${d.idioma}_${e.embalagem.value === 'perfeita' ? 'P' : 'A'}${u > 1 ? '_' + u : ''}` });
+  }
+  if (modoAtual === 'lote') {
+    const cod = texto(e.codigo.value)?.toUpperCase(); if (!/^L\d{3,4}$/.test(cod ?? '')) throw new Error('O código do lote é L e três números, como L001.');
+    if (!col && e.colecao_id.value !== '*') throw new Error('Escolha a coleção do lote.');
+    if (itens.some(i => i.sku === 'lote-' + cod)) throw new Error(`O lote ${cod} já existe. Abra a ficha dele para somar cartas.`);
+    Object.assign(d, { nome: `Lote ${cod}`, colecao: col?.name ?? 'Várias coleções', sku: 'lote-' + cod });
+  }
+  const id = tira(await sb.rpc('app_registrar', { dados: d }));
+  await reler(c => c.eq('id', id));
+  recado(`${d.nome}: ${inteiro(d.quantidade)} ${d.quantidade === 1 ? 'unidade adicionada' : 'unidades adicionadas'}.`);
+  e.quantidade.value = 1; for (const k of ['custo', 'preco', 'nome', 'id_impresso', 'artista']) e[k].value = '';
+  if (modoAtual === 'carta') { escolhida = null; nf.hidden = true; $('c-busca').value = ''; $('c-msg').textContent = 'Digite a próxima carta.'; $('c-busca').focus(); } else modo(modoAtual);
+});
+
+iniciar().catch(e => bloqueio('Não foi possível abrir o aplicativo', explica(e)));
+})();
