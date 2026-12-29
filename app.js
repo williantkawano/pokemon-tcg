@@ -215,6 +215,7 @@ let vezRef = 0, todas = false;
 async function atualizaVisiveis(lista) {
   const vez = ++vezRef, l = lista.filter(velha); if (!l.length || todas) return totalRef();
   try { await consulta(l, (_, i) => { mostraRef(i); if (i.id === atual) forasteira(); }, () => vez !== vezRef || todas); totalRef();
+    if (carregado) { dadosGrafico = null; desenhaGrafico(); }
     /* Chegou preço novo e a ordem é por preço: arruma a folha, se ninguém estiver com uma ficha aberta. */
     if (vez === vezRef && ordem.por === 'preco' && !$('d').open) desenha(); }
   catch (e) { for (const i of l) { semRef.add(i.id); mostraRef(i); } $('r-nota').textContent = e.message; }
@@ -255,7 +256,7 @@ async function iniciar() {
   try { c = validaConexao(c.url, c.chave); sb = window.supabase.createClient(c.url, c.chave, { auth: { detectSessionInUrl: false } }); }
   catch (e) { sb = null; entrada('f-conexao'); $('f-conexao').querySelector('.aviso').textContent = explica(e); return; }
   $('trocar').hidden = !guarda.ler('conexao');
-  sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { itens = []; dadosGrafico = null; vezGrafico++; carregado = false; todas = false; vezRef++; refs.clear(); semRef.clear(); $('lista').replaceChildren(); if ($('d').open) $('d').close(); entrada('f-login'); } });
+  sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { itens = []; dadosGrafico = null; vezGrafico++; $('grafico').replaceChildren(); carregado = false; todas = false; vezRef++; refs.clear(); semRef.clear(); $('lista').replaceChildren(); if ($('d').open) $('d').close(); entrada('f-login'); } });
   const { data } = await sb.auth.getSession();
   if (data.session) await abrir(); else entrada('f-login');
 }
@@ -306,7 +307,7 @@ function novo() { if ((tipo === 'selado') !== (modoAtual === 'selado')) modoAtua
 $('novo').onclick = novo;
 
 /* ---------- 4. Lista do estoque ---------- */
-let pagina = 1, tipo = '', visao = guarda.ler('visao') || 'fotos', folha = guarda.ler('bolsos') || 9;
+let pagina = 1, tipo = '', visao = guarda.ler('visao') === 'tabela' ? 'tabela' : 'fotos', folha = guarda.ler('bolsos') || 9;
 const POR_FOLHA = { 4: 12, 6: 24, 9: 36 }, POR_LISTA = 50;
 if (!POR_FOLHA[folha]) folha = 9;
 function montaColecoes() {
@@ -381,9 +382,7 @@ function painel() {
 }
 function desenha() {
   painel();
-  const grafico = visao === 'grafico';
-  for (const e of document.querySelectorAll('.so-cartas')) e.hidden = grafico;
-  $('g-periodo').hidden = !grafico; $('v-grafico').setAttribute('aria-pressed', grafico);
+  desenhaGrafico();
   const r = filtrados(), fichario = visao === 'fotos', por = fichario ? POR_FOLHA[folha] : POR_LISTA, total = Math.max(1, Math.ceil(r.length / por));
   pagina = Math.min(Math.max(1, pagina), total);
   const mostra = r.slice((pagina - 1) * por, pagina * por);
@@ -391,7 +390,6 @@ function desenha() {
   $('resumo').textContent = `${plural(r.length, 'item', 'itens')}, ${plural(soma(r, i => i.quantidade), 'unidade', 'unidades')}`;
   $('p-antes').disabled = pagina === 1; $('p-depois').disabled = pagina === total;
   $('v-fotos').setAttribute('aria-pressed', fichario); $('v-tabela').setAttribute('aria-pressed', visao === 'tabela');
-  if (grafico) { vezRef++; totalRef(); return desenhaGrafico(); }
   $('tamanhos').hidden = !fichario; for (const b of $('tamanhos').children) b.setAttribute('aria-pressed', Number(b.dataset.folha) === folha);
   if (!r.length && itens.length) return $('lista').replaceChildren(el('p', { className: 'cartao misto', textContent: 'Nenhum item com esses filtros. Limpe a busca ou escolha outra coleção.' }));
   setTimeout(atualizaVisiveis, 0, mostra);
@@ -437,7 +435,6 @@ $('p-antes').onclick = () => vira(-1); $('p-depois').onclick = () => vira(1);
 for (const b of $('tamanhos').children) b.onclick = () => { folha = Number(b.dataset.folha); guarda.por('bolsos', folha); volta(); };
 $('v-fotos').onclick = () => { visao = 'fotos'; guarda.por('visao', visao); volta(); };
 $('v-tabela').onclick = () => { visao = 'tabela'; guarda.por('visao', visao); volta(); };
-$('v-grafico').onclick = () => { visao = 'grafico'; dadosGrafico = null; guarda.por('visao', visao); volta(); };
 $('r-tudo').onclick = async () => {
   if (todas) { todas = false; return; }
   const l = itens.filter(i => i.quantidade > 0 && temCatalogo(i) && !(Date.now() - Date.parse(refs.get(i.id)?.consultado_em ?? 0) < DIA));
@@ -507,7 +504,7 @@ const compacto = v => v >= 1e4 ? v.toLocaleString('pt-BR', { notation: 'compact'
 const svg = (tag, attrs = {}, ...filhos) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); e.append(...filhos.filter(f => f != null)); return e; };
 /* Um gráfico: barras para a quantidade, linha para o preço. Os dois usam as mesmas datas. */
 function plota(l, campo, barras, formata, largura) {
-  const alt = 170, esq = 46, dir = 14, topo = 20, base = alt - 20, max = Math.max(0, ...l.map(p => p[campo] ?? 0)) || 1;
+  const alt = 118, esq = 40, dir = 14, topo = 18, base = alt - 18, max = Math.max(0, ...l.map(p => p[campo] ?? 0)) || 1;
   const bruto = max / 3, pot = 10 ** Math.floor(Math.log10(bruto)), passo = Math.max([1, 2, 5, 10].find(k => k * pot >= bruto) * pot, barras ? 1 : 0), teto = Math.ceil(max / passo - 1e-9) * passo;
   const faixa = (largura - esq - dir) / l.length, x = k => esq + faixa * (k + .5), y = v => base - v / teto * (base - topo);
   const s = svg('svg', { width: largura, height: alt, viewBox: `0 0 ${largura} ${alt}`, class: barras ? 'g-qtd' : 'g-preco', role: 'img', tabindex: 0 });
@@ -528,17 +525,17 @@ function plota(l, campo, barras, formata, largura) {
   return { s, x, faixa, esq };
 }
 async function desenhaGrafico() {
-  const vez = ++vezGrafico, alvo = $('lista');
+  const vez = ++vezGrafico, alvo = $('grafico'), aberto = !!alvo.querySelector('details')?.open;
   for (const b of $('g-por').children) b.setAttribute('aria-pressed', b.dataset.por === periodo.por);
-  if (!alvo.querySelector('.graficos')) alvo.replaceChildren(el('p', { className: 'cartao misto', textContent: 'Carregando o gráfico…' }));
+  if (!alvo.querySelector('.graficos')) alvo.replaceChildren(el('p', { textContent: 'Carregando o gráfico…' }));
   let dados = dadosGrafico;
-  try { if (!dados) dados = await leGrafico(); } catch (e) { if (vez === vezGrafico) alvo.replaceChildren(el('p', { className: 'cartao misto', textContent: explica(e) })); return; }
-  if (vez !== vezGrafico || visao !== 'grafico') return;
+  try { if (!dados) dados = await leGrafico(); } catch (e) { if (vez === vezGrafico) alvo.replaceChildren(el('p', { textContent: explica(e) })); return; }
+  if (vez !== vezGrafico) return;
   dadosGrafico = dados;
   const { l, inicio, primeira, demais } = pontos(dados, new Set(filtrados(true).map(i => i.id)));
   const aviso = demais ? 'O período tem mais de 400 dias. Escolha datas mais próximas ou agrupe por mês.' : !inicio ? 'Ainda não há movimentações com esses filtros.' : !l.length ? `Não há registros nesse período. Eles começam em ${diaBr(inicio)}.` : '';
-  if (aviso) return alvo.replaceChildren(el('p', { className: 'cartao misto', textContent: aviso }));
-  const caixa = el('div', { className: 'graficos' }), dica = el('div', { className: 'g-dica', hidden: true }), largura = Math.max(260, alvo.clientWidth - 26), temPreco = l.some(p => p.preco != null);
+  if (aviso) return alvo.replaceChildren(el('p', { textContent: aviso }));
+  const caixa = el('div', { className: 'graficos' }), dica = el('div', { className: 'g-dica', hidden: true }), lado = alvo.clientWidth >= 700, largura = Math.max(240, lado ? (alvo.clientWidth - 16) / 2 : alvo.clientWidth), temPreco = l.some(p => p.preco != null);
   const gs = [plota(l, 'qtd', true, inteiro, largura)]; if (temPreco) gs.push(plota(l, 'preco', false, reais, largura));
   gs[0].s.setAttribute('aria-label', `Quantidade em estoque de ${diaBr(l[0].dia)} a ${diaBr(l.at(-1).dia)}. No fim: ${inteiro(l.at(-1).qtd)}. Use as setas para ver cada data.`);
   gs[1]?.s.setAttribute('aria-label', `Referência estrangeira de ${diaBr(l[0].dia)} a ${diaBr(l.at(-1).dia)}. No fim: ${l.at(-1).preco == null ? 'sem dado' : reais(l.at(-1).preco)}. Use as setas para ver cada data.`);
@@ -549,7 +546,7 @@ async function desenhaGrafico() {
     for (const o of gs) { const c = o.x(foco), guia = o.s.querySelector('.g-guia'); guia.setAttribute('x1', c); guia.setAttribute('x2', c); for (const m of o.s.querySelectorAll('[data-k]')) m.classList.toggle('ativo', +m.dataset.k === foco); }
     dica.replaceChildren(...[el('small', { textContent: nomeLongo(p.dia) }), linhaDica('k-qtd', inteiro(p.qtd), p.qtd === 1 ? 'unidade' : 'unidades'), p.preco == null ? linhaDica('k-preco', '–', 'sem referência ainda') : linhaDica('k-preco', reais(p.preco), 'de referência'), p.preco == null ? null : el('small', { textContent: `${inteiro(p.com)} de ${plural(p.itens, 'item', 'itens')} com referência` })].filter(Boolean));
     dica.hidden = false;
-    const c = g.x(foco) + 13, w = dica.offsetWidth; dica.style.left = `${c + 12 + w > caixa.clientWidth ? Math.max(0, c - 12 - w) : c + 12}px`; dica.style.top = `${g.s.parentNode.offsetTop + 30}px`;
+    const c = g.s.parentNode.offsetLeft + g.x(foco), w = dica.offsetWidth; dica.style.left = `${c + 12 + w > caixa.clientWidth ? Math.max(0, c - 12 - w) : c + 12}px`; dica.style.top = `${g.s.parentNode.offsetTop + 22}px`;
   }
   function some() { dica.hidden = true; foco = -1; for (const o of gs) { const guia = o.s.querySelector('.g-guia'); guia.setAttribute('x1', -9); guia.setAttribute('x2', -9); for (const m of o.s.querySelectorAll('.ativo')) m.classList.remove('ativo'); } }
   for (const g of gs) {
@@ -557,18 +554,19 @@ async function desenhaGrafico() {
     g.s.onpointerleave = ev => { if (ev.pointerType === 'mouse') some(); }; g.s.onblur = some;
     g.s.onkeydown = ev => { const n = { ArrowLeft: -1, ArrowRight: 1 }[ev.key]; if (n) { ev.preventDefault(); mostra(foco < 0 ? l.length - 1 : foco + n, g); } else if (ev.key === 'Escape') some(); };
   }
-  const cartao = (t, corpo, nota) => el('section', { className: 'cartao misto' }, el('h2', { textContent: t }), corpo, el('p', { textContent: nota }));
+  const recorte = [$('q-colecao').value, $('q').value.trim() && `busca "${$('q').value.trim()}"`].filter(Boolean).map(t => ', ' + t).join('');
+  const cartao = (t, corpo, nota) => el('section', {}, el('h2', { textContent: t + recorte }), corpo, el('p', { textContent: nota }));
   const td = (t, num) => el('td', { textContent: t, className: num ? 'num' : '' });
-  caixa.append(cartao('Quantidade em estoque', gs[0].s, `Total no fim de cada ${PERIODOS[periodo.por].toLowerCase()}. Os registros começam em ${diaBr(inicio)}.`),
+  caixa.append(cartao('Quantidade em estoque', gs[0].s, `Registros desde ${diaBr(inicio)}.`),
     cartao('Referência estrangeira (R$)', gs[1]?.s ?? el('p', { className: 'g-vazio', textContent: primeira ? 'Nenhuma referência guardada até o fim deste período.' : 'Ainda não há referências guardadas. Toque em Atualizar referências para começar o histórico.' }),
-      primeira ? `Histórico desde ${diaBr(primeira)}. Antes disso não há dados. Soma só as cartas que já tinham referência em cada data.` : 'Não é o preço do Brasil.'),
-    el('details', { className: 'cartao misto' }, el('summary', { textContent: 'Ver os números' }), el('div', { className: 'g-tabela' }, el('table', {}, el('thead', {}, el('tr', {}, ...['Data', 'Quantidade', 'Referência', 'Itens com referência'].map((t, k) => el('th', { textContent: t, className: k ? 'num' : '' })))),
+      primeira ? `Referências desde ${diaBr(primeira)}. Soma só as cartas que já tinham uma na data.` : 'Não é o preço do Brasil.'),
+    el('details', { open: aberto }, el('summary', { textContent: 'Ver os números' }), el('div', { className: 'g-tabela' }, el('table', {}, el('thead', {}, el('tr', {}, ...['Data', 'Quantidade', 'Referência', 'Itens com referência'].map((t, k) => el('th', { textContent: t, className: k ? 'num' : '' })))),
       el('tbody', {}, ...l.toReversed().map(p => el('tr', {}, td(nomeLongo(p.dia)), td(inteiro(p.qtd), true), td(p.preco == null ? '–' : reais(p.preco), true), td(p.preco == null ? '–' : `${inteiro(p.com)} de ${inteiro(p.itens)}`, true))))))), dica);
   alvo.replaceChildren(caixa);
 }
 for (const b of $('g-por').children) b.onclick = () => { periodo.por = b.dataset.por; guarda.por('periodo', periodo.por); desenhaGrafico(); };
 for (const k of ['de', 'ate']) $('g-' + k).onchange = () => { periodo[k] = $('g-' + k).value || null; if (periodo.de && periodo.ate && periodo.de > periodo.ate) return recado('A data inicial precisa vir antes da final.'); desenhaGrafico(); };
-let esperaTela; addEventListener('resize', () => { if (visao !== 'grafico' || !carregado) return; clearTimeout(esperaTela); esperaTela = setTimeout(desenhaGrafico, 200); });
+let esperaTela; addEventListener('resize', () => { if (!carregado || $('t-estoque').hidden) return; clearTimeout(esperaTela); esperaTela = setTimeout(desenhaGrafico, 200); });
 
 /* ---------- 5. Ficha do item ---------- */
 let atual = null;
