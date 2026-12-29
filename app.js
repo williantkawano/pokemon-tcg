@@ -1,5 +1,5 @@
 /* Estoque da loja. Guia em LEIA-ME.md.
-   Partes: 1 utilidades · 2 catálogo TCGdex · 3 conexão e login · 4 lista · 5 ficha do item · 6 adicionar */
+   Partes: 1 utilidades · 2 catálogo TCGdex · 3 conexão e login · 4 lista e gráfico · 5 ficha do item · 6 adicionar */
 (() => {
 'use strict';
 
@@ -252,7 +252,7 @@ async function iniciar() {
   try { c = validaConexao(c.url, c.chave); sb = window.supabase.createClient(c.url, c.chave, { auth: { detectSessionInUrl: false } }); }
   catch (e) { sb = null; entrada('f-conexao'); $('f-conexao').querySelector('.aviso').textContent = explica(e); return; }
   $('trocar').hidden = !guarda.ler('conexao');
-  sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { itens = []; carregado = false; todas = false; vezRef++; refs.clear(); semRef.clear(); $('lista').replaceChildren(); if ($('d').open) $('d').close(); entrada('f-login'); } });
+  sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { itens = []; dadosGrafico = null; vezGrafico++; carregado = false; todas = false; vezRef++; refs.clear(); semRef.clear(); $('lista').replaceChildren(); if ($('d').open) $('d').close(); entrada('f-login'); } });
   const { data } = await sb.auth.getSession();
   if (data.session) await abrir(); else entrada('f-login');
 }
@@ -287,7 +287,7 @@ async function carregar() {
 async function reler(filtro) {
   const novos = tira(await filtro(sb.from('itens_estoque').select(COLUNAS))).map(achata);
   const m = new Map(itens.map(i => [i.id, i])); for (const n of novos) m.set(n.id, n);
-  itens = [...m.values()]; montaColecoes(); desenha();
+  itens = [...m.values()]; dadosGrafico = null; montaColecoes(); desenha();
 }
 
 aoEnviar($('f-conexao'), async f => { const c = validaConexao(f.url.value, f.chave.value); guarda.por('conexao', c); f.chave.value = ''; await iniciar(); });
@@ -336,17 +336,18 @@ function abas() {
     if (noEstoque && tipo === v) b.setAttribute('aria-current', 'page'); return b;
   }));
 }
-function filtrados() {
+function filtrados(historico = false) {
   const termos = semAcento($('q').value).split(/\s+/).filter(Boolean), col = $('q-colecao').value, sit = $('q-situacao').value;
+  /* O gráfico olha o passado, então inclui o que já saiu e só respeita filtro do topo, coleção e busca. */
   const r = itens.filter(i => {
+    if (col && i.colecao !== col || !naAba(i) || !termos.every(t => i.chave.includes(t))) return false;
+    if (historico) return true;
     if (sit === 'zero' ? i.quantidade > 0 : i.quantidade === 0) return false;
-    if (col && i.colecao !== col) return false;
-    if (!naAba(i)) return false;
     if (sit === 'sempreco' && i.preco != null) return false;
     if (sit === 'bulk' && i.area !== 'bulk') return false;
     if (sit === 'semcaixa' && i.local) return false;
     if (['a_venda', 'reservado'].includes(sit) && i.situacao !== sit) return false;
-    return termos.every(t => i.chave.includes(t));
+    return true;
   });
   const { valor, numero } = ORDENS[ordem.por], s = ordem.inverte ? -1 : 1;
   /* Quem não tem o dado fica sempre no fim. Empates seguem coleção e número. */
@@ -373,24 +374,21 @@ function painel() {
   $('n-titulo').textContent = produtos ? 'Total de produtos' : 'Total de cartas';
   $('n-cartas').textContent = inteiro(soma(principais, i => i.quantidade));
   $('n-itens').textContent = `Itens: ${inteiro(vivos.length)}` + (!produtos && selados.length ? `. Selados: ${inteiro(soma(selados, i => i.quantidade))}` : '');
-  const por = new Map(); for (const i of principais) if (i.colecao && i.colecao !== 'Várias coleções') por.set(i.colecao, (por.get(i.colecao) ?? 0) + i.quantidade);
-  const top = [...por].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pt')).slice(0, 6);
-  $('barras').replaceChildren(...top.map(([nome, n]) => {
-    const barra = el('i'); barra.style.width = `${n / top[0][1] * 100}%`;
-    return el('button', { title: `Ver só ${nome}`, onclick: () => { $('q-colecao').value = nome; volta(); $('painel').scrollIntoView({ behavior: 'smooth' }); } }, el('span', { textContent: nome }), el('span', { className: 'trilho' }, barra), el('b', { textContent: inteiro(n) }));
-  }));
-  if (!top.length) $('barras').append(el('p', { textContent: 'As coleções aparecem quando houver itens aqui.' }));
   abas();
 }
 function desenha() {
   painel();
+  const grafico = visao === 'grafico';
+  for (const e of document.querySelectorAll('.so-cartas')) e.hidden = grafico;
+  $('g-periodo').hidden = !grafico; $('v-grafico').setAttribute('aria-pressed', grafico);
   const r = filtrados(), fichario = visao === 'fotos', por = fichario ? POR_FOLHA[folha] : POR_LISTA, total = Math.max(1, Math.ceil(r.length / por));
   pagina = Math.min(Math.max(1, pagina), total);
   const mostra = r.slice((pagina - 1) * por, pagina * por);
   $('pagina').textContent = `Página ${inteiro(pagina)} de ${inteiro(total)}`;
   $('resumo').textContent = `${plural(r.length, 'item', 'itens')}, ${plural(soma(r, i => i.quantidade), 'unidade', 'unidades')}`;
   $('p-antes').disabled = pagina === 1; $('p-depois').disabled = pagina === total;
-  $('v-fotos').setAttribute('aria-pressed', fichario); $('v-tabela').setAttribute('aria-pressed', !fichario);
+  $('v-fotos').setAttribute('aria-pressed', fichario); $('v-tabela').setAttribute('aria-pressed', visao === 'tabela');
+  if (grafico) { vezRef++; totalRef(); return desenhaGrafico(); }
   $('tamanhos').hidden = !fichario; for (const b of $('tamanhos').children) b.setAttribute('aria-pressed', Number(b.dataset.folha) === folha);
   if (!r.length && itens.length) return $('lista').replaceChildren(el('p', { className: 'cartao misto', textContent: 'Nenhum item com esses filtros. Limpe a busca ou escolha outra coleção.' }));
   setTimeout(atualizaVisiveis, 0, mostra);
@@ -436,6 +434,7 @@ $('p-antes').onclick = () => vira(-1); $('p-depois').onclick = () => vira(1);
 for (const b of $('tamanhos').children) b.onclick = () => { folha = Number(b.dataset.folha); guarda.por('bolsos', folha); volta(); };
 $('v-fotos').onclick = () => { visao = 'fotos'; guarda.por('visao', visao); volta(); };
 $('v-tabela').onclick = () => { visao = 'tabela'; guarda.por('visao', visao); volta(); };
+$('v-grafico').onclick = () => { visao = 'grafico'; dadosGrafico = null; guarda.por('visao', visao); volta(); };
 $('r-tudo').onclick = async () => {
   if (todas) { todas = false; return; }
   const l = itens.filter(i => i.quantidade > 0 && temCatalogo(i) && !(Date.now() - Date.parse(refs.get(i.id)?.consultado_em ?? 0) < DIA));
@@ -443,7 +442,7 @@ $('r-tudo').onclick = async () => {
   todas = true; let falhas = 0, erro;
   try { falhas = await consulta(l, (n, i) => { $('r-tudo').textContent = `Parar (${inteiro(n)} de ${inteiro(l.length)})`; mostraRef(i); }, () => !todas); }
   catch (e) { erro = explica(e); }
-  todas = false; $('r-tudo').textContent = 'Atualizar referências'; if (!carregado) return; desenha(); totalRef();
+  todas = false; dadosGrafico = null; $('r-tudo').textContent = 'Atualizar referências'; if (!carregado) return; desenha(); totalRef();
   recado(erro ?? (falhas ? `Referências atualizadas, mas ${plural(falhas, 'carta falhou', 'cartas falharam')}. Tente de novo mais tarde.` : 'Referências atualizadas.'));
 };
 $('baixar').onclick = () => {
@@ -453,6 +452,120 @@ $('baixar').onclick = () => {
   const u = URL.createObjectURL(new Blob(['\ufeff' + ['Pokémon;Quantidade;ID da carta;Coleção;Artista;Idioma;Acabamento;Estado;Caixa;Custo;Preço;Situação;Aba;Código;Referência estrangeira (R$);Referência de', ...linhas].join('\r\n') + '\r\n'], { type: 'text/csv' }));
   el('a', { href: u, download: `estoque-app_${new Date().toLocaleDateString('sv')}.csv` }).click(); setTimeout(() => URL.revokeObjectURL(u), 1e4);
 };
+
+/* ---------- Gráfico: quantidade e referência estrangeira ao longo do tempo ----------
+   Quantidade: soma das movimentações. Preço: última referência conhecida de cada item naquele dia, vezes a quantidade.
+   Nada é estimado: antes do primeiro registro não há barra, e antes da primeira referência não há linha. */
+let dadosGrafico = null, vezGrafico = 0, periodo = { por: guarda.ler('periodo') || 'dia', de: null, ate: null };
+const PERIODOS = { dia: 'Dia', mes: 'Mês', ano: 'Ano' };
+if (!Object.hasOwn(PERIODOS, periodo.por)) periodo.por = 'dia';
+const formatoDia = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }), diaDe = t => formatoDia.format(new Date(t));
+const somaDias = (d, n) => { const x = new Date(d + 'T00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const diaBr = d => d.split('-').reverse().join('/');
+async function leTudo(consultaDe) {
+  const tudo = [];
+  for (let ultimo = 0; ;) { const p = tira(await consultaDe().gt('id', ultimo).order('id').limit(1000)); if (!p.length) return tudo; tudo.push(...p); ultimo = p.at(-1).id; }
+}
+async function leGrafico() {
+  const [mov, precos] = await Promise.all([
+    leTudo(() => sb.from('movimentacoes').select('id,item_id,quantidade,ocorrido_em')),
+    leTudo(() => sb.from('precos_referencia').select('id,item_id,valor_brl,dia').eq('fonte', 'tcgdex')).catch(e => { if (['PGRST205', '42P01', '42501'].includes(e?.code)) return []; throw e; })]);
+  const ordena = l => l.sort((a, b) => a.dia < b.dia ? -1 : a.dia > b.dia ? 1 : a.id - b.id);
+  return { mov: ordena(mov.map(m => ({ ...m, dia: diaDe(m.ocorrido_em) }))), precos: ordena(precos) };
+}
+/* Último dia do dia, mês ou ano em que "d" está. */
+function fimDe(d, por) {
+  if (por === 'dia') return d;
+  if (por === 'ano') return d.slice(0, 4) + '-12-31';
+  return new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7), 0)).toISOString().slice(0, 10);
+}
+function pontos({ mov, precos }, ids) {
+  mov = mov.filter(m => ids.has(m.item_id)); precos = precos.filter(p => ids.has(p.item_id));
+  if (!mov.length) return { l: [] };
+  const hoje = diaDe(Date.now()), inicio = mov[0].dia, ate = periodo.ate && periodo.ate < hoje ? periodo.ate : hoje;
+  /* Sem data inicial: 30 dias, 12 meses ou tudo. */
+  const padrao = { dia: somaDias(ate, -29), mes: new Date(Date.UTC(+ate.slice(0, 4), +ate.slice(5, 7) - 12, 1)).toISOString().slice(0, 10), ano: inicio }[periodo.por];
+  const de = [periodo.de || padrao, inicio].sort()[1];
+  const l = [], qtd = new Map(), valor = new Map(); let a = 0, b = 0;
+  if (de > ate) return { l, inicio };
+  for (let d = de; d <= ate; d = somaDias(fimDe(d, periodo.por), 1)) {
+    const fim = [fimDe(d, periodo.por), ate].sort()[0];
+    for (; a < mov.length && mov[a].dia <= fim; a++) qtd.set(mov[a].item_id, (qtd.get(mov[a].item_id) ?? 0) + mov[a].quantidade);
+    for (; b < precos.length && precos[b].dia <= fim; b++) valor.set(precos[b].item_id, Number(precos[b].valor_brl));
+    const vivos = [...qtd].filter(x => x[1] > 0), com = vivos.filter(x => valor.has(x[0]));
+    l.push({ dia: fim, qtd: soma(vivos, x => x[1]), preco: b ? soma(com, x => x[1] * valor.get(x[0])) : null, com: com.length, itens: vivos.length });
+    if (l.length > 400) return { l, inicio, demais: true };
+  }
+  return { l, inicio, primeira: precos[0]?.dia };
+}
+const nomeCurto = d => periodo.por === 'ano' ? d.slice(0, 4) : periodo.por === 'mes' ? `${d.slice(5, 7)}/${d.slice(0, 4)}` : diaBr(d).slice(0, 5);
+const nomeLongo = d => periodo.por === 'dia' ? diaBr(d) : `${nomeCurto(d)}, até ${diaBr(d)}`;
+const compacto = v => v >= 1e4 ? v.toLocaleString('pt-BR', { notation: 'compact', maximumFractionDigits: 1 }) : v.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+const svg = (tag, attrs = {}, ...filhos) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); e.append(...filhos.filter(f => f != null)); return e; };
+/* Um gráfico: barras para a quantidade, linha para o preço. Os dois usam as mesmas datas. */
+function plota(l, campo, barras, formata, largura) {
+  const alt = 170, esq = 46, dir = 14, topo = 20, base = alt - 20, max = Math.max(0, ...l.map(p => p[campo] ?? 0)) || 1;
+  const bruto = max / 3, pot = 10 ** Math.floor(Math.log10(bruto)), passo = Math.max([1, 2, 5, 10].find(k => k * pot >= bruto) * pot, barras ? 1 : 0), teto = Math.ceil(max / passo - 1e-9) * passo;
+  const faixa = (largura - esq - dir) / l.length, x = k => esq + faixa * (k + .5), y = v => base - v / teto * (base - topo);
+  const s = svg('svg', { width: largura, height: alt, viewBox: `0 0 ${largura} ${alt}`, class: barras ? 'g-qtd' : 'g-preco', role: 'img', tabindex: 0 });
+  for (let v = 0; v <= teto + passo / 2; v += passo) s.append(svg('line', { x1: esq, x2: largura - dir, y1: y(v), y2: y(v), class: 'g-grade' }), svg('text', { x: esq - 6, y: y(v) + 3, class: 'g-eixo', 'text-anchor': 'end' }, compacto(v)));
+  const salto = Math.ceil(l.length / Math.max(1, Math.floor((largura - esq - dir) / 58)));
+  l.forEach((p, k) => { if ((l.length - 1 - k) % salto === 0) s.append(svg('text', { x: x(k), y: alt - 5, class: 'g-eixo', 'text-anchor': 'middle' }, nomeCurto(p.dia))); });
+  s.append(svg('line', { class: 'g-guia', y1: topo, y2: base, x1: -9, x2: -9 }));
+  const vale = l.map((p, k) => [k, p[campo]]).filter(p => p[1] != null);
+  if (barras) {
+    const w = Math.max(1, Math.min(24, faixa - 2));
+    for (const [k, v] of vale) if (v > 0) { const h = base - y(v), q = Math.min(4, w / 2, h); s.append(svg('path', { class: 'g-barra', 'data-k': k, d: `M${x(k) - w / 2} ${base}v${-(h - q)}q0 ${-q} ${q} ${-q}h${w - 2 * q}q${q} 0 ${q} ${q}v${h - q}z` })); }
+  } else {
+    if (vale.length > 1) s.append(svg('path', { class: 'g-linha', d: 'M' + vale.map(([k, v]) => `${x(k)} ${y(v)}`).join('L') }));
+    /* Com pouco espaço, só o último ponto aparece; os outros surgem ao tocar. */
+    for (const [k, v] of vale) s.append(svg('circle', { class: 'g-ponto' + (faixa < 18 && k !== l.length - 1 ? ' g-some' : ''), 'data-k': k, cx: x(k), cy: y(v), r: 4 }));
+  }
+  if (vale.length) { const [k, v] = vale.at(-1), t = formata(v), meio = t.length * 3.2; s.append(svg('text', { x: Math.min(x(k), largura - 2 - meio), y: y(v) - 8, class: 'g-valor', 'text-anchor': 'middle' }, t)); }
+  return { s, x, faixa, esq };
+}
+async function desenhaGrafico() {
+  const vez = ++vezGrafico, alvo = $('lista');
+  for (const b of $('g-por').children) b.setAttribute('aria-pressed', b.dataset.por === periodo.por);
+  if (!alvo.querySelector('.graficos')) alvo.replaceChildren(el('p', { className: 'cartao misto', textContent: 'Carregando o gráfico…' }));
+  let dados = dadosGrafico;
+  try { if (!dados) dados = await leGrafico(); } catch (e) { if (vez === vezGrafico) alvo.replaceChildren(el('p', { className: 'cartao misto', textContent: explica(e) })); return; }
+  if (vez !== vezGrafico || visao !== 'grafico') return;
+  dadosGrafico = dados;
+  const { l, inicio, primeira, demais } = pontos(dados, new Set(filtrados(true).map(i => i.id)));
+  const aviso = demais ? 'O período tem mais de 400 dias. Escolha datas mais próximas ou agrupe por mês.' : !inicio ? 'Ainda não há movimentações com esses filtros.' : !l.length ? `Não há registros nesse período. Eles começam em ${diaBr(inicio)}.` : '';
+  if (aviso) return alvo.replaceChildren(el('p', { className: 'cartao misto', textContent: aviso }));
+  const caixa = el('div', { className: 'graficos' }), dica = el('div', { className: 'g-dica', hidden: true }), largura = Math.max(260, alvo.clientWidth - 26), temPreco = l.some(p => p.preco != null);
+  const gs = [plota(l, 'qtd', true, inteiro, largura)]; if (temPreco) gs.push(plota(l, 'preco', false, reais, largura));
+  gs[0].s.setAttribute('aria-label', `Quantidade em estoque de ${diaBr(l[0].dia)} a ${diaBr(l.at(-1).dia)}. No fim: ${inteiro(l.at(-1).qtd)}. Use as setas para ver cada data.`);
+  gs[1]?.s.setAttribute('aria-label', `Referência estrangeira de ${diaBr(l[0].dia)} a ${diaBr(l.at(-1).dia)}. No fim: ${l.at(-1).preco == null ? 'sem dado' : reais(l.at(-1).preco)}. Use as setas para ver cada data.`);
+  let foco = -1;
+  const linhaDica = (cls, v, t) => el('span', { className: cls }, el('b', { textContent: v }), ' ' + t);
+  function mostra(k, g) {
+    foco = Math.min(Math.max(0, k), l.length - 1); const p = l[foco];
+    for (const o of gs) { const c = o.x(foco), guia = o.s.querySelector('.g-guia'); guia.setAttribute('x1', c); guia.setAttribute('x2', c); for (const m of o.s.querySelectorAll('[data-k]')) m.classList.toggle('ativo', +m.dataset.k === foco); }
+    dica.replaceChildren(...[el('small', { textContent: nomeLongo(p.dia) }), linhaDica('k-qtd', inteiro(p.qtd), p.qtd === 1 ? 'unidade' : 'unidades'), p.preco == null ? linhaDica('k-preco', '–', 'sem referência ainda') : linhaDica('k-preco', reais(p.preco), 'de referência'), p.preco == null ? null : el('small', { textContent: `${inteiro(p.com)} de ${plural(p.itens, 'item', 'itens')} com referência` })].filter(Boolean));
+    dica.hidden = false;
+    const c = g.x(foco) + 13, w = dica.offsetWidth; dica.style.left = `${c + 12 + w > caixa.clientWidth ? Math.max(0, c - 12 - w) : c + 12}px`; dica.style.top = `${g.s.parentNode.offsetTop + 30}px`;
+  }
+  function some() { dica.hidden = true; foco = -1; for (const o of gs) { const guia = o.s.querySelector('.g-guia'); guia.setAttribute('x1', -9); guia.setAttribute('x2', -9); for (const m of o.s.querySelectorAll('.ativo')) m.classList.remove('ativo'); } }
+  for (const g of gs) {
+    g.s.onpointermove = g.s.onpointerdown = ev => mostra(Math.floor((ev.clientX - g.s.getBoundingClientRect().left - g.esq) / g.faixa), g);
+    g.s.onpointerleave = ev => { if (ev.pointerType === 'mouse') some(); }; g.s.onblur = some;
+    g.s.onkeydown = ev => { const n = { ArrowLeft: -1, ArrowRight: 1 }[ev.key]; if (n) { ev.preventDefault(); mostra(foco < 0 ? l.length - 1 : foco + n, g); } else if (ev.key === 'Escape') some(); };
+  }
+  const cartao = (t, corpo, nota) => el('section', { className: 'cartao misto' }, el('h2', { textContent: t }), corpo, el('p', { textContent: nota }));
+  const td = (t, num) => el('td', { textContent: t, className: num ? 'num' : '' });
+  caixa.append(cartao('Quantidade em estoque', gs[0].s, `Total no fim de cada ${PERIODOS[periodo.por].toLowerCase()}. Os registros começam em ${diaBr(inicio)}.`),
+    cartao('Referência estrangeira (R$)', gs[1]?.s ?? el('p', { className: 'g-vazio', textContent: primeira ? 'Nenhuma referência guardada até o fim deste período.' : 'Ainda não há referências guardadas. Toque em Atualizar referências para começar o histórico.' }),
+      primeira ? `Histórico desde ${diaBr(primeira)}. Antes disso não há dados. Soma só as cartas que já tinham referência em cada data.` : 'Não é o preço do Brasil.'),
+    el('details', { className: 'cartao misto' }, el('summary', { textContent: 'Ver os números' }), el('div', { className: 'g-tabela' }, el('table', {}, el('thead', {}, el('tr', {}, ...['Data', 'Quantidade', 'Referência', 'Itens com referência'].map((t, k) => el('th', { textContent: t, className: k ? 'num' : '' })))),
+      el('tbody', {}, ...l.toReversed().map(p => el('tr', {}, td(nomeLongo(p.dia)), td(inteiro(p.qtd), true), td(p.preco == null ? '–' : reais(p.preco), true), td(p.preco == null ? '–' : `${inteiro(p.com)} de ${inteiro(p.itens)}`, true))))))), dica);
+  alvo.replaceChildren(caixa);
+}
+for (const b of $('g-por').children) b.onclick = () => { periodo.por = b.dataset.por; guarda.por('periodo', periodo.por); desenhaGrafico(); };
+for (const k of ['de', 'ate']) $('g-' + k).onchange = () => { periodo[k] = $('g-' + k).value || null; if (periodo.de && periodo.ate && periodo.de > periodo.ate) return recado('A data inicial precisa vir antes da final.'); desenhaGrafico(); };
+let esperaTela; addEventListener('resize', () => { if (visao !== 'grafico' || !carregado) return; clearTimeout(esperaTela); esperaTela = setTimeout(desenhaGrafico, 200); });
 
 /* ---------- 5. Ficha do item ---------- */
 let atual = null;

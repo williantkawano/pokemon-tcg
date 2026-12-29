@@ -8,14 +8,14 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#FCE7EC">
 <title>Dieiqui TCG, estoque da loja</title>
-<link rel="icon" href="logo.svg?v=10">
+<link rel="icon" href="logo.svg?v=11">
 <link rel="manifest" href="app.webmanifest">
-<link rel="stylesheet" href="estilo.css?v=10">
+<link rel="stylesheet" href="estilo.css?v=11">
 </head>
 <body>
 <header>
   <div class="w">
-    <h1 class="marca"><img src="logo.svg?v=10" alt="" width="20" height="20"><span>Dieiqui <b>TCG</b></span></h1>
+    <h1 class="marca"><img src="logo.svg?v=11" alt="" width="20" height="20"><span>Dieiqui <b>TCG</b></span></h1>
     <button id="novo" class="ciano" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m8-8H4"/></svg>Adicionar</button>
     <nav id="nav" hidden aria-label="O que ver"></nav>
     <div id="acoes" hidden>
@@ -26,7 +26,7 @@
 </header>
 
 <main id="t-entrar" class="w estreito" hidden>
-  <img class="logo-login" src="logo.svg?v=10" alt="" width="96" height="96">
+  <img class="logo-login" src="logo.svg?v=11" alt="" width="96" height="96">
   <form id="f-conexao" hidden>
     <h2>Conectar ao Supabase</h2>
     <p>Só na primeira vez neste aparelho. Os dois dados estão no painel do Supabase, em <a href="https://supabase.com/dashboard/project/_/settings/api-keys" target="_blank" rel="noopener">Settings, API Keys</a>, e no botão Connect.</p>
@@ -55,18 +55,19 @@
     <div class="cartao rosa ref"><h2>Referência estrangeira</h2><strong id="r-total">–</strong><p>Não é o preço do Brasil</p></div>
     <div class="cartao ciano so-loja"><h2>Lucro previsto <i id="n-pct" hidden></i></h2><strong id="n-lucro">–</strong><p id="n-lucrot"></p></div>
   </section>
-  <div class="extras"><details class="cartao misto"><summary>Coleções<span class="larga"> com mais cartas</span></summary><div id="barras"></div></details>
-    <p id="r-nota" class="suave"></p><button id="r-tudo" class="ciano">Atualizar referências</button></div>
+  <div class="extras"><p id="r-nota" class="suave"></p><button id="r-tudo" class="ciano">Atualizar referências</button></div>
   <div class="cartao misto filtros">
     <label class="busca"><span class="oculto">Buscar</span><input id="q" type="search" placeholder="Buscar por nome, ID, coleção, artista ou caixa"></label>
     <label><span class="oculto">Coleção</span><select id="q-colecao"></select></label>
-    <label><span class="oculto">Mostrar</span><select id="q-situacao"><option value="">Em estoque</option><option value="sempreco">Sem preço</option><option value="bulk">Só bulk</option><option value="semcaixa">Sem caixa</option><option value="a_venda">À venda</option><option value="reservado">Reservados</option><option value="zero">Zerados</option></select></label>
-    <div class="ordem"><label for="q-ordem">Ordenar por</label><select id="q-ordem"><option value="recente">Data de entrada</option><option value="nome">Nome</option><option value="colecao">Coleção</option><option value="id">ID da carta</option><option value="preco">Preço</option><option value="qtd">Quantidade</option></select><button id="q-sentido" class="ciano"></button></div>
-    <div class="alterna rosa" id="tamanhos" role="group" aria-label="Bolsos por folha"><button data-folha="4">4×3</button><button data-folha="6">6×4</button><button data-folha="9">9×4</button></div>
-    <div class="alterna" role="group" aria-label="Modo de ver"><button id="v-fotos">Fichário</button><button id="v-tabela">Lista</button></div>
+    <label class="so-cartas"><span class="oculto">Mostrar</span><select id="q-situacao"><option value="">Em estoque</option><option value="sempreco">Sem preço</option><option value="bulk">Só bulk</option><option value="semcaixa">Sem caixa</option><option value="a_venda">À venda</option><option value="reservado">Reservados</option><option value="zero">Zerados</option></select></label>
+    <div class="ordem so-cartas"><label for="q-ordem">Ordenar por</label><select id="q-ordem"><option value="recente">Data de entrada</option><option value="nome">Nome</option><option value="colecao">Coleção</option><option value="id">ID da carta</option><option value="preco">Preço</option><option value="qtd">Quantidade</option></select><button id="q-sentido" class="ciano"></button></div>
+    <div class="periodo" id="g-periodo" hidden><div class="alterna rosa" id="g-por" role="group" aria-label="Agrupar por"><button data-por="dia">Dia</button><button data-por="mes">Mês</button><button data-por="ano">Ano</button></div>
+      <label for="g-de">De</label><input id="g-de" type="date"><label for="g-ate">Até</label><input id="g-ate" type="date"></div>
+    <div class="alterna rosa so-cartas" id="tamanhos" role="group" aria-label="Bolsos por folha"><button data-folha="4">4×3</button><button data-folha="6">6×4</button><button data-folha="9">9×4</button></div>
+    <div class="alterna" role="group" aria-label="Modo de ver"><button id="v-fotos">Fichário</button><button id="v-tabela">Lista</button><button id="v-grafico">Gráfico</button></div>
   </div>
   <div id="lista"></div>
-  <div class="cartao misto paginas"><button id="p-antes"><span aria-hidden="true">‹</span><span><span class="larga">Página </span>anterior</span></button>
+  <div class="cartao misto paginas so-cartas"><button id="p-antes"><span aria-hidden="true">‹</span><span><span class="larga">Página </span>anterior</span></button>
     <p><strong id="pagina">Página 1 de 1</strong> <span id="resumo" role="status">Carregando…</span></p>
     <button id="p-depois" class="ciano"><span class="larga">Próxima página</span><span class="curta">próxima</span><span aria-hidden="true">›</span></button></div>
 </main>
@@ -162,6 +163,6 @@
 <div id="recado" role="status"></div>
 <script src="config.js"></script>
 <script src="vendor/supabase.js"></script>
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

@@ -20,7 +20,8 @@ Para não digitar o endereço e a chave em cada aparelho, preencha o `config.js`
 
 | Tela | Para quê |
 | --- | --- |
-| Meu estoque | Ver os totais e as coleções com mais cartas, folhear o fichário (9×4, 6×4 ou 4×3; três colunas no celular) ou usar a lista, buscar, filtrar, ordenar por data, nome, coleção, ID, preço ou quantidade e baixar a planilha |
+| Meu estoque | Ver os totais, folhear o fichário (9×4, 6×4 ou 4×3; três colunas no celular) ou usar a lista, buscar, filtrar, ordenar por data, nome, coleção, ID, preço ou quantidade e baixar a planilha |
+| Gráfico (ao lado de Lista) | Ver a quantidade em estoque e o valor da referência estrangeira ao longo do tempo, por dia, mês ou ano, com data inicial e final. Respeita o filtro do topo, a coleção e a busca |
 | Filtros do topo | **Meu estoque** tem as cartas à venda, com o bulk. **Coleção pessoal** é separada. **Produtos** tem os selados à venda |
 | Ficha (toque no item) | Mudar nome, ID, coleção, artista, preço, custo, caixa e situação; registrar entrada, venda, contagem ou perda; mover unidades para outra aba; ver a referência de preço e o histórico |
 | Adicionar | Registrar carta pelo número ou nome, selado, lote ou carta fora do catálogo |
@@ -39,6 +40,7 @@ Para não digitar o endereço e a chave em cada aparelho, preencha o `config.js`
 - **Preço nos cartões e na lista:** é o seu. Se você ainda não definiu um, aparece a referência estrangeira, em azul. O lucro previsto usa só os preços que você definiu.
 - **Ordenar por preço** usa o valor que aparece no cartão. Quem não tem preço fica no fim, nos dois sentidos.
 - **Cotação:** Banco Central, última venda publicada. Se ele não responder, o aplicativo usa o Frankfurter. A ficha mostra a cotação e a data usadas.
+- **Gráfico:** a quantidade vem das movimentações e o preço vem das referências guardadas em cada dia. Nada é estimado. Antes do primeiro registro não aparece barra, e antes da primeira referência não aparece linha. Em dia sem consulta, vale a última referência conhecida. Uma subida do valor pode ser só uma carta que ganhou referência: passe o dedo ou o mouse para ver quantos itens entraram na conta. Com dezenas de milhares de referências, será melhor passar essa soma para o Supabase.
 - **Quando atualiza:** as cartas que estão na tela, se a referência tiver mais de 24 horas. **Atualizar referências** faz o estoque todo. O Supabase guarda uma referência por dia na tabela `precos_referencia`, que também servirá para outras fontes, como a MYP.
 
 ## Cartas registradas por foto
