@@ -20,7 +20,7 @@ Para não digitar o endereço e a chave em cada aparelho, preencha o `config.js`
 
 | Tela | Para quê |
 | --- | --- |
-| Meu estoque | Ver os totais e as coleções com mais cartas, folhear o fichário (8×5, 6×4 ou 4×3; três colunas no celular) ou usar a lista, buscar, filtrar, ordenar por data, nome, coleção, ID, preço ou quantidade e baixar a planilha |
+| Meu estoque | Ver os totais e as coleções com mais cartas, folhear o fichário (9×4, 6×4 ou 4×3; três colunas no celular) ou usar a lista, buscar, filtrar, ordenar por data, nome, coleção, ID, preço ou quantidade e baixar a planilha |
 | Abas | **Tudo da loja** soma Cartas, Selados e Bulk. **Coleção pessoal** é separada |
 | Ficha (toque no item) | Mudar nome, ID, coleção, artista, preço, custo, caixa e situação; registrar entrada, venda, contagem ou perda; mover unidades para outra aba; ver a referência de preço e o histórico |
 | Adicionar | Registrar carta pelo número ou nome, selado, lote ou carta fora do catálogo |

@@ -299,9 +299,9 @@ $('sair').onclick = async () => { const { error } = await sb.auth.signOut({ scop
 for (const b of document.querySelectorAll('[data-tela]')) b.onclick = () => { if (b.dataset.tela === 'estoque' && !carregado) abrir(); else tela(b.dataset.tela); };
 
 /* ---------- 4. Lista do estoque ---------- */
-let pagina = 1, tipo = '', visao = guarda.ler('visao') || 'fotos', folha = guarda.ler('bolsos') || 8;
-const POR_FOLHA = { 4: 12, 6: 24, 8: 40 }, POR_LISTA = 50;
-if (!POR_FOLHA[folha]) folha = 8;
+let pagina = 1, tipo = '', visao = guarda.ler('visao') || 'fotos', folha = guarda.ler('bolsos') || 9;
+const POR_FOLHA = { 4: 12, 6: 24, 9: 36 }, POR_LISTA = 50;
+if (!POR_FOLHA[folha]) folha = 9;
 function montaColecoes() {
   const s = $('q-colecao'), v = s.value, nomes = [...new Set(itens.map(i => i.colecao).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt'));
   opcoes(s, [['', 'Todas as coleções'], ...nomes.map(n => [n])]); s.value = nomes.includes(v) ? v : '';

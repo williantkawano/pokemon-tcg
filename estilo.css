@@ -63,7 +63,7 @@ nav i,.abas i{font-style:normal;font-size:12px;border-radius:6px;padding:1px 7px
 
 /* Fichário: folha, argolas e bolsos */
 .folha{border:1px solid var(--linha-ciano);border-radius:16px;padding:12px;background:#ffffff80}
-.grade{list-style:none;margin:0;padding:0;display:grid;gap:12px}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.g6{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}.g8{grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
+.grade{list-style:none;margin:0;padding:0;display:grid;gap:12px}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.g6{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}.g9{grid-template-columns:repeat(9,minmax(0,1fr));gap:8px}
 .bolso{width:100%;height:100%;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:7px;padding:8px;border-radius:12px;text-align:left;font-weight:500;color:var(--tinta);background:#fff;border-color:var(--linha-ciano);transition:transform .2s,box-shadow .2s,border-color .2s}
 .bolso:hover{transform:translateY(-2px);border-color:var(--coral);box-shadow:0 6px 16px -6px #1e293b33;background:#fff}
 .topo{display:flex;flex-wrap:wrap;gap:3px;align-items:center}
@@ -117,7 +117,7 @@ nav{padding:1px;border-radius:7px}nav button,.filtros .alterna button{min-height
 .painel{gap:6px}.painel .cartao{padding:3px 10px;border-radius:8px;column-gap:8px}.painel h2{font-size:11px}.painel strong{font-size:14px}.painel p{font-size:10px}
 
 @media(pointer:coarse){button,input,select{min-height:42px}.alterna button{min-height:38px}header button,.abas button,.extras button,.filtros button,.filtros input,.filtros select{min-height:32px}nav button,.filtros .alterna button{min-height:28px}}
-@media(max-width:1000px){.g8{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:1000px){.g9{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(max-width:760px){header{position:static}header .w{gap:6px}nav{order:3;width:100%}nav button{flex:1 1 auto;padding-inline:6px;white-space:nowrap}nav .ic,#acoes .ic{display:none}#acoes button{padding-inline:10px;white-space:nowrap}
 .painel,.abas{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px;gap:8px}.abas button{flex:none;white-space:nowrap}.painel .cartao{flex:1 0 auto;grid-template-columns:auto;padding:4px 10px}.painel h2,.painel p{white-space:nowrap}.painel p{font-size:10px}
 .extras{flex-wrap:wrap}.extras p{order:3;flex-basis:100%;text-align:left}.extras #r-tudo{margin-left:auto}

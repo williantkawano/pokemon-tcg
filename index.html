@@ -8,14 +8,14 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#FCE7EC">
 <title>Dieiqui TCG, estoque da loja</title>
-<link rel="icon" href="logo.svg?v=7">
+<link rel="icon" href="logo.svg?v=8">
 <link rel="manifest" href="app.webmanifest">
-<link rel="stylesheet" href="estilo.css?v=7">
+<link rel="stylesheet" href="estilo.css?v=8">
 </head>
 <body>
 <header>
   <div class="w">
-    <h1 class="marca"><img src="logo.svg?v=7" alt="" width="24" height="24"><span>Dieiqui <b>TCG</b></span></h1>
+    <h1 class="marca"><img src="logo.svg?v=8" alt="" width="24" height="24"><span>Dieiqui <b>TCG</b></span></h1>
     <nav id="nav" hidden aria-label="Telas"><button data-tela="estoque"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>Meu estoque <i id="n-aba">0</i></button><button data-tela="adicionar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m8-8H4"/></svg>Adicionar</button></nav>
     <div id="acoes" hidden>
       <button id="baixar" class="ciano"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>Baixar planilha</button>
@@ -25,7 +25,7 @@
 </header>
 
 <main id="t-entrar" class="w estreito" hidden>
-  <img class="logo-login" src="logo.svg?v=7" alt="" width="96" height="96">
+  <img class="logo-login" src="logo.svg?v=8" alt="" width="96" height="96">
   <form id="f-conexao" hidden>
     <h2>Conectar ao Supabase</h2>
     <p>Só na primeira vez neste aparelho. Os dois dados estão no painel do Supabase, em <a href="https://supabase.com/dashboard/project/_/settings/api-keys" target="_blank" rel="noopener">Settings, API Keys</a>, e no botão Connect.</p>
@@ -62,7 +62,7 @@
     <label><span class="oculto">Coleção</span><select id="q-colecao"></select></label>
     <label><span class="oculto">Mostrar</span><select id="q-situacao"><option value="">Em estoque</option><option value="sempreco">Sem preço</option><option value="semcaixa">Sem caixa</option><option value="a_venda">À venda</option><option value="reservado">Reservados</option><option value="zero">Zerados</option></select></label>
     <div class="ordem"><label for="q-ordem">Ordenar por</label><select id="q-ordem"><option value="recente">Data de entrada</option><option value="nome">Nome</option><option value="colecao">Coleção</option><option value="id">ID da carta</option><option value="preco">Preço</option><option value="qtd">Quantidade</option></select><button id="q-sentido" class="ciano"></button></div>
-    <div class="alterna rosa" id="tamanhos" role="group" aria-label="Bolsos por folha"><button data-folha="4">4×3</button><button data-folha="6">6×4</button><button data-folha="8">8×5</button></div>
+    <div class="alterna rosa" id="tamanhos" role="group" aria-label="Bolsos por folha"><button data-folha="4">4×3</button><button data-folha="6">6×4</button><button data-folha="9">9×4</button></div>
     <div class="alterna" role="group" aria-label="Modo de ver"><button id="v-fotos">Fichário</button><button id="v-tabela">Lista</button></div>
   </div>
   <div id="lista"></div>
@@ -162,6 +162,6 @@
 <div id="recado" role="status"></div>
 <script src="config.js"></script>
 <script src="vendor/supabase.js"></script>
-<script src="app.js?v=7"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>
