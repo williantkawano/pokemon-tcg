@@ -25,7 +25,7 @@ function dinheiro(v) {
 }
 const mostraValor = v => v == null ? '' : Number(v).toFixed(2).replace('.', ',');
 
-const IDIOMAS = [['PT', 'Português'], ['EN', 'Inglês'], ['JP', 'Japonês'], ['ES', 'Espanhol'], ['XX', 'Outro']];
+const IDIOMAS = [['PT', 'Português'], ['EN', 'Inglês'], ['JP', 'Japonês'], ['ZH', 'Chinês'], ['ES', 'Espanhol'], ['XX', 'Outro']];
 const ACABAMENTOS = [['Normal'], ['Reverse'], ['Holo'], ['Outro']];
 const ESTADOS = [['NM', 'NM, quase nova'], ['SP', 'SP, pouco usada'], ['MP', 'MP, usada'], ['HP', 'HP, muito usada'], ['D', 'D, danificada']];
 const SITUACOES = [['rascunho', 'Guardado'], ['a_venda', 'À venda'], ['reservado', 'Reservado'], ['vendido', 'Vendido']];
@@ -112,7 +112,7 @@ function quadro(legenda, fontes, logo) {
 function imagemDoItem(i, tamanho = 'low') {
   const legenda = i.nome + (i.id_impresso ? `\n${i.id_impresso}` : '');
   if (i.tipo === 'carta' && i.carta_id && !i.carta_id.startsWith('man-')) {
-    const c = colecaoDaCarta(i.carta_id), linguas = i.idioma === 'PT' ? ['pt', 'en'] : i.idioma === 'ES' ? ['es', 'en', 'pt'] : ['en', 'pt'];
+    const c = colecaoDaCarta(i.carta_id), linguas = i.idioma === 'PT' ? ['pt', 'en'] : i.idioma === 'ES' ? ['es', 'en', 'pt'] : i.idioma === 'JP' ? ['ja', 'en', 'pt'] : ['en', 'pt'];
     return quadro(legenda, linguas.map(l => async () => { const u = (await imagens(l, c)).cartas[i.carta_id]; return u && `${u}/${tamanho}.webp`; }));
   }
   const m = i.tipo === 'selado' && /^sel-(.+?)_/.exec(i.sku);
@@ -123,7 +123,7 @@ function imagemDoItem(i, tamanho = 'low') {
 /* ---------- Referência de preço de fora, em reais ----------
    Preço: TCGdex, média de 30 dias do Cardmarket (euro); sem ele, o TCGplayer (dólar).
    Cotação: Banco Central (venda); se não responder, Frankfurter. Nunca muda o seu preço. */
-const DIA = 864e5, refs = new Map(), semRef = new Set();
+const DIA = 864e5, refs = new Map(), semRef = new Set(), semResposta = new Set();
 let cotacoes = null, semTabela = false;
 async function buscaCotacoes() {
   const g = guarda.ler('cotacoes');
@@ -169,6 +169,11 @@ async function lerReferencias() {
     semTabela = false;
   } catch (e) { if (['PGRST205', '42P01', '42501'].includes(e?.code)) semTabela = true; else throw e; }
 }
+/* O preço é o mesmo em qualquer língua, mas nem toda carta existe em todas. As japonesas só existem em ja. */
+async function cartaDoCatalogo(id) {
+  for (const l of ['pt', 'en', 'ja']) { const c = `${l}/cards/${encodeURIComponent(id)}`, d = await tcgdex(c, true); if (d) return { d, link: API + c }; }
+  return { d: null };
+}
 async function consulta(lista, aoAndar, parar = () => false) {
   cotacoes = await buscaCotacoes();
   const fila = [...lista], prontas = []; let feitas = 0, falhas = 0;
@@ -176,15 +181,15 @@ async function consulta(lista, aoAndar, parar = () => false) {
     const l = prontas.splice(0); if (!l.length) return;
     if (!semTabela) { const { error } = await sb.rpc('app_salvar_referencias', { dados: l }); if (error?.code === 'PGRST202' || error?.code === '42501') semTabela = true; else if (error) throw error; }
   };
-  await Promise.all(Array.from({ length: 4 }, async () => {
+  await Promise.all(Array.from({ length: 8 }, async () => {
     for (let i; !parar() && (i = fila.shift());) {
       try {
-        const c = encodeURIComponent(i.carta_id), d = await tcgdex(`pt/cards/${c}`, true) ?? await tcgdex(`en/cards/${c}`, true), p = precoDeFora(d, i.acabamento);
+        const { d, link } = await cartaDoCatalogo(i.carta_id), p = precoDeFora(d, i.acabamento);
         if (p) {
-          const r = { item_id: i.id, fonte: 'tcgdex', valor_brl: emReais(p, cotacoes), moeda: p.moeda, valor_original: p.valor, cotacao: cotacoes[p.moeda].v, cotacao_em: cotacoes[p.moeda].em, link: `${API}pt/cards/${c}` };
+          const r = { item_id: i.id, fonte: 'tcgdex', valor_brl: emReais(p, cotacoes), moeda: p.moeda, valor_original: p.valor, cotacao: cotacoes[p.moeda].v, cotacao_em: cotacoes[p.moeda].em, link };
           prontas.push(r); refs.set(i.id, { ...r, consultado_em: new Date().toISOString() });
         } else semRef.add(i.id);
-      } catch { falhas++; semRef.add(i.id); }
+      } catch { falhas++; semRef.add(i.id); semResposta.add(i.id); }
       aoAndar?.(++feitas, i);
       if (prontas.length >= 50) await grava();
     }
@@ -211,15 +216,16 @@ function totalRef() {
     eur && `Euro a R$ ${mostraValor(eur.cotacao)} em ${dataCurta(eur.cotacao_em)}.`,
     semTabela && 'Ainda sem histórico: rode de novo o arquivo supabase/3-app.sql.'].filter(Boolean).join(' ');
 }
-/* Atualiza sozinho o que está na tela e passou de 24 horas. O resto espera o botão. */
+/* Atualiza sozinho o que está na tela e passou de 24 horas, e busca as cartas que nunca tiveram preço.
+   O resto espera o botão. */
 let vezRef = 0, todas = false;
 async function atualizaVisiveis(lista) {
-  const vez = ++vezRef, l = lista.filter(velha); if (!l.length || todas) return totalRef();
-  try { await consulta(l, (_, i) => { mostraRef(i); if (i.id === atual) forasteira(); }, () => vez !== vezRef || todas); totalRef();
+  const vez = ++vezRef, l = [...new Set([...lista, ...itens.filter(i => i.quantidade > 0 && precoVisto(i) == null)])].filter(velha); if (!l.length || todas) return totalRef();
+  try { await consulta(l, (_, i) => { mostraRef(i); if (i.id === atual) forasteira(); if (tipo === 'pendente') esperaPendentes(); }, () => vez !== vezRef || todas); totalRef(); abas();
     if (carregado) { dadosGrafico = null; desenhaGrafico(); }
-    /* Chegou preço novo e a ordem é por preço: arruma a folha, se ninguém estiver com uma ficha aberta. */
-    if (vez === vezRef && ordem.por === 'preco' && !$('d').open) desenha(); }
-  catch (e) { for (const i of l) { semRef.add(i.id); mostraRef(i); } $('r-nota').textContent = e.message; }
+    /* Chegou preço novo e a folha depende dele: arruma, se ninguém estiver com uma ficha aberta. */
+    if (vez === vezRef && (ordem.por === 'preco' || tipo === 'pendente') && !$('d').open) desenha(); }
+  catch (e) { for (const i of l) { semRef.add(i.id); semResposta.add(i.id); mostraRef(i); } $('r-nota').textContent = e.message; }
 }
 
 /* ---------- 3. Conexão e login ---------- */
@@ -257,7 +263,7 @@ async function iniciar() {
   try { c = validaConexao(c.url, c.chave); sb = window.supabase.createClient(c.url, c.chave, { auth: { detectSessionInUrl: false } }); }
   catch (e) { sb = null; entrada('f-conexao'); $('f-conexao').querySelector('.aviso').textContent = explica(e); return; }
   $('trocar').hidden = !guarda.ler('conexao');
-  sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { itens = []; dadosGrafico = null; vezGrafico++; chaveTopo = ''; for (const k of ['g-qtd', 'g-preco', 'g-tabela', 'n-topo']) $(k).replaceChildren(); carregado = false; todas = false; vezRef++; refs.clear(); semRef.clear(); $('lista').replaceChildren(); if ($('d').open) $('d').close(); entrada('f-login'); } });
+  sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { itens = []; dadosGrafico = null; vezGrafico++; chaveTopo = ''; for (const k of ['g-qtd', 'g-preco', 'g-tabela', 'n-topo']) $(k).replaceChildren(); carregado = false; todas = false; vezRef++; refs.clear(); semRef.clear(); semResposta.clear(); $('lista').replaceChildren(); if ($('d').open) $('d').close(); entrada('f-login'); } });
   const { data } = await sb.auth.getSession();
   if (data.session) await abrir(); else entrada('f-login');
 }
@@ -329,9 +335,11 @@ const ORDENS = {
 };
 let ordem = guarda.ler('ordem');
 if (!Object.hasOwn(ORDENS, ordem?.por ?? '')) ordem = { por: 'recente', inverte: true };
-/* Filtros do topo. Cada item aparece em um só. A coleção pessoal nunca entra nas contas da loja. */
+/* Filtros do topo. Cada item mora em um só, e a coleção pessoal nunca entra nas contas da loja.
+   Pendentes é só uma lista de tarefas: repete as cartas sem o seu preço e sem referência, até ganharem um. */
+const pendente = i => i.tipo === 'carta' && precoVisto(i) == null && !velha(i) && !semResposta.has(i.id);
 const ABAS = [['', 'Meu estoque', i => i.area !== 'pessoal' && i.tipo !== 'selado'], ['pessoal', 'Coleção pessoal', i => i.area === 'pessoal'],
-  ['selado', 'Produtos', i => i.area !== 'pessoal' && i.tipo === 'selado']];
+  ['selado', 'Produtos', i => i.area !== 'pessoal' && i.tipo === 'selado'], ['pendente', 'Pendentes', pendente]];
 const naAba = i => ABAS.find(a => a[0] === tipo)[2](i);
 /* O resumo e o gráfico seguem o filtro do topo, a coleção e a busca. */
 const doPainel = () => filtrados(true).filter(i => i.quantidade > 0);
@@ -367,7 +375,15 @@ const versao = i => i.tipo === 'carta' ? [nomeDe(IDIOMAS, i.idioma), i.acabament
   : nomeDe(IDIOMAS, i.idioma) ?? '';
 const soma = (l, f) => l.reduce((t, i) => t + f(i), 0);
 const plural = (n, um, varios) => `${inteiro(n)} ${n === 1 ? um : varios}`;
+function esperaPendentes() {
+  const vivas = itens.filter(i => i.quantidade > 0 && i.tipo === 'carta' && precoVisto(i) == null), mudas = vivas.filter(i => semResposta.has(i.id)).length, buscando = vivas.filter(velha).length;
+  $('pd-espera').textContent = [buscando && `Procurando o preço de mais ${plural(buscando, 'carta', 'cartas')}…`, mudas && `O catálogo não respondeu sobre ${plural(mudas, 'carta', 'cartas')}. Recarregue a página para tentar de novo.`].filter(Boolean).join(' ');
+}
 function painel() {
+  $('painel').hidden = tipo === 'pendente'; $('pendentes').hidden = tipo !== 'pendente';
+  if (tipo === 'pendente') {
+    esperaPendentes(); return abas();
+  }
   const vivos = doPainel(), produtos = tipo === 'selado', selados = vivos.filter(i => i.tipo === 'selado'), principais = produtos ? selados : vivos.filter(i => i.tipo !== 'selado'), ambos = vivos.filter(i => i.preco != null && i.custo != null);
   /* O lucro só aparece quando há item com preço e custo, e só conta esses. */
   const lucro = soma(ambos, i => i.quantidade * (i.preco - i.custo)), pago = soma(ambos, i => i.quantidade * i.custo), sinal = lucro < 0 ? 'queda' : 'alta';
@@ -401,8 +417,8 @@ function desenha() {
   $('p-antes').disabled = pagina === 1; $('p-depois').disabled = pagina === total;
   $('v-fotos').setAttribute('aria-pressed', fichario); $('v-tabela').setAttribute('aria-pressed', visao === 'tabela');
   $('tamanhos').hidden = !fichario; for (const b of $('tamanhos').children) b.setAttribute('aria-pressed', Number(b.dataset.folha) === folha);
-  if (!r.length && itens.length) return $('lista').replaceChildren(el('p', { className: 'cartao misto', textContent: 'Nenhum item com esses filtros. Limpe a busca ou escolha outra coleção.' }));
   setTimeout(atualizaVisiveis, 0, mostra);
+  if (!r.length && itens.length) return $('lista').replaceChildren(el('p', { className: 'cartao misto', textContent: tipo === 'pendente' && !itens.some(i => i.quantidade > 0 && pendente(i)) ? 'Nenhuma carta pendente.' : 'Nenhum item com esses filtros. Limpe a busca ou escolha outra coleção.' }));
   if (!fichario) return $('lista').replaceChildren(tabela(mostra));
   /* Bolsos vazios só completam a última fileira. */
   const vazios = Array.from({ length: mostra.length ? (folha - mostra.length % folha) % folha : folha }, () => el('li', { className: 'livre' }, el('button', { className: 'bolso', onclick: novo }, el('b', { textContent: 'Bolso vazio' }), el('small', { textContent: tipo === 'selado' ? 'Adicionar produto' : 'Adicionar carta' }))));

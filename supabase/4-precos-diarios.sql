@@ -71,7 +71,7 @@ END $$;
 CREATE OR REPLACE PROCEDURE privado.atualizar_precos(segundos integer DEFAULT 75) LANGUAGE plpgsql AS $$
 DECLARE
   inicio timestamptz := clock_timestamp(); hoje date := (now() AT TIME ZONE 'America/Sao_Paulo')::date;
-  c record; j jsonb; k text; falhas integer := 0; eur record; usd record;
+  c record; j jsonb; k text; l text; endereco text; falhas integer := 0; eur record; usd record;
 BEGIN
   FOR c IN SELECT i.carta_id FROM public.itens_estoque i LEFT JOIN privado.precos_consultados p ON p.carta_id = i.carta_id AND p.dia = hoje
            WHERE i.tipo = 'carta' AND i.quantidade > 0 AND i.carta_id NOT LIKE 'man-%' AND p.carta_id IS NULL GROUP BY i.carta_id ORDER BY i.carta_id LOOP
@@ -82,9 +82,14 @@ BEGIN
     END IF;
     BEGIN
       k := extensions.urlencode(c.carta_id);
-      j := coalesce(privado.le_json('https://api.tcgdex.net/v2/pt/cards/' || k), privado.le_json('https://api.tcgdex.net/v2/en/cards/' || k));
+      /* As cartas japonesas só existem no catálogo em ja. */
+      FOREACH l IN ARRAY ARRAY['pt', 'en', 'ja'] LOOP
+        endereco := 'https://api.tcgdex.net/v2/' || l || '/cards/' || k;
+        j := privado.le_json(endereco);
+        EXIT WHEN j IS NOT NULL;
+      END LOOP;
       INSERT INTO public.precos_referencia AS r (item_id, fonte, valor_brl, moeda, valor_original, cotacao, cotacao_em, link)
-      SELECT i.id, 'tcgdex', round(p.valor * q.valor, 2), p.moeda, p.valor, q.valor, q.em, 'https://api.tcgdex.net/v2/pt/cards/' || k
+      SELECT i.id, 'tcgdex', round(p.valor * q.valor, 2), p.moeda, p.valor, q.valor, q.em, endereco
       FROM public.itens_estoque i CROSS JOIN LATERAL privado.preco_de_fora(j, i.acabamento) p
       JOIN (VALUES ('EUR', eur.valor, eur.em), ('USD', usd.valor, usd.em)) q(moeda, valor, em) ON q.moeda = p.moeda
       WHERE i.carta_id = c.carta_id AND i.tipo = 'carta' AND i.quantidade > 0
