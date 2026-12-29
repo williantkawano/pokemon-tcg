@@ -429,11 +429,11 @@ function volta() { pagina = 1; desenha(); }
 const etiqueta = (t, cor) => t && el('span', { className: 'etiqueta ' + cor, textContent: t });
 function bolso(i) {
   const b = el('button', { className: 'bolso', onclick: () => abreFicha(i.id) },
-    el('span', { className: 'topo' }, etiqueta(i.idioma, 'rosa'), etiqueta(i.estado, 'ciano'), i.tipo === 'carta' && i.acabamento !== 'Normal' ? etiqueta(i.acabamento, 'ciano') : null, i.area === 'bulk' ? etiqueta('Bulk', 'rosa') : null, el('span', { className: 'selo' + (i.quantidade ? '' : ' zero'), textContent: inteiro(i.quantidade) + '×' })),
     imagemDoItem(i, folha === 4 ? 'high' : 'low'),
     el('span', { className: 'pe' }, el('b', { textContent: i.nome, title: i.nome }), pintaPreco(el('strong'), i), i.id_impresso && el('small', { textContent: i.id_impresso }), i.colecao && el('small', { textContent: i.colecao, title: i.colecao }), i.artista && el('small', { textContent: i.artista, title: i.artista })));
   b.setAttribute('aria-label', `${i.nome}, ${i.id_impresso ?? i.colecao ?? ''}, ${i.quantidade} no estoque. Abrir ficha`);
-  return el('li', {}, b);
+  /* As etiquetas ficam fora do cartão, acima dele, sempre em uma linha. */
+  return el('li', {}, el('div', { className: 'topo' }, etiqueta(i.idioma, 'rosa'), etiqueta(i.estado, 'ciano'), i.tipo === 'carta' && i.acabamento !== 'Normal' ? etiqueta(i.acabamento, 'ciano acab') : null, i.area === 'bulk' ? etiqueta('Bulk', 'rosa') : null, el('span', { className: 'selo' + (i.quantidade ? '' : ' zero'), textContent: inteiro(i.quantidade) + '×' })), b);
 }
 function tabela(l) {
   const cab = ['', 'Pokémon', 'Qtd.', 'ID da carta', 'Coleção', 'Artista', 'Versão', 'Caixa', 'Preço'];
