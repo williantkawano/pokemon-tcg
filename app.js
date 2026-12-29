@@ -189,10 +189,10 @@ async function consulta(lista, aoAndar, parar = () => false) {
   }));
   await grava(); return falhas;
 }
-/* Um preço só: o seu; sem ele, a referência de fora, em azul e com "≈" para não confundir na venda. */
+/* Um preço só: o seu; sem ele, a referência de fora, em azul para não confundir na venda. */
 function pintaPreco(e, i) {
   const r = refs.get(i.id), meu = i.preco != null; e.dataset.preco = i.id;
-  e.textContent = meu ? reais(i.preco) : r ? `≈ ${reais(r.valor_brl)}` : 'Sem preço';
+  e.textContent = meu ? reais(i.preco) : r ? reais(r.valor_brl) : 'Sem preço';
   e.classList.toggle('estimado', !meu && !!r); e.classList.toggle('vazio', !meu && !r);
   e.title = meu ? 'Seu preço' : r ? 'Referência estrangeira. Você ainda não definiu o preço.' : '';
   return e;
@@ -202,7 +202,7 @@ function totalRef() {
   const l = doPainel().filter(i => refs.has(i.id)), t = l.reduce((s, i) => s + i.quantidade * refs.get(i.id).valor_brl, 0);
   const eur = l.map(i => refs.get(i.id)).filter(r => r.moeda === 'EUR').sort((a, b) => a.consultado_em < b.consultado_em ? 1 : -1)[0];
   $('r-total').textContent = l.length ? reais(t) : '–';
-  $('r-nota').textContent = [l.length && `≈ é a referência estrangeira, usada quando falta o seu preço.`,
+  $('r-nota').textContent = [l.length && 'Preço em azul é a referência estrangeira, usada quando falta o seu preço.',
     eur && `Euro a R$ ${mostraValor(eur.cotacao)} em ${dataCurta(eur.cotacao_em)}.`,
     semTabela && 'Ainda sem histórico: rode de novo o arquivo supabase/3-app.sql.'].filter(Boolean).join(' ');
 }
@@ -384,7 +384,7 @@ function bolso(i) {
   const b = el('button', { className: 'bolso', onclick: () => abreFicha(i.id) },
     el('span', { className: 'topo' }, etiqueta(i.idioma, 'rosa'), etiqueta(i.estado, 'ciano'), i.tipo === 'carta' && i.acabamento !== 'Normal' ? etiqueta(i.acabamento, 'ciano') : null, i.area === 'bulk' && tipo !== 'bulk' ? etiqueta('Bulk', 'rosa') : null, el('span', { className: 'selo' + (i.quantidade ? '' : ' zero'), textContent: inteiro(i.quantidade) + '×' })),
     imagemDoItem(i, folha === 4 ? 'high' : 'low'),
-    el('span', { className: 'pe' }, el('span', { className: 'linha' }, el('b', { textContent: i.nome, title: i.nome }), pintaPreco(el('strong'), i)), i.id_impresso && el('small', { textContent: i.id_impresso }), i.colecao && el('small', { textContent: i.colecao, title: i.colecao }), i.artista && el('small', { textContent: i.artista, title: i.artista })));
+    el('span', { className: 'pe' }, el('b', { textContent: i.nome, title: i.nome }), pintaPreco(el('strong'), i), i.id_impresso && el('small', { textContent: i.id_impresso }), i.colecao && el('small', { textContent: i.colecao, title: i.colecao }), i.artista && el('small', { textContent: i.artista, title: i.artista })));
   b.setAttribute('aria-label', `${i.nome}, ${i.id_impresso ?? i.colecao ?? ''}, ${i.quantidade} no estoque. Abrir ficha`);
   return el('li', {}, b);
 }
