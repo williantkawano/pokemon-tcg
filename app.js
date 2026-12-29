@@ -350,12 +350,7 @@ const soma = (l, f) => l.reduce((t, i) => t + f(i), 0);
 const plural = (n, um, varios) => `${inteiro(n)} ${n === 1 ? um : varios}`;
 function painel() {
   const vivos = doPainel(), cartas = vivos.filter(i => i.tipo !== 'selado'), ambos = vivos.filter(i => i.preco != null && i.custo != null);
-  const semPreco = vivos.filter(i => i.preco == null).length, semCusto = vivos.filter(i => i.custo == null).length;
   $('painel').classList.toggle('pessoal', tipo === 'pessoal');
-  $('n-valor').textContent = reais(soma(vivos, i => i.quantidade * (i.preco ?? 0)));
-  $('n-sempreco').textContent = semPreco ? `${plural(semPreco, 'item', 'itens')} sem preço` : 'Todos os itens têm preço';
-  $('n-custo').textContent = reais(soma(vivos, i => i.quantidade * (i.custo ?? 0)));
-  $('n-semcusto').textContent = semCusto ? `${plural(semCusto, 'item', 'itens')} sem custo` : 'Todos os itens têm custo';
   /* Só entra no lucro o item que tem preço e custo. */
   const lucro = soma(ambos, i => i.quantidade * (i.preco - i.custo)), pago = soma(ambos, i => i.quantidade * i.custo);
   $('n-lucro').textContent = ambos.length ? (lucro > 0 ? '+' : '') + reais(lucro) : '–';

@@ -36,7 +36,7 @@ Para não digitar o endereço e a chave em cada aparelho, preencha o `config.js`
 - **Bulk** é para vender por volume e entra nos totais da loja. Lotes ficam sempre em Bulk ou na coleção pessoal. Uma carta movida para Bulk vai sem preço, porque o preço avulso não vale para o volume.
 - **Coleção pessoal** nunca entra no valor, no custo, no lucro nem na contagem da loja. A mesma carta pode ter unidades na loja e na coleção: são dois itens, e o código do segundo termina em `~pessoal`.
 - **Referência estrangeira** vem da TCGdex: média de 30 dias do Cardmarket (Europa, euro) ou, na falta dela, preço de mercado do TCGplayer (Estados Unidos, dólar). Não é o preço do Brasil, não separa idioma nem estado e nunca muda o seu preço sozinha.
-- **Preço nos cartões e na lista:** é o seu. Se você ainda não definiu um, aparece a referência estrangeira, em azul. O **Valor no seu preço** e o lucro usam só os preços que você definiu.
+- **Preço nos cartões e na lista:** é o seu. Se você ainda não definiu um, aparece a referência estrangeira, em azul. O lucro previsto usa só os preços que você definiu.
 - **Ordenar por preço** usa o valor que aparece no cartão. Quem não tem preço fica no fim, nos dois sentidos.
 - **Cotação:** Banco Central, última venda publicada. Se ele não responder, o aplicativo usa o Frankfurter. A ficha mostra a cotação e a data usadas.
 - **Quando atualiza:** as cartas que estão na tela, se a referência tiver mais de 24 horas. **Atualizar referências** faz o estoque todo. O Supabase guarda uma referência por dia na tabela `precos_referencia`, que também servirá para outras fontes, como a MYP.
