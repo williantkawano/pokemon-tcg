@@ -15,9 +15,12 @@ LANGUAGE sql IMMUTABLE SECURITY INVOKER SET search_path = '' AS $$
          CASE acabamento WHEN 'Normal' THEN 'N' WHEN 'Reverse' THEN 'R' WHEN 'Holo' THEN 'H' ELSE 'O' END ||
          '_' || coalesce(estado, 'NM') $$;
 
--- Onde o item fica: loja (à venda por unidade), bulk (à venda por volume) ou pessoal (sua coleção, fora das contas da loja).
--- A mesma carta pode estar nos três. O código (sku) da loja não muda; os outros terminam em ~bulk ou ~pessoal.
-ALTER TABLE public.itens_estoque ADD COLUMN IF NOT EXISTS area text NOT NULL DEFAULT 'loja' CHECK (area IN ('loja','bulk','pessoal'));
+-- Onde o item fica: loja (à venda por unidade), bulk (à venda por volume), pessoal (Coleção Will) ou sayuri (Coleção Sayuri).
+-- As duas coleções ficam fora das contas da loja. A mesma carta pode estar em todas as áreas.
+-- O código (sku) da loja não muda; os outros terminam em ~bulk, ~pessoal ou ~sayuri.
+ALTER TABLE public.itens_estoque ADD COLUMN IF NOT EXISTS area text NOT NULL DEFAULT 'loja';
+ALTER TABLE public.itens_estoque DROP CONSTRAINT IF EXISTS itens_estoque_area_check;
+ALTER TABLE public.itens_estoque ADD CONSTRAINT itens_estoque_area_check CHECK (area IN ('loja','bulk','pessoal','sayuri'));
 UPDATE public.itens_estoque SET area = 'bulk' WHERE tipo = 'lote' AND area = 'loja';
 
 -- Lote nunca fica em "loja": entra direto em bulk, inclusive quando vem da planilha.
@@ -30,8 +33,8 @@ REVOKE ALL ON FUNCTION public.lote_vai_para_bulk() FROM PUBLIC, anon, authentica
 -- Código do item na área pedida.
 CREATE OR REPLACE FUNCTION public.app_sku_area(sku text, tipo text, area text) RETURNS text
 LANGUAGE sql IMMUTABLE SECURITY INVOKER SET search_path = '' AS $$
-  SELECT regexp_replace(sku, '~(bulk|pessoal)$', '') ||
-         CASE WHEN area = 'pessoal' THEN '~pessoal' WHEN area = 'bulk' AND tipo <> 'lote' THEN '~bulk' ELSE '' END $$;
+  SELECT regexp_replace(sku, '~(bulk|pessoal|sayuri)$', '') ||
+         CASE WHEN area IN ('pessoal','sayuri') THEN '~' || area WHEN area = 'bulk' AND tipo <> 'lote' THEN '~bulk' ELSE '' END $$;
 
 -- Registra uma carta, um selado ou um lote. Se o item já existe, soma a quantidade nele.
 CREATE OR REPLACE FUNCTION public.app_registrar(dados jsonb) RETURNS bigint
@@ -133,14 +136,14 @@ BEGIN
   RETURN v_novo;
 END $$;
 
--- Move unidades entre loja, bulk e coleção pessoal. Os dois lados ficam no histórico.
+-- Move unidades entre loja, bulk e as duas coleções. Os dois lados ficam no histórico.
 CREATE OR REPLACE FUNCTION public.app_mover(item bigint, area text, quantidade integer) RETURNS bigint
 LANGUAGE plpgsql SECURITY INVOKER SET search_path = '' AS $$
 DECLARE o public.itens_estoque; v_novo bigint;
 BEGIN
   SELECT * INTO o FROM public.itens_estoque i WHERE i.id = app_mover.item FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Item não encontrado.'; END IF;
-  IF app_mover.area IS NULL OR app_mover.area NOT IN ('loja','bulk','pessoal') OR (o.tipo = 'lote' AND app_mover.area = 'loja') THEN RAISE EXCEPTION 'Escolha para onde mover.'; END IF;
+  IF app_mover.area IS NULL OR app_mover.area NOT IN ('loja','bulk','pessoal','sayuri') OR (o.tipo = 'lote' AND app_mover.area = 'loja') THEN RAISE EXCEPTION 'Escolha para onde mover.'; END IF;
   IF app_mover.area = o.area THEN RAISE EXCEPTION 'O item já está aí.'; END IF;
   IF app_mover.quantidade IS NULL OR app_mover.quantidade NOT BETWEEN 1 AND o.quantidade THEN RAISE EXCEPTION 'Escolha de 1 a % unidades.', o.quantidade; END IF;
   INSERT INTO public.itens_estoque AS i (sku, area, tipo, carta_id, nome, colecao, acabamento, estado, idioma, custo, preco,
@@ -150,8 +153,8 @@ BEGIN
   ON CONFLICT (sku) DO UPDATE SET custo = coalesce(i.custo, excluded.custo), preco = coalesce(i.preco, excluded.preco), atualizado_em = now()
   RETURNING id INTO v_novo;
   INSERT INTO public.movimentacoes (item_id, tipo, quantidade, observacao) VALUES
-    (o.id, 'ajuste', -app_mover.quantidade, 'Movido para ' || CASE app_mover.area WHEN 'loja' THEN 'loja' WHEN 'bulk' THEN 'bulk' ELSE 'coleção pessoal' END),
-    (v_novo, 'ajuste', app_mover.quantidade, 'Veio de ' || CASE o.area WHEN 'loja' THEN 'loja' WHEN 'bulk' THEN 'bulk' ELSE 'coleção pessoal' END);
+    (o.id, 'ajuste', -app_mover.quantidade, 'Movido para ' || CASE app_mover.area WHEN 'loja' THEN 'loja' WHEN 'bulk' THEN 'bulk' WHEN 'sayuri' THEN 'Coleção Sayuri' ELSE 'Coleção Will' END),
+    (v_novo, 'ajuste', app_mover.quantidade, 'Veio de ' || CASE o.area WHEN 'loja' THEN 'loja' WHEN 'bulk' THEN 'bulk' WHEN 'sayuri' THEN 'Coleção Sayuri' ELSE 'Coleção Will' END);
   RETURN v_novo;
 END $$;
 

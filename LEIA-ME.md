@@ -21,7 +21,7 @@ Para não digitar o endereço e a chave em cada aparelho, preencha o `config.js`
 | Tela | Para quê |
 | --- | --- |
 | Meu estoque | Ver os totais e as coleções com mais cartas, folhear o fichário (9×4, 6×4 ou 4×3; três colunas no celular) ou usar a lista, buscar, filtrar, ordenar por data, nome, coleção, ID, preço ou quantidade e baixar a planilha |
-| Abas | **Tudo da loja** soma Cartas, Selados e Bulk. **Coleção pessoal** é separada |
+| Filtros do topo | **Meu estoque** tem as cartas à venda, com o bulk. **Coleção Will** e **Coleção Sayuri** são separadas. **Produtos** tem os selados à venda |
 | Ficha (toque no item) | Mudar nome, ID, coleção, artista, preço, custo, caixa e situação; registrar entrada, venda, contagem ou perda; mover unidades para outra aba; ver a referência de preço e o histórico |
 | Adicionar | Registrar carta pelo número ou nome, selado, lote ou carta fora do catálogo |
 
@@ -33,8 +33,8 @@ Para não digitar o endereço e a chave em cada aparelho, preencha o `config.js`
 - **Nome, ID, coleção e artista são da carta.** Mudar em uma versão muda em todas.
 - **Lucro previsto** é preço menos custo, só dos itens que têm os dois. Não desconta taxas, embalagem nem impostos.
 - **Imagem:** procura primeiro no idioma da carta e depois em outro. Se não houver, mostra o nome. Selados mostram o logo da coleção.
-- **Bulk** é para vender por volume e entra nos totais da loja. Lotes ficam sempre em Bulk ou na coleção pessoal. Uma carta movida para Bulk vai sem preço, porque o preço avulso não vale para o volume.
-- **Coleção pessoal** nunca entra no valor, no custo, no lucro nem na contagem da loja. A mesma carta pode ter unidades na loja e na coleção: são dois itens, e o código do segundo termina em `~pessoal`.
+- **Bulk** é para vender por volume e aparece em Meu estoque com a etiqueta Bulk. Para ver só ele, escolha **Só bulk** no filtro. Lotes ficam sempre em Bulk ou em uma das coleções. Uma carta movida para Bulk vai sem preço, porque o preço avulso não vale para o volume.
+- **Coleção Will** e **Coleção Sayuri** nunca entram no lucro nem na contagem da loja. A mesma carta pode ter unidades na loja e nas coleções: são itens diferentes, e o código termina em `~pessoal` (Will) ou `~sayuri`. Os números do topo são sempre os do filtro escolhido.
 - **Referência estrangeira** vem da TCGdex: média de 30 dias do Cardmarket (Europa, euro) ou, na falta dela, preço de mercado do TCGplayer (Estados Unidos, dólar). Não é o preço do Brasil, não separa idioma nem estado e nunca muda o seu preço sozinha.
 - **Preço nos cartões e na lista:** é o seu. Se você ainda não definiu um, aparece a referência estrangeira, em azul. O lucro previsto usa só os preços que você definiu.
 - **Ordenar por preço** usa o valor que aparece no cartão. Quem não tem preço fica no fim, nos dois sentidos.

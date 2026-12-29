@@ -37,7 +37,7 @@ header .w{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding-bl
 #acoes{display:flex;gap:6px;margin-left:auto}
 nav{display:flex;gap:3px;padding:3px;border-radius:12px;background:var(--rosa-fraco)}
 nav button{min-height:32px;background:none;border-color:#0000;color:#334155}nav button[aria-current]{background:var(--coral-botao);color:#fff}
-nav i,.abas i{font-style:normal;font-size:12px;border-radius:6px;padding:1px 7px;background:#1e293b1a}nav [aria-current] i,.abas [aria-pressed=true] i{background:#0003}
+nav i{font-style:normal;font-size:12px;border-radius:6px;padding:1px 7px;background:#1e293b1a}nav [aria-current] i{background:#0003}
 
 /* Painel */
 #t-estoque,#t-adicionar{padding-block:16px 40px;display:grid;gap:12px}
@@ -51,8 +51,8 @@ nav i,.abas i{font-style:normal;font-size:12px;border-radius:6px;padding:1px 7px
 #barras{margin-top:8px}#barras button{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) 44px;gap:12px;width:100%;min-height:26px;padding:1px 6px;margin-inline:-6px;border:0;background:none;color:var(--tinta);font-weight:500;text-align:left;border-radius:8px}
 #barras button:hover{background:#fff9}#barras button>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#barras b{text-align:right;font-variant-numeric:tabular-nums}
 .trilho{height:8px;border-radius:5px;background:#4ca4ce26;overflow:hidden}.trilho i{display:block;height:100%;border-radius:5px;background:var(--coral)}
-.abas{display:flex;flex-wrap:wrap;gap:6px;scroll-margin-top:60px}
-.abas [aria-pressed=true],.alterna [aria-pressed=true]{background:var(--ciano-botao);color:#fff}.abas [aria-pressed=true],.alterna.rosa [aria-pressed=true]{background:var(--coral-botao);border-color:#0000}
+.painel{scroll-margin-top:48px}#novo[aria-pressed=true]{background:var(--ciano-botao);color:#fff}
+.alterna [aria-pressed=true]{background:var(--ciano-botao);color:#fff}.alterna.rosa [aria-pressed=true]{background:var(--coral-botao);border-color:#0000}
 .filtros{display:flex;flex-wrap:wrap;gap:8px;padding:8px 10px;align-items:center}.filtros label{flex:0 1 124px}.filtros .busca{flex:1 1 150px}.filtros input,.filtros select{margin:0;font-size:13px}
 .ordem{display:flex;align-items:center;gap:6px;flex:none}.ordem label{flex:none!important;font-weight:500;color:var(--suave)}.ordem select{width:auto}.ordem button{white-space:nowrap;min-width:92px}
 .alterna{display:flex;gap:2px;background:var(--azul);border:1px solid var(--linha-ciano);border-radius:13px;padding:2px}.alterna.rosa{background:var(--rosa);border-color:var(--linha-rosa)}
@@ -109,17 +109,17 @@ dialog>.cartao{margin-top:10px}.detalhe{display:grid;grid-template-columns:210px
 #recado{position:fixed;right:18px;bottom:18px;background:var(--tinta);color:#fff;border-radius:14px;padding:12px 18px;max-width:calc(100vw - 36px);z-index:9;box-shadow:0 10px 25px -8px #0006}#recado:empty{display:none}
 
 /* Barras compactas: cabeçalho, abas, referências e filtros. Mude aqui o tamanho delas. */
-header button,.abas button,.extras button,.filtros button,.filtros input,.filtros select{min-height:22px;font-size:11px;line-height:1.3;border-radius:6px;padding:1px 8px;gap:5px}
+header button,.extras button,.filtros button,.filtros input,.filtros select{min-height:22px;font-size:11px;line-height:1.3;border-radius:6px;padding:1px 8px;gap:5px}
 header .w{gap:4px 12px;padding-block:4px}.marca{font-size:13px;gap:6px}.marca img{width:24px;height:24px}header .ic{width:12px;height:12px}
-nav{padding:1px;border-radius:7px}nav button,.filtros .alterna button{min-height:20px;border-radius:5px}nav i,.abas i{font-size:9.5px;padding:0 4px;border-radius:4px}.abas{gap:5px}
+nav{padding:1px;border-radius:7px}nav button,.filtros .alterna button{min-height:20px;border-radius:5px}nav i{font-size:9.5px;padding:0 4px;border-radius:4px}
 .extras p,.extras summary,.ordem label{font-size:11px}.extras details{padding:2px 10px;border-radius:7px}
 .filtros{padding:4px 6px;gap:5px;border-radius:9px}.filtros label{flex-basis:130px}.filtros .alterna{border-radius:7px;padding:0}.filtros .alterna button{padding-inline:7px}.ordem button{min-width:72px}#t-estoque{gap:6px;padding-top:8px}
 .painel{gap:6px}.painel .cartao{padding:3px 10px;border-radius:8px;column-gap:8px}.painel h2{font-size:11px}.painel strong{font-size:14px}.painel p{font-size:10px}
 
-@media(pointer:coarse){button,input,select{min-height:42px}.alterna button{min-height:38px}header button,.abas button,.extras button,.filtros button,.filtros input,.filtros select{min-height:32px}nav button,.filtros .alterna button{min-height:28px}}
+@media(pointer:coarse){button,input,select{min-height:42px}.alterna button{min-height:38px}header button,.extras button,.filtros button,.filtros input,.filtros select{min-height:32px}nav button,.filtros .alterna button{min-height:28px}}
 @media(max-width:1000px){.g9{grid-template-columns:repeat(6,minmax(0,1fr))}}
-@media(max-width:760px){header{position:static}header .w{gap:6px}nav{order:3;width:100%}nav button{flex:1 1 auto;padding-inline:6px;white-space:nowrap}nav .ic,#acoes .ic{display:none}#acoes button{padding-inline:10px;white-space:nowrap}
-.painel,.abas{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px;gap:8px}.abas button{flex:none;white-space:nowrap}.painel .cartao{flex:1 0 auto;grid-template-columns:auto;padding:4px 10px}.painel h2,.painel p{white-space:nowrap}.painel p{font-size:10px}
+@media(max-width:760px){header{position:static}header .w{gap:6px}nav{order:3;width:100%;overflow-x:auto;scrollbar-width:none;gap:1px}nav button{flex:1 0 auto;padding-inline:4px;gap:3px;white-space:nowrap}#acoes .ic{display:none}#acoes button{padding-inline:10px;white-space:nowrap}
+.painel{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px;gap:8px}.painel .cartao{flex:1 0 auto;grid-template-columns:auto;padding:4px 10px}.painel h2,.painel p{white-space:nowrap}.painel p{font-size:10px}
 .extras{flex-wrap:wrap}.extras p{order:3;flex-basis:100%;text-align:left}.extras #r-tudo{margin-left:auto}
 .filtros label,.filtros .busca{flex:1 1 40%}.filtros .busca{flex-basis:100%}input,select,.filtros input,.filtros select{font-size:16px}#tamanhos{display:none}.ordem{flex:1 1 100%}.ordem select{flex:1}.filtros .alterna{flex:1 1 40%}.alterna button{flex:1}
 .fora{flex-wrap:wrap}.fora p{flex-basis:100%}.larga{display:none}.curta{display:inline}.paginas p span{display:block;margin:0}.paginas button{gap:5px;white-space:nowrap}

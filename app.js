@@ -29,7 +29,9 @@ const IDIOMAS = [['PT', 'Português'], ['EN', 'Inglês'], ['JP', 'Japonês'], ['
 const ACABAMENTOS = [['Normal'], ['Reverse'], ['Holo'], ['Outro']];
 const ESTADOS = [['NM', 'NM, quase nova'], ['SP', 'SP, pouco usada'], ['MP', 'MP, usada'], ['HP', 'HP, muito usada'], ['D', 'D, danificada']];
 const SITUACOES = [['rascunho', 'Guardado'], ['a_venda', 'À venda'], ['reservado', 'Reservado'], ['vendido', 'Vendido']];
-const AREAS = [['loja', 'Loja'], ['bulk', 'Bulk'], ['pessoal', 'Coleção pessoal']];
+/* Onde o item fica. Para mudar o nome de uma coleção, mude aqui e em ABAS. O código da Coleção Will no banco é "pessoal". */
+const areasDe = t => [['loja', t === 'selado' ? 'Produtos' : 'Meu estoque'], ['bulk', 'Bulk'], ['pessoal', 'Coleção Will'], ['sayuri', 'Coleção Sayuri']];
+const COLECOES = ['pessoal', 'sayuri'];
 const FORMATOS = [['BT', 'Blister triplo'], ['B1', 'Blister unitário'], ['ETB', 'ETB'], ['CX', 'Caixa de boosters'], ['BO', 'Booster avulso'], ['LT', 'Lata'], ['BX', 'Box ou coleção especial'], ['DK', 'Baralho'], ['OU', 'Outro']];
 const MOVIMENTOS = [['entrada', 'Entrada'], ['venda', 'Venda'], ['contagem', 'Contagem'], ['devolucao', 'Devolução de cliente'], ['perda', 'Perda ou dano'], ['abertura', 'Abri o produto'], ['exclusao', 'Tirar tudo do estoque']];
 const NOME_MOV = { ...Object.fromEntries(MOVIMENTOS), ajuste: 'Ajuste', exclusao: 'Retirada' };
@@ -42,6 +44,7 @@ function recado(t) { ($('d').open ? $('d') : document.body).append($('recado'));
 function explica(e) {
   const m = e?.message || String(e);
   if (['PGRST202', '42703'].includes(e?.code)) return 'Falta preparar o Supabase: rode o arquivo supabase/3-app.sql no SQL Editor. Se você já rodou antes, rode de novo: ele foi atualizado.';
+  if (/itens_estoque_area_check|Escolha para onde mover/.test(m)) return 'Falta preparar a Coleção Sayuri: rode de novo o arquivo supabase/3-app.sql no SQL Editor do Supabase.';
   if (e?.code === '42501') return 'Este login não tem permissão para o estoque.';
   if (/invalid login credentials/i.test(m)) return 'E-mail ou senha incorretos.';
   if (/email not confirmed/i.test(m)) return 'O e-mail deste usuário não foi confirmado. No Supabase, crie o usuário com Auto Confirm User marcado.';
@@ -235,8 +238,8 @@ function validaConexao(url, chave) {
 const TELAS = ['entrar', 'estoque', 'adicionar'];
 function tela(nome) {
   for (const t of TELAS) $('t-' + t).hidden = t !== nome;
-  $('nav').hidden = $('acoes').hidden = nome === 'entrar';
-  for (const b of $('nav').children) if (b.dataset.tela === nome) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  $('nav').hidden = $('novo').hidden = $('acoes').hidden = nome === 'entrar';
+  $('novo').setAttribute('aria-pressed', nome === 'adicionar'); abas();
   if (nome === 'adicionar') modo(modoAtual);
 }
 function entrada(parte) {
@@ -296,7 +299,9 @@ aoEnviar($('f-login'), async f => {
 $('trocar').onclick = () => { localStorage.removeItem('estoque.conexao'); location.reload(); };
 $('b-tentar').onclick = () => sb ? abrir() : iniciar();
 $('sair').onclick = async () => { const { error } = await sb.auth.signOut({ scope: 'local' }); if (error) recado(explica(error)); };
-for (const b of document.querySelectorAll('[data-tela]')) b.onclick = () => { if (b.dataset.tela === 'estoque' && !carregado) abrir(); else tela(b.dataset.tela); };
+/* Em Produtos, já abre no cadastro de selado. */
+function novo() { if ((tipo === 'selado') !== (modoAtual === 'selado')) modoAtual = tipo === 'selado' ? 'selado' : 'carta'; tela('adicionar'); }
+$('novo').onclick = novo;
 
 /* ---------- 4. Lista do estoque ---------- */
 let pagina = 1, tipo = '', visao = guarda.ler('visao') || 'fotos', folha = guarda.ler('bolsos') || 9;
@@ -320,11 +325,18 @@ const ORDENS = {
 };
 let ordem = guarda.ler('ordem');
 if (!Object.hasOwn(ORDENS, ordem?.por ?? '')) ordem = { por: 'recente', inverte: true };
-/* Abas: a loja reúne tudo que é para vender; a coleção pessoal nunca entra nas contas dela. */
-const ABAS = [['', 'Tudo da loja', i => i.area !== 'pessoal'], ['carta', 'Cartas', i => i.area === 'loja' && i.tipo === 'carta'], ['selado', 'Selados', i => i.area === 'loja' && i.tipo === 'selado'],
-  ['bulk', 'Bulk', i => i.area === 'bulk'], ['pessoal', 'Coleção pessoal', i => i.area === 'pessoal']];
+/* Filtros do topo. Cada item aparece em um só. As coleções nunca entram nas contas da loja. */
+const ABAS = [['', 'Meu estoque', i => !COLECOES.includes(i.area) && i.tipo !== 'selado'], ['pessoal', 'Coleção Will', i => i.area === 'pessoal'],
+  ['sayuri', 'Coleção Sayuri', i => i.area === 'sayuri'], ['selado', 'Produtos', i => !COLECOES.includes(i.area) && i.tipo === 'selado']];
 const naAba = i => ABAS.find(a => a[0] === tipo)[2](i);
-const doPainel = () => itens.filter(i => i.quantidade > 0 && (i.area === 'pessoal') === (tipo === 'pessoal'));
+const doPainel = () => itens.filter(i => i.quantidade > 0 && naAba(i));
+function abas() {
+  const noEstoque = !$('t-estoque').hidden;
+  $('nav').replaceChildren(...ABAS.map(([v, t, cabe]) => {
+    const b = el('button', { onclick: () => { tipo = v; if (!carregado) return abrir(); tela('estoque'); volta(); } }, t + ' ', el('i', { textContent: inteiro(itens.filter(i => i.quantidade > 0 && cabe(i)).length) }));
+    if (noEstoque && tipo === v) b.setAttribute('aria-current', 'page'); return b;
+  }));
+}
 function filtrados() {
   const termos = semAcento($('q').value).split(/\s+/).filter(Boolean), col = $('q-colecao').value, sit = $('q-situacao').value;
   const r = itens.filter(i => {
@@ -332,6 +344,7 @@ function filtrados() {
     if (col && i.colecao !== col) return false;
     if (!naAba(i)) return false;
     if (sit === 'sempreco' && i.preco != null) return false;
+    if (sit === 'bulk' && i.area !== 'bulk') return false;
     if (sit === 'semcaixa' && i.local) return false;
     if (['a_venda', 'reservado'].includes(sit) && i.situacao !== sit) return false;
     return termos.every(t => i.chave.includes(t));
@@ -349,8 +362,8 @@ const versao = i => i.tipo === 'carta' ? [nomeDe(IDIOMAS, i.idioma), i.acabament
 const soma = (l, f) => l.reduce((t, i) => t + f(i), 0);
 const plural = (n, um, varios) => `${inteiro(n)} ${n === 1 ? um : varios}`;
 function painel() {
-  const vivos = doPainel(), cartas = vivos.filter(i => i.tipo !== 'selado'), ambos = vivos.filter(i => i.preco != null && i.custo != null);
-  $('painel').classList.toggle('pessoal', tipo === 'pessoal');
+  const vivos = doPainel(), produtos = tipo === 'selado', selados = vivos.filter(i => i.tipo === 'selado'), principais = produtos ? selados : vivos.filter(i => i.tipo !== 'selado'), ambos = vivos.filter(i => i.preco != null && i.custo != null);
+  $('painel').classList.toggle('pessoal', COLECOES.includes(tipo));
   /* Só entra no lucro o item que tem preço e custo. */
   const lucro = soma(ambos, i => i.quantidade * (i.preco - i.custo)), pago = soma(ambos, i => i.quantidade * i.custo);
   $('n-lucro').textContent = ambos.length ? (lucro > 0 ? '+' : '') + reais(lucro) : '–';
@@ -358,20 +371,17 @@ function painel() {
   $('n-lucrot').textContent = ambos.length ? `${plural(ambos.length, 'item', 'itens')}, sem taxas` : 'Falta preço e custo';
   $('n-pct').hidden = !pago; $('n-pct').className = lucro < 0 ? 'queda' : 'alta';
   if (pago) $('n-pct').textContent = `${lucro > 0 ? '+' : ''}${(lucro / pago * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
-  $('n-cartas').textContent = inteiro(soma(cartas, i => i.quantidade));
-  $('n-itens').textContent = inteiro(vivos.length); $('n-aba').textContent = inteiro(itens.filter(i => i.quantidade > 0 && i.area !== 'pessoal').length);
-  $('n-selados').textContent = inteiro(soma(vivos.filter(i => i.tipo === 'selado'), i => i.quantidade));
-  const por = new Map(); for (const i of cartas) if (i.colecao && i.colecao !== 'Várias coleções') por.set(i.colecao, (por.get(i.colecao) ?? 0) + i.quantidade);
+  $('n-titulo').textContent = produtos ? 'Total de produtos' : 'Total de cartas';
+  $('n-cartas').textContent = inteiro(soma(principais, i => i.quantidade));
+  $('n-itens').textContent = `Itens: ${inteiro(vivos.length)}` + (!produtos && selados.length ? `. Selados: ${inteiro(soma(selados, i => i.quantidade))}` : '');
+  const por = new Map(); for (const i of principais) if (i.colecao && i.colecao !== 'Várias coleções') por.set(i.colecao, (por.get(i.colecao) ?? 0) + i.quantidade);
   const top = [...por].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pt')).slice(0, 6);
   $('barras').replaceChildren(...top.map(([nome, n]) => {
     const barra = el('i'); barra.style.width = `${n / top[0][1] * 100}%`;
-    return el('button', { title: `Ver só ${nome}`, onclick: () => { $('q-colecao').value = nome; volta(); $('abas').scrollIntoView({ behavior: 'smooth' }); } }, el('span', { textContent: nome }), el('span', { className: 'trilho' }, barra), el('b', { textContent: inteiro(n) }));
+    return el('button', { title: `Ver só ${nome}`, onclick: () => { $('q-colecao').value = nome; volta(); $('painel').scrollIntoView({ behavior: 'smooth' }); } }, el('span', { textContent: nome }), el('span', { className: 'trilho' }, barra), el('b', { textContent: inteiro(n) }));
   }));
-  if (!top.length) $('barras').append(el('p', { textContent: 'As coleções aparecem quando houver cartas no estoque.' }));
-  $('abas').replaceChildren(...ABAS.map(([v, t, cabe]) => {
-    const b = el('button', { onclick: () => { tipo = v; volta(); } }, t + ' ', el('i', { textContent: inteiro(itens.filter(i => i.quantidade > 0 && cabe(i)).length) }));
-    b.setAttribute('aria-pressed', tipo === v); return b;
-  }));
+  if (!top.length) $('barras').append(el('p', { textContent: 'As coleções aparecem quando houver itens aqui.' }));
+  abas();
 }
 function desenha() {
   painel();
@@ -387,7 +397,7 @@ function desenha() {
   setTimeout(atualizaVisiveis, 0, mostra);
   if (!fichario) return $('lista').replaceChildren(tabela(mostra));
   /* Bolsos vazios só completam a última fileira. */
-  const vazios = Array.from({ length: mostra.length ? (folha - mostra.length % folha) % folha : folha }, () => el('li', { className: 'livre' }, el('button', { className: 'bolso', onclick: () => tela('adicionar') }, el('b', { textContent: 'Bolso vazio' }), el('small', { textContent: 'Adicionar carta' }))));
+  const vazios = Array.from({ length: mostra.length ? (folha - mostra.length % folha) % folha : folha }, () => el('li', { className: 'livre' }, el('button', { className: 'bolso', onclick: novo }, el('b', { textContent: 'Bolso vazio' }), el('small', { textContent: tipo === 'selado' ? 'Adicionar produto' : 'Adicionar carta' }))));
   $('lista').replaceChildren(el('div', { className: 'folha' }, el('ul', { className: `grade g${folha}` }, ...mostra.map(bolso), ...vazios)));
 }
 /* Volta à primeira página sempre que um filtro muda. */
@@ -395,7 +405,7 @@ function volta() { pagina = 1; desenha(); }
 const etiqueta = (t, cor) => t && el('span', { className: 'etiqueta ' + cor, textContent: t });
 function bolso(i) {
   const b = el('button', { className: 'bolso', onclick: () => abreFicha(i.id) },
-    el('span', { className: 'topo' }, etiqueta(i.idioma, 'rosa'), etiqueta(i.estado, 'ciano'), i.tipo === 'carta' && i.acabamento !== 'Normal' ? etiqueta(i.acabamento, 'ciano') : null, i.area === 'bulk' && tipo !== 'bulk' ? etiqueta('Bulk', 'rosa') : null, el('span', { className: 'selo' + (i.quantidade ? '' : ' zero'), textContent: inteiro(i.quantidade) + '×' })),
+    el('span', { className: 'topo' }, etiqueta(i.idioma, 'rosa'), etiqueta(i.estado, 'ciano'), i.tipo === 'carta' && i.acabamento !== 'Normal' ? etiqueta(i.acabamento, 'ciano') : null, i.area === 'bulk' ? etiqueta('Bulk', 'rosa') : null, el('span', { className: 'selo' + (i.quantidade ? '' : ' zero'), textContent: inteiro(i.quantidade) + '×' })),
     imagemDoItem(i, folha === 4 ? 'high' : 'low'),
     el('span', { className: 'pe' }, el('b', { textContent: i.nome, title: i.nome }), pintaPreco(el('strong'), i), i.id_impresso && el('small', { textContent: i.id_impresso }), i.colecao && el('small', { textContent: i.colecao, title: i.colecao }), i.artista && el('small', { textContent: i.artista, title: i.artista })));
   b.setAttribute('aria-label', `${i.nome}, ${i.id_impresso ?? i.colecao ?? ''}, ${i.quantidade} no estoque. Abrir ficha`);
@@ -440,7 +450,7 @@ $('r-tudo').onclick = async () => {
 $('baixar').onclick = () => {
   /* Texto que começa com =, +, - ou @ ganha apóstrofo, para o Excel não tratar como fórmula. */
   const c = v => { const s = typeof v === 'number' ? String(v).replace('.', ',') : String(v ?? '').replace(/^(?=[=+\-@\t\r])/, "'"); return `"${s.replace(/"/g, '""')}"`; };
-  const linhas = filtrados().map(i => [i.nome, i.quantidade, i.id_impresso, i.colecao, i.artista, nomeDe(IDIOMAS, i.idioma), i.acabamento, i.estado, i.local, i.custo, i.preco, nomeDe(SITUACOES, i.situacao), nomeDe(AREAS, i.area), i.sku, refs.get(i.id)?.valor_brl, dataCurta(refs.get(i.id)?.consultado_em)].map(c).join(';'));
+  const linhas = filtrados().map(i => [i.nome, i.quantidade, i.id_impresso, i.colecao, i.artista, nomeDe(IDIOMAS, i.idioma), i.acabamento, i.estado, i.local, i.custo, i.preco, nomeDe(SITUACOES, i.situacao), nomeDe(areasDe(i.tipo), i.area), i.sku, refs.get(i.id)?.valor_brl, dataCurta(refs.get(i.id)?.consultado_em)].map(c).join(';'));
   const u = URL.createObjectURL(new Blob(['\ufeff' + ['Pokémon;Quantidade;ID da carta;Coleção;Artista;Idioma;Acabamento;Estado;Caixa;Custo;Preço;Situação;Aba;Código;Referência estrangeira (R$);Referência de', ...linhas].join('\r\n') + '\r\n'], { type: 'text/csv' }));
   el('a', { href: u, download: `estoque-app_${new Date().toLocaleDateString('sv')}.csv` }).click(); setTimeout(() => URL.revokeObjectURL(u), 1e4);
 };
@@ -464,11 +474,11 @@ function abreFicha(id) {
 /* Parte de cima e correção: podem mudar depois de cada gravação. */
 function topo() {
   const i = item();
-  $('d-nome').textContent = i.nome; $('d-qtd').textContent = inteiro(i.quantidade); $('d-qtdt').textContent = `${i.quantidade === 1 ? 'unidade' : 'unidades'} ${{ loja: 'na loja', bulk: 'no bulk', pessoal: 'na coleção pessoal' }[i.area]}`;
+  $('d-nome').textContent = i.nome; $('d-qtd').textContent = inteiro(i.quantidade); $('d-qtdt').textContent = `${i.quantidade === 1 ? 'unidade' : 'unidades'} ${{ loja: 'no estoque', bulk: 'no bulk', pessoal: 'na Coleção Will', sayuri: 'na Coleção Sayuri' }[i.area]}`;
   $('d-versao').textContent = versao(i);
   $('d-ref').textContent = i.tipo === 'carta' ? 'Nome, ID, coleção e artista mudam em todas as versões desta carta.' : '';
   forasteira();
-  const mv = $('f-mover').elements; $('f-mover').hidden = !i.quantidade; opcoes(mv.area, AREAS.filter(([a]) => a !== i.area && !(a === 'loja' && i.tipo === 'lote')));
+  const mv = $('f-mover').elements; $('f-mover').hidden = !i.quantidade; opcoes(mv.area, areasDe(i.tipo).filter(([a]) => a !== i.area && !(a === 'loja' && i.tipo === 'lote')));
   mv.quantidade.max = i.quantidade; mv.quantidade.value = i.quantidade;
   const c = $('f-corrige'); c.hidden = i.tipo !== 'carta' || !i.quantidade;
   const e = c.elements; e.idioma.value = i.idioma ?? 'XX'; e.acabamento.value = i.acabamento ?? 'Outro'; e.estado.value = i.estado ?? 'NM'; e.quantidade.max = i.quantidade; e.quantidade.value = i.quantidade;
@@ -533,10 +543,10 @@ aoEnviar($('f-corrige'), async f => {
   recado('Correção feita. Você está vendo a versão certa.');
 });
 aoEnviar($('f-mover'), async f => {
-  const id = atual, q = Number(f.quantidade.value), area = f.area.value, novo = tira(await sb.rpc('app_mover', { item: id, area, quantidade: q }));
+  const id = atual, para = areasDe(item().tipo), q = Number(f.quantidade.value), area = f.area.value, novo = tira(await sb.rpc('app_mover', { item: id, area, quantidade: q }));
   await reler(c => c.in('id', [id, novo]));
   if (id === atual) { topo(); historico(); if (!item().quantidade) $('d').close(); }
-  recado(`${plural(q, 'unidade foi', 'unidades foram')} para ${nomeDe(AREAS, area)}.`);
+  recado(`${plural(q, 'unidade foi', 'unidades foram')} para ${nomeDe(para, area)}.`);
 });
 $('d-fechar').onclick = () => $('d').close();
 $('d').addEventListener('close', () => { atual = null; document.body.append($('recado')); });
@@ -558,7 +568,7 @@ function modo(m) {
   $('m-carta').hidden = m !== 'carta'; nf.hidden = m === 'carta'; $('nv-carta').replaceChildren(); nf.querySelector('.aviso').textContent = '';
   for (const l of nf.querySelectorAll('[data-em]')) l.hidden = !l.dataset.em.split(' ').includes(m);
   $('nv-qtd').textContent = m === 'selado' ? 'Caixas ou pacotes' : m === 'lote' ? 'Quantas cartas' : 'Quantidade';
-  opcoes(nf.elements.area, m === 'lote' ? AREAS.slice(1) : AREAS); nf.elements.area.value = ['bulk', 'pessoal'].includes(tipo) ? tipo : m === 'lote' ? 'bulk' : 'loja';
+  opcoes(nf.elements.area, areasDe(m).slice(m === 'lote' ? 1 : 0)); nf.elements.area.value = COLECOES.includes(tipo) ? tipo : m === 'lote' ? 'bulk' : 'loja';
   if (m === 'lote') nf.elements.codigo.value = 'L' + String(Math.max(0, ...itens.map(i => Number(/^lote-L(\d+)(?:~|$)/.exec(i.sku)?.[1] ?? 0))) + 1).padStart(3, '0');
   total();
   carregaColecoes().catch(e => { $('c-msg').textContent = nf.querySelector('.aviso').textContent = explicaCatalogo(e); });
@@ -617,7 +627,7 @@ function total() {
   const e = nf.elements; let t = '';
   if (modoAtual === 'carta' && escolhida) {
     const ja = itens.find(i => i.sku === seguro(escolhida.carta_id) + sufixo(e) + (e.area.value === 'loja' ? '' : '~' + e.area.value)), r = precoDeFora(escolhida.detalhe, e.acabamento.value);
-    t = [ja && `Você já tem ${inteiro(ja.quantidade)} desta versão em ${nomeDe(AREAS, ja.area)}. A quantidade será somada.`, r && `Referência estrangeira: ${cotacoes ? `${reais(emReais(r, cotacoes))} (${simbolo(r.moeda)} ${mostraValor(r.valor)})` : `${simbolo(r.moeda)} ${mostraValor(r.valor)}`}. Não é o preço do Brasil.`].filter(Boolean).join(' ');
+    t = [ja && `Você já tem ${inteiro(ja.quantidade)} desta versão em ${nomeDe(areasDe(ja.tipo), ja.area)}. A quantidade será somada.`, r && `Referência estrangeira: ${cotacoes ? `${reais(emReais(r, cotacoes))} (${simbolo(r.moeda)} ${mostraValor(r.valor)})` : `${simbolo(r.moeda)} ${mostraValor(r.valor)}`}. Não é o preço do Brasil.`].filter(Boolean).join(' ');
   } else if (modoAtual === 'selado') t = `${inteiro(e.quantidade.value * e.unidades.value)} unidades no total. O custo e o preço são por unidade.`;
   $('nv-total').textContent = t;
 }
