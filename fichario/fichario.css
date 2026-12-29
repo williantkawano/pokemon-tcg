@@ -1,6 +1,6 @@
 /* Fichários personalizados, no desenho Facetas: mosaico de triângulos, cantos direitos cortados, etiquetas inclinadas e letra Oxanium.
    A cor escolhida vira --capa (forte, tinge o mosaico) e --plastico (folha). */
-.capa,#folhas,.cores i{background:url(facetas-cinza.svg?v=25) 0 0/100% 100% var(--capa);background-blend-mode:multiply}
+.capa,#folhas,.cores i{background:url(facetas-cinza.svg?v=26) 0 0/100% 100% var(--capa);background-blend-mode:multiply}
 [data-cor]{--capa:#cb4562;--plastico:#fce7ec}[data-cor=ciano]{--capa:#2d7ba2;--plastico:#dff2fa}[data-cor=ouro]{--capa:#a87b0c;--plastico:#fbf1cf}
 [data-cor=verde]{--capa:#2f7d56;--plastico:#ddf3e6}[data-cor=roxo]{--capa:#7552b8;--plastico:#ebe4f8}[data-cor=grafite]{--capa:#334155;--plastico:#dde3ea}
 #t-parte{padding-block:20px 48px}
@@ -10,7 +10,7 @@
 /* Lista */
 #capas{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px}
 .capa{width:100%;height:100%;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;text-align:left;padding:0;border:0;border-radius:0;color:var(--tinta);font-family:Oxanium,Figtree,sans-serif;clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%);transition:transform .15s}
-.capa:hover{background:url(facetas-cinza.svg?v=25) 0 0/100% 100% var(--capa);transform:translateY(-3px)}.capa:focus-visible{outline-offset:-4px}
+.capa:hover{background:url(facetas-cinza.svg?v=26) 0 0/100% 100% var(--capa);transform:translateY(-3px)}.capa:focus-visible{outline-offset:-4px}
 .capa .texto{flex:1;display:block;padding:10px 24px 12px 12px;background:linear-gradient(142deg,#fff 62%,var(--plastico) 62.3%)}.capa .texto>*{display:block}
 .capa b{font-size:17px;font-weight:800;line-height:1.2;overflow-wrap:anywhere}.capa small{font-size:13px;font-weight:500;color:#334155;margin-top:2px}
 .miolo{display:grid;gap:5px;padding:14px 16px 14px 14px;align-content:center}.miolo .img{border:0;font-size:0}.vago{aspect-ratio:63/88;border-radius:3px;background:#ffffff4d}
