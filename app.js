@@ -267,7 +267,7 @@ async function consulta(lista, aoAndar, parar = () => false) {
   }));
   await grava(); return falhas;
 }
-/* Um preço só: o seu; sem ele, a referência de fora, em azul para não confundir na venda. */
+/* Um preço só: o seu; sem ele, a referência de fora, com "ref." no cartão e em azul na lista, para não confundir na venda. */
 function pintaPreco(e, i) {
   const r = refs.get(i.id), meu = i.preco != null; e.dataset.preco = i.id;
   e.textContent = meu ? reais(i.preco) : r ? reais(r.valor_brl) : 'Sem preço';
@@ -283,7 +283,7 @@ function totalRef() {
   $('r-total').textContent = l.length ? reais(t) : '–';
   $('r-ultima').textContent = ultima ? `Última consulta: ${new Date(ultima).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : '';
   maisValiosas();
-  $('r-nota').textContent = [l.length && 'Preço em azul é a referência estrangeira, usada quando falta o seu preço.',
+  $('r-nota').textContent = [l.length && 'Preço com “ref.”, ou em azul na lista, é a referência estrangeira, usada quando falta o seu preço.',
     eur && `Euro a R$ ${mostraValor(eur.cotacao)} em ${dataCurta(eur.cotacao_em)}.`,
     semTabela && 'Ainda sem histórico: rode de novo o arquivo supabase/3-app.sql.'].filter(Boolean).join(' ');
 }
