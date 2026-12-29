@@ -79,6 +79,8 @@ th{text-align:left;font-size:10.5px;font-weight:600;color:#334155}th,td{padding:
 .tabela .img{width:24px;border-radius:3px;font-size:0}.tabela .img span{padding:0}.tabela small{font-size:9px;color:var(--suave);white-space:nowrap}.tabela td>small{display:block}.tabela .topo{padding:0}
 .quem button{display:block;max-width:100%;border:0;background:none;padding:0;min-height:0;text-align:left;font-weight:700;font-size:12px;line-height:1.35;color:var(--tinta);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.quem button:hover{background:none;text-decoration:underline}
 .acoes{width:1px}.acoes div{display:flex;gap:4px;justify-content:flex-end}.acoes button{padding:3px 8px;min-height:24px;border-radius:6px;font-size:10px;white-space:nowrap}.acoes .coral{background:#df58741f;border-color:var(--linha-rosa);color:var(--coral-texto)}.acoes button:disabled{opacity:.4}
+#d-foto{border:0;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}#d-foto button{flex:1 1 auto;min-height:28px;padding:3px 8px;font-size:11px}
+#pacote{margin-top:22px;padding-top:14px;border-top:1px solid #1e293b14}#pacote p{margin:4px 0 8px;font-size:12px}
 #rapido{width:min(400px,calc(100vw - 20px));padding:18px;border-radius:16px}#rapido h2{font-size:16px}#rapido p{margin:4px 0 0;font-size:12px}#rapido .campos{margin-top:14px;grid-template-columns:1fr 1fr}.rp-botoes{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 
 /* Entrar */
@@ -139,5 +141,5 @@ nav button{min-height:16px}nav i{font-size:6px;padding:0 3px;border-radius:3px}
 .folha{padding:6px;border-radius:14px}.grade{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.bolso{padding:5px;border-radius:9px;gap:5px}.topo{gap:2px;padding:0}.topo .etiqueta{padding:0 2px}.topo .selo{padding:1px 2px}.folha .grade{row-gap:12px}.pe b{font-size:12px}.pe strong{font-size:10px}.livre{display:none}.livre:first-child{display:block}
 .busca-catalogo{grid-template-columns:1fr;padding:12px}#c-achados{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#t-adicionar .alterna{width:100%;flex-wrap:wrap}
 .campos{grid-template-columns:1fr 1fr;gap:12px}.ficha,.ficha:has(.resumo-carta:empty){grid-template-columns:minmax(0,1fr)}.ficha>*,.ficha>.resumo-carta{grid-column:1;grid-row:auto}.resumo-carta{display:grid;grid-template-columns:96px 1fr;gap:0 14px}.resumo-carta .img{grid-row:1/5}
-dialog{padding:0 14px 14px;border-radius:16px}dialog .barra{margin-inline:-14px;padding-inline:14px}.detalhe{grid-template-columns:110px minmax(0,1fr);gap:14px;grid-template-rows:auto 1fr}.detalhe #d-img{grid-row:1/3}.detalhe>div:last-child{display:contents}.detalhe #f-mov{grid-column:1/-1}}
+dialog{padding:0 14px 14px;border-radius:16px}dialog .barra{margin-inline:-14px;padding-inline:14px}.detalhe{grid-template-columns:110px minmax(0,1fr);gap:14px;grid-template-rows:auto 1fr}.detalhe .lado{grid-row:1/3}.detalhe>div:last-child{display:contents}.detalhe #f-mov{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}.bolso:hover{transform:none}}

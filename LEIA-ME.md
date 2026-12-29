@@ -34,7 +34,7 @@ Para não digitar o endereço e a chave em cada aparelho, preencha o `config.js`
 - **Cada versão é um item.** A mesma carta em Normal e em Reverse são dois itens. Se errou a versão, use **Corrigir idioma, acabamento ou estado**: as unidades passam para o item certo.
 - **Nome, ID, coleção e artista são da carta.** Mudar em uma versão muda em todas.
 - **Lucro previsto** é preço menos custo, só dos itens que têm os dois. Só aparece no resumo quando existe pelo menos um item assim. Não desconta taxas, embalagem nem impostos.
-- **Imagem:** procura primeiro no idioma da carta e depois em outro. Se não houver, mostra o nome. Selados mostram o logo da coleção.
+- **Imagem:** procura primeiro no idioma da carta e depois em outro. Se não houver, mostra o nome. Para essas, abra a ficha e toque em **Usar minha foto**: a foto fica no Supabase, só para o seu login, e vale para todas as versões da carta. Em **Adicionar** dá para importar um pacote com várias fotos. Precisa do arquivo `supabase/5-fotos.sql` rodado uma vez. Selados mostram o logo da coleção.
 - **Bulk** é para vender por volume e aparece em Meu estoque com a etiqueta Bulk. Para ver só ele, escolha **Só bulk** no filtro. Lotes ficam sempre em Bulk ou na coleção pessoal. Uma carta movida para Bulk vai sem preço, porque o preço avulso não vale para o volume.
 - **Coleção pessoal** nunca entra no lucro nem na contagem da loja. A mesma carta pode ter unidades na loja e na coleção: são dois itens, e o código do segundo termina em `~pessoal`. Os números do resumo seguem o filtro do topo, a coleção e a busca.
 - **Pendentes** é uma lista de tarefas. A carta continua na aba dela e sai de Pendentes quando ganha um preço, seu ou do catálogo. As cartas chinesas não existem no catálogo, então sempre começam aqui.
@@ -81,6 +81,7 @@ O plano grátis não faz backup. Use `7-Backup-da-nuvem.cmd`, na pasta `estoque-
 | `supabase/1-estrutura.sql`, `2-acesso.sql` | Tabelas e regras já aplicadas pelo atalho 6. Estão aqui como registro |
 | `supabase/3-app.sql` | Funções que o aplicativo usa para gravar, e a liberação do seu login |
 | `supabase/4-precos-diarios.sql` | Rotina que atualiza a referência estrangeira todo dia. Rode uma vez no SQL Editor, depois do 3 |
+| `supabase/5-fotos.sql` | Tabela das suas fotos, para cartas sem imagem no catálogo. Rode uma vez no SQL Editor, depois do 3 |
 | `vendor/` | Biblioteca do Supabase 2.121.0 e fonte Figtree, com as licenças |
 
 ## Trocar o nome, o logo e as cores
