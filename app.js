@@ -210,7 +210,9 @@ function totalRef() {
 let vezRef = 0, todas = false;
 async function atualizaVisiveis(lista) {
   const vez = ++vezRef, l = lista.filter(velha); if (!l.length || todas) return totalRef();
-  try { await consulta(l, (_, i) => { mostraRef(i); if (i.id === atual) forasteira(); }, () => vez !== vezRef || todas); totalRef(); }
+  try { await consulta(l, (_, i) => { mostraRef(i); if (i.id === atual) forasteira(); }, () => vez !== vezRef || todas); totalRef();
+    /* Chegou preço novo e a ordem é por preço: arruma a folha, se ninguém estiver com uma ficha aberta. */
+    if (vez === vezRef && ordem.por === 'preco' && !$('d').open) desenha(); }
   catch (e) { for (const i of l) { semRef.add(i.id); mostraRef(i); } $('r-nota').textContent = e.message; }
 }
 
@@ -305,6 +307,19 @@ function montaColecoes() {
   opcoes(s, [['', 'Todas as coleções'], ...nomes.map(n => [n])]); s.value = nomes.includes(v) ? v : '';
 }
 const ordemNumero = new Intl.Collator('pt', { numeric: true });
+/* O preço é o mesmo do cartão: o seu ou, sem ele, a referência. */
+const precoVisto = i => i.preco ?? refs.get(i.id)?.valor_brl;
+/* O que comparar, os dois sentidos e se começa pelo segundo. */
+const ORDENS = {
+  recente: { valor: i => i.id, numero: true, sentidos: ['Antigas', 'Recentes'], inverte: true },
+  nome: { valor: i => i.nome, sentidos: ['A a Z', 'Z a A'] },
+  colecao: { valor: i => i.colecao, sentidos: ['A a Z', 'Z a A'] },
+  id: { valor: i => i.id_impresso, sentidos: ['A a Z', 'Z a A'] },
+  preco: { valor: precoVisto, numero: true, sentidos: ['Menor', 'Maior'], inverte: true },
+  qtd: { valor: i => i.quantidade, numero: true, sentidos: ['Menor', 'Maior'], inverte: true },
+};
+let ordem = guarda.ler('ordem');
+if (!Object.hasOwn(ORDENS, ordem?.por ?? '')) ordem = { por: 'recente', inverte: true };
 /* Abas: a loja reúne tudo que é para vender; a coleção pessoal nunca entra nas contas dela. */
 const ABAS = [['', 'Tudo da loja', i => i.area !== 'pessoal'], ['carta', 'Cartas', i => i.area === 'loja' && i.tipo === 'carta'], ['selado', 'Selados', i => i.area === 'loja' && i.tipo === 'selado'],
   ['bulk', 'Bulk', i => i.area === 'bulk'], ['pessoal', 'Coleção pessoal', i => i.area === 'pessoal']];
@@ -321,9 +336,12 @@ function filtrados() {
     if (['a_venda', 'reservado'].includes(sit) && i.situacao !== sit) return false;
     return termos.every(t => i.chave.includes(t));
   });
-  const o = { recente: (a, b) => b.id - a.id, nome: (a, b) => a.nome.localeCompare(b.nome, 'pt'), qtd: (a, b) => b.quantidade - a.quantidade, valor: (a, b) => (b.preco ?? -1) - (a.preco ?? -1), referencia: (a, b) => (refs.get(b.id)?.valor_brl ?? -1) - (refs.get(a.id)?.valor_brl ?? -1),
-    colecao: (a, b) => ordemNumero.compare(a.colecao ?? '', b.colecao ?? '') || ordemNumero.compare(a.numero ?? '', b.numero ?? '') }[$('q-ordem').value];
-  return r.sort((a, b) => o(a, b) || b.id - a.id);
+  const { valor, numero } = ORDENS[ordem.por], s = ordem.inverte ? -1 : 1;
+  /* Quem não tem o dado fica sempre no fim. Empates seguem coleção e número. */
+  return r.sort((a, b) => {
+    const x = valor(a), y = valor(b), fx = x == null || x === '', fy = y == null || y === '';
+    return fx - fy || (fx ? 0 : s * (numero ? x - y : ordemNumero.compare(x, y))) || ordemNumero.compare(a.colecao ?? '', b.colecao ?? '') || ordemNumero.compare(a.numero ?? '', b.numero ?? '') || b.id - a.id;
+  });
 }
 const versao = i => i.tipo === 'carta' ? [nomeDe(IDIOMAS, i.idioma), i.acabamento, i.estado].filter(Boolean).join(', ')
   : i.tipo === 'selado' ? [nomeDe(IDIOMAS, i.idioma), i.unidades_por_caixa > 1 && `${i.unidades_por_caixa} por caixa`, i.embalagem === 'avariada' && 'com avaria'].filter(Boolean).join(', ')
@@ -397,7 +415,18 @@ function tabela(l) {
 }
 let espera;
 $('q').oninput = () => { clearTimeout(espera); espera = setTimeout(volta, 150); };
-for (const id of ['q-colecao', 'q-situacao', 'q-ordem']) $(id).onchange = volta;
+for (const id of ['q-colecao', 'q-situacao']) $(id).onchange = volta;
+function ordena(por, inverte) {
+  ordem = { por, inverte }; guarda.por('ordem', ordem); mostraOrdem(); volta();
+  if (por === 'preco' && itens.some(i => i.quantidade > 0 && precoVisto(i) == null && temCatalogo(i) && !semRef.has(i.id))) recado('Algumas cartas ainda não têm preço e ficam no fim. Toque em Atualizar referências para buscar.');
+}
+function mostraOrdem() {
+  const t = ORDENS[ordem.por].sentidos[+ordem.inverte]; $('q-ordem').value = ordem.por;
+  $('q-sentido').textContent = `${ordem.inverte ? '↓' : '↑'} ${t}`; $('q-sentido').setAttribute('aria-label', `Sentido: ${t}. Tocar para inverter`);
+}
+$('q-ordem').onchange = () => ordena($('q-ordem').value, !!ORDENS[$('q-ordem').value].inverte);
+$('q-sentido').onclick = () => ordena(ordem.por, !ordem.inverte);
+mostraOrdem();
 const vira = n => { pagina += n; desenha(); $('lista').scrollIntoView({ behavior: 'smooth' }); };
 $('p-antes').onclick = () => vira(-1); $('p-depois').onclick = () => vira(1);
 for (const b of $('tamanhos').children) b.onclick = () => { folha = Number(b.dataset.folha); guarda.por('bolsos', folha); volta(); };
