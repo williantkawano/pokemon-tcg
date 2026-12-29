@@ -76,11 +76,15 @@ async function minhaConta() {
 
 /* ---------- Sessão ---------- */
 let parte = null, usuario = null;
+/* O ícone do topo volta à página inicial: a gestão, para quem cuida da loja, e os fichários, para as outras pessoas.
+   Quando existir uma home pública, troque o endereço aqui. */
+function inicio(dono) { $('inicio').href = dono ? RAIZ : `${RAIZ}fichario/`; }
 async function mostra(sessao) {
   if (trocando) return conta('nova');
-  if (!sessao) { usuario = null; parte.fechar(); return conta('entrar'); }
+  if (!sessao) { usuario = null; inicio(false); parte.fechar(); return conta('entrar'); }
   if (usuario === sessao.user.id) return;
-  usuario = sessao.user.id; telas(true);
+  usuario = sessao.user.id; telas(true); inicio(false);
+  sb.rpc('app_sou_dono').then(({ data }) => { if (usuario === sessao.user.id) inicio(data === true); }, () => {});
   try { await parte.abrir(); } catch (e) { usuario = null; aviso('Não foi possível abrir', explica(e), () => mostra(sessao)); }
 }
 /* "p" é a parte do site: { id, abrir, fechar }. */

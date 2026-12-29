@@ -239,6 +239,12 @@ $('sair').onclick = async () => { const { error } = await sb.auth.signOut({ scop
 /* Em Produtos, já abre no cadastro de selado. */
 function novo() { if ((tipo === 'selado') !== (modoAtual === 'selado')) modoAtual = tipo === 'selado' ? 'selado' : 'carta'; tela('adicionar'); }
 $('novo').onclick = novo;
+/* O ícone volta à página inicial: Meu estoque, sem busca nem filtros, no alto da página. */
+$('inicio').onclick = ev => {
+  if (!carregado || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+  ev.preventDefault(); tipo = ''; for (const k of ['q', 'q-colecao', 'q-situacao']) $(k).value = '';
+  tela('estoque'); volta(); scrollTo(0, 0);
+};
 
 /* ---------- 4. Lista do estoque ---------- */
 let pagina = 1, tipo = '', visao = guarda.ler('visao') === 'tabela' ? 'tabela' : 'fotos', folha = guarda.ler('bolsos') || 9;
