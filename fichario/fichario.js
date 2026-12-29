@@ -2,7 +2,7 @@
    Um bolso é um número contado desde o começo do fichário: em folhas 3×3, a folha 2 começa no bolso 9. */
 (() => {
 'use strict';
-const { $, el, inteiro, plural, tira, aoEnviar, guarda, opcoes, tcgdex, colecaoDaCarta, noScrydex, noTamanho, quadro, doCatalogo, doTcgdex, listaColecoes, opcaoColecao, achaCartas, idImpresso, explicaCatalogo } = window.Comum;
+const { $, el, inteiro, plural, tira, aoEnviar, guarda, opcoes, tcgdex, colecaoDaCarta, noScrydex, noTamanho, quadro, doCatalogo, doTcgdex, listaColecoes, listaArtistas, opcaoColecao, achaCartas, idImpresso, explicaCatalogo } = window.Comum;
 const { recado, explica, banco } = window.Publico;
 const CORES = [['coral', 'Coral'], ['ciano', 'Azul'], ['ouro', 'Dourado'], ['verde', 'Verde'], ['roxo', 'Roxo'], ['grafite', 'Grafite']];
 const MAX_FOLHAS = 40, SITUACAO = { tenho: 'Tenho', procuro: 'Procuro' };
@@ -121,18 +121,22 @@ function abreBusca(b) {
   miraBolso(b); marca('db-situacao', situacao); $('d-busca').showModal(); $('db-texto').focus(); $('db-texto').select();
   if (!$('db-achados').children.length) procura();
   listaColecoes().then(l => { if ($('db-colecao').options.length < 2) opcoes($('db-colecao'), [['', 'Todas'], ...l.map(opcaoColecao)]); }, e => { $('db-msg').textContent = explicaCatalogo(e); });
+  /* Sem a lista de sugestões, ainda dá para digitar o nome do artista. */
+  listaArtistas().then(l => { if (!$('db-artistas').children.length) $('db-artistas').append(...l.map(value => el('option', { value }))); }, () => {});
 }
 for (const b of $('db-situacao').children) b.onclick = () => { situacao = b.dataset.s; guarda.por('fichario.situacao', situacao); marca('db-situacao', situacao); };
+const limpa = () => { $('db-achados').replaceChildren(); $('db-mais').hidden = true; };
 async function procura() {
-  const v = ++busca, s = $('db-texto').value.trim(), diz = t => { if (v === busca) $('db-msg').textContent = t; }; $('db-achados').replaceChildren();
-  if (s) diz('Procurando…');
+  const v = ++busca, s = $('db-texto').value.trim(), artista = $('db-artista').value.trim(), diz = t => { if (v === busca) $('db-msg').textContent = t; }; limpa();
+  if (s || artista) diz('Procurando…');
   try {
-    const { cartas: l, falta } = await achaCartas(s, $('db-colecao').value); if (v !== busca) return; if (falta) return diz(falta);
-    diz(!l.length ? 'Nenhuma carta encontrada. Confira o número ou tente outro nome.' : l.length > 60 ? `${inteiro(l.length)} cartas encontradas. Estas são as 60 primeiras: escolha a coleção para reduzir.` : 'Toque na carta para colocar no bolso.');
-    $('db-achados').replaceChildren(...l.slice(0, 60).map(c => el('li', {}, el('button', { className: 'bolso', onclick: ev => coloca(c, ev.currentTarget) }, quadro(c.name, doCatalogo(c, 'low')), el('span', { className: 'pe' }, el('b', { textContent: c.name }), el('small', { textContent: c.localId }), el('small', { textContent: c.colecao }))))));
+    const { cartas: l, falta } = await achaCartas(s, $('db-colecao').value, artista); if (v !== busca) return; if (falta) return diz(falta);
+    diz(!l.length ? artista ? 'Nenhuma carta encontrada. Confira o nome do artista ou limpe os outros campos.' : 'Nenhuma carta encontrada. Confira o número ou tente outro nome.' : `${plural(l.length, 'carta encontrada', 'cartas encontradas')}. Toque na carta para colocar no bolso.`);
+    const mostra = de => { $('db-achados').append(...l.slice(de, de + 60).map(c => el('li', {}, el('button', { className: 'bolso', onclick: ev => coloca(c, ev.currentTarget) }, quadro(c.name, doCatalogo(c, 'low')), el('span', { className: 'pe' }, el('b', { textContent: c.name }), el('small', { textContent: c.localId }), el('small', { textContent: c.colecao })))))); $('db-mais').hidden = l.length <= de + 60; $('db-mais').onclick = () => mostra(de + 60); };
+    mostra(0);
   } catch (e) { diz(explicaCatalogo(e)); }
 }
-$('db-texto').oninput = () => { busca++; $('db-achados').replaceChildren(); $('db-msg').textContent = 'Procurando…'; clearTimeout(espera); espera = setTimeout(procura, 350); };
+$('db-texto').oninput = $('db-artista').oninput = () => { busca++; limpa(); $('db-msg').textContent = 'Procurando…'; clearTimeout(espera); espera = setTimeout(procura, 350); };
 $('db-colecao').onchange = procura;
 async function coloca(c, botao) {
   const b = alvo; if (b == null || $('db-achados').inert) return; $('db-achados').inert = true; botao.classList.add('indo');

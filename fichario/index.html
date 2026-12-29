@@ -8,15 +8,15 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#FCE7EC">
 <title>Fichários, Dieiqui TCG</title>
-<link rel="icon" href="../logo.svg?v=26">
-<link rel="stylesheet" href="../estilo.css?v=26">
-<link rel="stylesheet" href="../facetas.css?v=26">
-<link rel="stylesheet" href="../publico/publico.css?v=26">
-<link rel="stylesheet" href="fichario.css?v=26">
+<link rel="icon" href="../logo.svg?v=27">
+<link rel="stylesheet" href="../estilo.css?v=27">
+<link rel="stylesheet" href="../facetas.css?v=27">
+<link rel="stylesheet" href="../publico/publico.css?v=27">
+<link rel="stylesheet" href="fichario.css?v=27">
 </head>
 <body class="publico">
 <header><div class="w">
-  <h1 class="marca"><img src="../logo.svg?v=26" alt="" width="28" height="28"><span>Dieiqui <b>TCG</b></span></h1>
+  <h1 class="marca"><img src="../logo.svg?v=27" alt="" width="28" height="28"><span>Dieiqui <b>TCG</b></span></h1>
   <nav id="nav" aria-label="Partes do site"></nav>
   <button id="minha-conta" class="ciano" hidden>Minha conta</button>
 </div></header>
@@ -67,9 +67,12 @@
   <div class="busca-cartas">
     <label>Número ou nome<input id="db-texto" autocomplete="off" placeholder="63/165, 63 ou Clefairy"></label>
     <label>Coleção<select id="db-colecao"><option value="">Todas</option></select></label>
+    <label>Artista<input id="db-artista" list="db-artistas" autocomplete="off" placeholder="Mitsuhiro Arita"></label>
+    <datalist id="db-artistas"></datalist>
   </div>
   <p id="db-msg" class="suave" role="status"></p>
   <ul id="db-achados"></ul>
+  <div class="botoes"><button id="db-mais" class="ciano" hidden>Mostrar mais cartas</button></div>
 </dialog>
 
 <dialog id="d-carta" aria-labelledby="dc-nome">
@@ -84,8 +87,8 @@
 <div id="recado" role="status"></div>
 <script src="../config.js"></script>
 <script src="../vendor/supabase.js"></script>
-<script src="../comum.js?v=26"></script>
-<script src="../publico/base.js?v=26"></script>
-<script src="fichario.js?v=26"></script>
+<script src="../comum.js?v=27"></script>
+<script src="../publico/base.js?v=27"></script>
+<script src="fichario.js?v=27"></script>
 </body>
 </html>

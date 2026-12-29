@@ -72,6 +72,7 @@ Cada pessoa cria uma conta e monta os próprios fichários. A aba **Fichários**
 - **Personalizar:** nome e seis cores.
 - **Quem vê:** só a própria pessoa. Outro visitante não abre o fichário nem com o endereço dele. Pelo painel do Supabase, o dono do projeto consegue ver todos.
 - **Apagar a conta:** em **Minha conta**. Os fichários vão junto. A conta de quem cuida da loja não pode ser apagada por ali.
+- **Busca por artista.** Ao colocar uma carta no fichário, preencha **Artista** com o nome ou parte dele. Dá para juntar com nome, número e coleção. No estoque, digite o artista na busca do topo. Cartas sem artista cadastrado no catálogo não aparecem.
 - **Cartas japonesas e chinesas** ainda não aparecem na busca do fichário, só as dos catálogos em português e inglês.
 
 ### Abrir os fichários ao público

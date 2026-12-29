@@ -174,10 +174,26 @@ async function listaColecoes() {
 }
 const opcaoColecao = s => [s.id, `${s.name} (${s.cardCount?.official ?? '?'})`];
 const semZeros = n => String(n).toUpperCase().replace(/^([A-Z]*)0+(?=\d)/, '$1');
-/* Procura por número (63/165, ou 63 com a coleção escolhida) ou por nome. "falta" diz o que ainda precisa ser digitado. */
-async function achaCartas(s, col) {
+/* Nomes dos artistas do catálogo. Alguns registros vêm com dois nomes colados, separados por aspas: esses ficam de fora. */
+let todosArtistas = null;
+async function listaArtistas() {
+  return todosArtistas ??= ((await tcgdex('en/illustrators')) ?? []).filter(a => typeof a === 'string' && !/[^\s]".|"$/.test(a.replace(/^"[^"]+" /, ''))).sort((a, b) => a.localeCompare(b, 'pt'));
+}
+/* Cartas de um artista, em português e, quando a carta só existe em inglês, em inglês. O número, o nome e a coleção reduzem a lista. */
+async function doArtista(artista, s, col, n) {
+  const q = `cards?illustrator=${encodeURIComponent(artista)}`, [colecoes, pt, en] = await Promise.all([listaColecoes(), tcgdex('pt/' + q), tcgdex('en/' + q)]);
+  const por = new Map(colecoes.map(c => [c.id, c])), tem = new Set((pt ?? []).map(c => c.id));
+  return [...(pt ?? []).map(c => ({ ...c, lingua: 'pt' })), ...(en ?? []).filter(c => !tem.has(c.id)).map(c => ({ ...c, lingua: 'en' }))].filter(c => {
+    const x = por.get(colecaoDaCarta(c.id)); if (!x || col && x.id !== col) return false; c.colecao = x.name;
+    return n ? semZeros(c.localId) === semZeros(n[1]) && (!n[2] || col || x.cardCount?.official === Number(n[2])) : semAcento(c.name).includes(semAcento(s));
+  });
+}
+/* Procura por número (63/165, ou 63 com a coleção escolhida), por nome ou por artista. "falta" diz o que ainda precisa ser digitado. */
+async function achaCartas(s, col, artista = '') {
+  const NUMERO = /^([a-z]{0,4}\d{1,3}[a-z]?)(?:\s*\/\s*[a-z]{0,3}(\d{1,3}))?$/i;
+  if (artista) return artista.length < 3 ? { falta: 'Continue digitando o nome do artista.' } : { cartas: await doArtista(artista, s, col, NUMERO.exec(s)) };
   if (!s) return { falta: col ? 'Digite o número ou o nome.' : 'Escolha a coleção e digite o número, ou digite número e total, como 63/165.' };
-  const n = /^([a-z]{0,4}\d{1,3}[a-z]?)(?:\s*\/\s*[a-z]{0,3}(\d{1,3}))?$/i.exec(s);
+  const n = NUMERO.exec(s);
   if (!n && s.length < 3) return { falta: 'Continue digitando.' };
   if (n && !n[2] && !col) return { falta: 'Escolha a coleção, ou digite também o total, como 63/165.' };
   const colecoes = await listaColecoes();
@@ -196,5 +212,5 @@ function idImpresso(numero, colecao) {
 }
 const explicaCatalogo = e => /fetch|network|load failed/i.test(e.message) ? 'Não consegui abrir o catálogo TCGdex. Confira a internet e tente de novo.' : e.message;
 
-return { $, el, semAcento, reais, inteiro, texto, guarda, dinheiro, mostraValor, opcoes, plural, tira, explica, aoEnviar, conexao, validaConexao, API, tcgdex, colecaoDaCarta, imagens, colecaoNoScrydex, noScrydex, noTamanho, quadro, doCatalogo, doTcgdex, listaColecoes, opcaoColecao, achaCartas, idImpresso, explicaCatalogo };
+return { $, el, semAcento, reais, inteiro, texto, guarda, dinheiro, mostraValor, opcoes, plural, tira, explica, aoEnviar, conexao, validaConexao, API, tcgdex, colecaoDaCarta, imagens, colecaoNoScrydex, noScrydex, noTamanho, quadro, doCatalogo, doTcgdex, listaColecoes, listaArtistas, opcaoColecao, achaCartas, idImpresso, explicaCatalogo };
 })();
