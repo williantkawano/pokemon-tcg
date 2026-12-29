@@ -3,7 +3,7 @@
    copie fichario/index.html, escreva o script dela e acrescente uma linha em SECOES. */
 window.Publico = (() => {
 'use strict';
-const { $, el, texto, tira, conexao, validaConexao, aoEnviar } = window.Comum;
+const { $, el, texto, tira, conexao, validaConexao, aoEnviar, recado } = window.Comum;
 const SECOES = [['fichario', 'Fichários']];
 /* Endereço da raiz do site, para os links funcionarem em qualquer pasta. */
 const RAIZ = new URL('../', document.currentScript.src).href;
@@ -11,11 +11,6 @@ const RAIZ = new URL('../', document.currentScript.src).href;
 const CADASTRO = window.ESTOQUE_CONFIG?.cadastro === true, FECHADO = 'O cadastro de visitantes ainda não está aberto. Volte em breve.';
 let sb = null, aberto = null;
 
-let tempoRecado;
-function recado(t) {
-  (document.querySelector('dialog[open]') ?? document.body).append($('recado')); $('recado').textContent = t;
-  clearTimeout(tempoRecado); tempoRecado = setTimeout(() => { $('recado').textContent = ''; }, 5000);
-}
 /* Mensagens para quem visita: sem falar de Supabase nem de configuração. */
 function explica(e) {
   const m = e?.message || String(e), c = e?.code;

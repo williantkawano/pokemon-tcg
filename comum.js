@@ -65,6 +65,20 @@ function validaConexao(url, chave) {
   return { url: m[1].toLowerCase(), chave };
 }
 
+/* ---------- Avisos rápidos ---------- */
+/* O aviso abre por cima de tudo, como popover, porque as janelas têm os cantos recortados e cortariam o que está dentro delas. */
+let tempoRecado;
+function poeRecado(onde) {
+  const r = $('recado'); onde.append(r); if (!r.showPopover) return;
+  r.popover = 'manual'; if (r.matches(':popover-open')) r.hidePopover(); if (r.textContent) r.showPopover();
+}
+function recado(t) {
+  $('recado').textContent = t; poeRecado(document.querySelector('dialog[open]') ?? document.body);
+  clearTimeout(tempoRecado); tempoRecado = setTimeout(() => { $('recado').textContent = ''; poeRecado($('recado').parentNode); }, 5000);
+}
+/* Quando a janela fecha, o aviso continua na página. */
+const soltaRecado = () => poeRecado(document.body);
+
 /* ---------- Catálogo TCGdex (nomes, artistas e imagens) ---------- */
 const API = 'https://api.tcgdex.net/v2/';
 const idas = new Map();
@@ -212,5 +226,5 @@ function idImpresso(numero, colecao) {
 }
 const explicaCatalogo = e => /fetch|network|load failed/i.test(e.message) ? 'Não consegui abrir o catálogo TCGdex. Confira a internet e tente de novo.' : e.message;
 
-return { $, el, semAcento, reais, inteiro, texto, guarda, dinheiro, mostraValor, opcoes, plural, tira, explica, aoEnviar, conexao, validaConexao, API, tcgdex, colecaoDaCarta, imagens, colecaoNoScrydex, noScrydex, noTamanho, quadro, doCatalogo, doTcgdex, listaColecoes, listaArtistas, opcaoColecao, achaCartas, idImpresso, explicaCatalogo };
+return { $, el, semAcento, reais, inteiro, texto, guarda, dinheiro, mostraValor, opcoes, plural, tira, explica, aoEnviar, recado, soltaRecado, conexao, validaConexao, API, tcgdex, colecaoDaCarta, imagens, colecaoNoScrydex, noScrydex, noTamanho, quadro, doCatalogo, doTcgdex, listaColecoes, listaArtistas, opcaoColecao, achaCartas, idImpresso, explicaCatalogo };
 })();

@@ -40,9 +40,13 @@
       <button id="f-editar" class="ciano">Editar</button>
     </div>
     <p id="movendo" class="informe" hidden><span></span><button id="m-cancelar" class="link">Cancelar</button></p>
-    <div id="folhas"></div>
+    <div class="livro">
+      <button id="v-antes" class="seta" aria-label="Voltar uma folha"></button>
+      <div id="folhas"></div>
+      <button id="v-depois" class="seta" aria-label="Avançar uma folha"></button>
+    </div>
     <div class="cartao misto virar">
-      <button id="v-antes" aria-label="Folha anterior">‹</button><p id="v-onde" role="status"></p><button id="v-depois" aria-label="Próxima folha">›</button>
+      <p id="v-onde" role="status"></p>
       <span class="folhas-acoes"><button id="mais-folha" class="ciano">Nova folha</button><button id="menos-folha">Tirar última folha</button></span>
     </div>
   </section>
