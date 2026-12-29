@@ -355,7 +355,7 @@ function painel() {
   const lucro = soma(ambos, i => i.quantidade * (i.preco - i.custo)), pago = soma(ambos, i => i.quantidade * i.custo);
   $('n-lucro').textContent = ambos.length ? (lucro > 0 ? '+' : '') + reais(lucro) : '–';
   $('n-lucro').className = !ambos.length ? '' : lucro < 0 ? 'queda' : 'alta';
-  $('n-lucrot').textContent = ambos.length ? `${plural(ambos.length, 'item', 'itens')} com preço e custo, sem taxas` : 'Preencha preço e custo para ver';
+  $('n-lucrot').textContent = ambos.length ? `${plural(ambos.length, 'item', 'itens')}, sem taxas` : 'Falta preço e custo';
   $('n-pct').hidden = !pago; $('n-pct').className = lucro < 0 ? 'queda' : 'alta';
   if (pago) $('n-pct').textContent = `${lucro > 0 ? '+' : ''}${(lucro / pago * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
   $('n-cartas').textContent = inteiro(soma(cartas, i => i.quantidade));
