@@ -23,6 +23,7 @@ Para não digitar o endereço e a chave em cada aparelho, preencha o `config.js`
 | Meu estoque | Ver os totais, folhear o fichário (9×4, 6×4 ou 4×3; três colunas no celular) ou usar a lista, buscar, filtrar, ordenar por data, nome, coleção, ID, preço ou quantidade e baixar a planilha |
 | Resumo (no alto da tela inicial) | Ver o total de cartas, a referência estrangeira, quanto cada um mudou no período e as três cartas mais valiosas (só no computador). Embaixo de cada número, ver a quantidade em estoque e o valor da referência estrangeira ao longo do tempo, por dia, mês ou ano, com data inicial e final. Respeita o filtro do topo, a coleção e a busca |
 | Filtros do topo | **Meu estoque** tem as cartas à venda, com o bulk. **Coleção pessoal** é separada. **Produtos** tem os selados à venda. **Pendentes** repete as cartas sem o seu preço e sem preço no catálogo |
+| Lista | Ver uma linha por item e usar **Comprar**, **Vender** e **Editar** à direita. No celular são os botões +, − e ✎ |
 | Ficha (toque no item) | Mudar nome, ID, coleção, artista, preço, custo, caixa e situação; registrar entrada, venda, contagem ou perda; mover unidades para outra aba; ver a referência de preço e o histórico |
 | Adicionar | Registrar carta pelo número ou nome, selado, lote ou carta fora do catálogo |
 

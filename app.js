@@ -224,7 +224,7 @@ async function atualizaVisiveis(lista) {
   try { await consulta(l, (_, i) => { mostraRef(i); if (i.id === atual) forasteira(); if (tipo === 'pendente') esperaPendentes(); }, () => vez !== vezRef || todas); totalRef(); abas();
     if (carregado) { dadosGrafico = null; desenhaGrafico(); }
     /* Chegou preço novo e a folha depende dele: arruma, se ninguém estiver com uma ficha aberta. */
-    if (vez === vezRef && (ordem.por === 'preco' || tipo === 'pendente') && !$('d').open) desenha(); }
+    if (vez === vezRef && (ordem.por === 'preco' || tipo === 'pendente') && !$('d').open && !$('rapido').open) desenha(); }
   catch (e) { for (const i of l) { semRef.add(i.id); semResposta.add(i.id); mostraRef(i); } $('r-nota').textContent = e.message; }
 }
 
@@ -263,7 +263,7 @@ async function iniciar() {
   try { c = validaConexao(c.url, c.chave); sb = window.supabase.createClient(c.url, c.chave, { auth: { detectSessionInUrl: false } }); }
   catch (e) { sb = null; entrada('f-conexao'); $('f-conexao').querySelector('.aviso').textContent = explica(e); return; }
   $('trocar').hidden = !guarda.ler('conexao');
-  sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { itens = []; dadosGrafico = null; vezGrafico++; chaveTopo = ''; for (const k of ['g-qtd', 'g-preco', 'g-tabela', 'n-topo']) $(k).replaceChildren(); carregado = false; todas = false; vezRef++; refs.clear(); semRef.clear(); semResposta.clear(); $('lista').replaceChildren(); if ($('d').open) $('d').close(); entrada('f-login'); } });
+  sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { itens = []; dadosGrafico = null; vezGrafico++; chaveTopo = ''; for (const k of ['g-qtd', 'g-preco', 'g-tabela', 'n-topo']) $(k).replaceChildren(); carregado = false; todas = false; vezRef++; refs.clear(); semRef.clear(); semResposta.clear(); $('lista').replaceChildren(); for (const d of ['d', 'rapido']) if ($(d).open) $(d).close(); entrada('f-login'); } });
   const { data } = await sb.auth.getSession();
   if (data.session) await abrir(); else entrada('f-login');
 }
@@ -427,20 +427,27 @@ function desenha() {
 /* Volta à primeira página sempre que um filtro muda. */
 function volta() { pagina = 1; desenha(); }
 const etiqueta = (t, cor) => t && el('span', { className: 'etiqueta ' + cor, textContent: t });
+const etiquetas = i => [etiqueta(i.idioma, 'rosa'), etiqueta(i.estado, 'ciano'), i.tipo === 'carta' && i.acabamento !== 'Normal' ? etiqueta(i.acabamento, 'ciano acab') : null, i.area === 'bulk' ? etiqueta('Bulk', 'rosa') : null];
 function bolso(i) {
   const b = el('button', { className: 'bolso', onclick: () => abreFicha(i.id) },
     imagemDoItem(i, folha === 4 ? 'high' : 'low'),
     el('span', { className: 'pe' }, el('b', { textContent: i.nome, title: i.nome }), pintaPreco(el('strong'), i), i.id_impresso && el('small', { textContent: i.id_impresso }), i.colecao && el('small', { textContent: i.colecao, title: i.colecao }), i.artista && el('small', { textContent: i.artista, title: i.artista })));
   b.setAttribute('aria-label', `${i.nome}, ${i.id_impresso ?? i.colecao ?? ''}, ${i.quantidade} no estoque. Abrir ficha`);
   /* As etiquetas ficam fora do cartão, acima dele, sempre em uma linha. */
-  return el('li', {}, el('div', { className: 'topo' }, etiqueta(i.idioma, 'rosa'), etiqueta(i.estado, 'ciano'), i.tipo === 'carta' && i.acabamento !== 'Normal' ? etiqueta(i.acabamento, 'ciano acab') : null, i.area === 'bulk' ? etiqueta('Bulk', 'rosa') : null, el('span', { className: 'selo' + (i.quantidade ? '' : ' zero'), textContent: inteiro(i.quantidade) + '×' })), b);
+  return el('li', {}, el('div', { className: 'topo' }, ...etiquetas(i), el('span', { className: 'selo' + (i.quantidade ? '' : ' zero'), textContent: inteiro(i.quantidade) + '×' })), b);
 }
+/* Lista: uma linha baixa por item, com as ações à direita. A caixa só aparece se algum item da página tiver uma. */
 function tabela(l) {
-  const cab = ['', 'Pokémon', 'Qtd.', 'ID da carta', 'Coleção', 'Artista', 'Versão', 'Caixa', 'Preço'];
-  const td = (t, num) => el('td', { textContent: t ?? '', className: num ? 'num' : '' });
-  return el('div', { className: 'tabela cartao misto' }, el('table', {}, el('thead', {}, el('tr', {}, ...cab.map((t, k) => el('th', { textContent: t, className: k === 2 || k === 8 ? 'num' : '' })))),
-    el('tbody', {}, ...l.map(i => el('tr', {}, el('td', {}, imagemDoItem(i)), el('td', {}, el('button', { textContent: i.nome, onclick: () => abreFicha(i.id) })),
-      td(inteiro(i.quantidade), true), td(i.id_impresso), td(i.colecao), td(i.artista), td(versao(i)), td(i.local), pintaPreco(td('', true), i))))));
+  const comCaixa = l.some(i => i.local);
+  const cab = [['', ''], ['Carta', ''], ['Coleção', 'so-larga'], ...comCaixa ? [['Caixa', 'so-larga']] : [], ['Qtd.', 'num'], ['Preço', 'num'], ['Ações', 'num']];
+  const acao = (texto, curto, cor, fazer, i, inativo) => el('button', { className: cor, onclick: fazer, disabled: !!inativo, title: texto, ariaLabel: `${texto} ${i.nome}` }, el('span', { className: 'larga', textContent: texto }), el('span', { className: 'curta', textContent: curto }));
+  return el('div', { className: 'tabela cartao misto' }, el('table', {}, el('thead', {}, el('tr', {}, ...cab.map(([t, c]) => el('th', { textContent: t, className: c })))),
+    el('tbody', {}, ...l.map(i => el('tr', {}, el('td', {}, imagemDoItem(i)),
+      el('td', { className: 'quem' }, el('button', { textContent: i.nome, title: i.nome, onclick: () => abreFicha(i.id) }), el('span', { className: 'topo' }, i.id_impresso && el('small', { textContent: i.id_impresso }), ...etiquetas(i))),
+      el('td', { className: 'so-larga' }, el('span', { textContent: i.colecao ?? '' }), i.artista && el('small', { textContent: i.artista })),
+      comCaixa ? el('td', { className: 'so-larga', textContent: i.local ?? '' }) : null,
+      el('td', { className: 'num', textContent: inteiro(i.quantidade) }), pintaPreco(el('td', { className: 'num' }), i),
+      el('td', { className: 'acoes' }, el('div', {}, acao('Comprar', '+', 'ciano', () => abreRapido(i.id, 'entrada'), i), acao('Vender', '−', 'coral', () => abreRapido(i.id, 'venda'), i, !i.quantidade), acao('Editar', '✎', '', () => abreFicha(i.id), i))))))));
 }
 let espera;
 $('q').oninput = () => { clearTimeout(espera); espera = setTimeout(volta, 150); };
@@ -688,6 +695,26 @@ aoEnviar($('f-mover'), async f => {
   if (id === atual) { topo(); historico(); if (!item().quantidade) $('d').close(); }
   recado(`${plural(q, 'unidade foi', 'unidades foram')} para ${nomeDe(para, area)}.`);
 });
+/* Compra e venda rápidas, pelos botões da lista. */
+let rapido = null;
+function abreRapido(id, tipo) {
+  const i = itens.find(x => x.id === id), f = $('f-rapido'), venda = tipo === 'venda'; if (!i) return;
+  rapido = { id, tipo }; f.reset(); f.querySelector('.aviso').textContent = '';
+  $('rp-titulo').textContent = `${venda ? 'Vender' : 'Comprar'} ${i.nome}`;
+  $('rp-info').textContent = [i.id_impresso, versao(i), `${inteiro(i.quantidade)} no estoque`].filter(Boolean).join(' · ');
+  $('rp-valort').textContent = venda ? 'Preço por unidade (R$)' : 'Custo por unidade (R$)';
+  f.elements.valor.value = venda ? mostraValor(i.preco) : ''; if (venda) f.elements.quantidade.max = i.quantidade; else f.elements.quantidade.max = 99999;
+  $('rp-ok').textContent = venda ? 'Registrar venda' : 'Registrar compra';
+  $('rapido').showModal(); f.elements.quantidade.select();
+}
+aoEnviar($('f-rapido'), async f => {
+  const { id, tipo } = rapido, q = Number(f.quantidade.value);
+  if (!Number.isInteger(q) || q < 1) throw new Error('Digite uma quantidade inteira.');
+  const novo = tira(await sb.rpc('app_movimentar', { item: id, tipo, quantidade: q, valor: dinheiro(f.valor.value), observacao: null }));
+  await reler(c => c.eq('id', id)); $('rapido').close();
+  recado(`${tipo === 'venda' ? 'Venda registrada' : 'Compra registrada'}. Agora são ${inteiro(novo)} no estoque.`);
+});
+$('rp-cancelar').onclick = () => $('rapido').close();
 $('d-fechar').onclick = () => $('d').close();
 $('d').addEventListener('close', () => { atual = null; document.body.append($('recado')); });
 
