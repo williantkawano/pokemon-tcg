@@ -1,0 +1,64 @@
+/* Desenho Facetas: formas, letra e cores de todas as abas. Carregue depois do estilo.css.
+   Peças prontas para telas novas: .f-painel, .f-faixa, .f-etiqueta (.azul .claro .tinta) e .f-mosaico.
+   O cartão da carta (.bolso, .topo e .pe) fica no estilo.css. */
+:root{--f-letra:Oxanium,Figtree,system-ui,sans-serif;
+  --f-coral:var(--coral-botao);--f-coral-claro:#f3a9b7;--f-azul:var(--ciano-botao);--f-azul-claro:#8fd0e8;--f-tinta:var(--tinta);
+  --f-base:#edf8fd;--f-base-sombra:#d3edf8;--f-borda:#9ccfe4}
+body{background:#fbf6f9 url(facetas-fundo.svg?v=25) 50% 50%/cover fixed}
+h1,h2,h3,button,th,.numero strong,.qtd strong,#n-topo b,#n-topo strong,td.num,.paginas p{font-family:var(--f-letra)}h1,h2,h3{letter-spacing:0}
+
+/* Painel: a borda e o fundo são desenhados atrás, então nada do conteúdo é cortado. */
+.f-painel,.cartao:not(.tabela),.folha,.busca-catalogo,.estreito form,.estreito>div{--c:14px;--f-fundo:#fff;position:relative;isolation:isolate;border-color:#0000;border-radius:0;background:none;box-shadow:none}
+:is(.f-painel,.cartao:not(.tabela),.folha,.busca-catalogo,.estreito form,.estreito>div)::before,:is(.f-painel,.cartao:not(.tabela),.folha,.busca-catalogo,.estreito form,.estreito>div)::after{content:"";position:absolute;z-index:-1;pointer-events:none;inset:-1px;margin:0;background:var(--f-borda);clip-path:polygon(0 0,calc(100% - var(--c)) 0,100% var(--c),100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%)}
+:is(.f-painel,.cartao:not(.tabela),.folha,.busca-catalogo,.estreito form,.estreito>div)::after{inset:0;background:var(--f-fundo)}
+.folha{--f-fundo:#f9fcfe}.cartao.filtros,.cartao.paginas{--c:7px;padding-right:11px}.busca-catalogo{--f-fundo:linear-gradient(142deg,var(--f-base) 62%,var(--f-base-sombra) 62.2%)}
+.painel{--f-fundo:linear-gradient(142deg,#fff 78%,#f1f9fd 78.1%)}
+.tabela{border-radius:0;border-color:var(--f-borda);clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%)}
+
+/* Peças reutilizáveis */
+.f-mosaico{background:url(facetas-faixa.svg?v=25) 50% 0/100% 100%}
+.f-faixa,button.forte{font-family:var(--f-letra);font-weight:700;color:#fff;border:0;border-radius:0;box-shadow:none;padding-right:34px;background:linear-gradient(90deg,var(--f-coral) calc(100% - 15px),var(--f-coral-claro) 0);clip-path:polygon(0 0,calc(100% - 14px) 0,calc(100% - 24px) 100%,calc(100% - 15px) 100%,calc(100% - 5px) 0,100% 0,calc(100% - 10px) 100%,0 100%)}
+.f-faixa{display:block;width:fit-content;padding-left:12px}button.forte:hover{background:linear-gradient(90deg,var(--coral-texto) calc(100% - 15px),var(--f-coral-claro) 0)}
+.f-etiqueta{display:inline-block;font:700 11px/1.5 var(--f-letra);padding:0 9px;color:#fff;background:var(--f-coral);clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}
+.f-etiqueta.azul{background:var(--f-azul)}.f-etiqueta.claro{background:var(--f-azul-claro);color:#123f57}.f-etiqueta.tinta{background:var(--f-tinta)}
+
+/* Botões e campos: dois cantos cortados; nas barras, inclinados como as etiquetas. */
+button:where(:not(.forte,.link,.bolso,.carta,.quem button,#n-topo button,#d-achados button)){--k:7px;border:0;border-radius:0!important;background-color:var(--rosa);clip-path:polygon(0 0,calc(100% - var(--k)) 0,100% var(--k),100% 100%,var(--k) 100%,0 calc(100% - var(--k)))}
+button.ciano{background-color:#d3edf8}button:not(.forte,.bolso,.carta,.link):hover{filter:saturate(1.35) brightness(.97)}
+button:focus-visible{outline:2px solid var(--f-tinta);outline-offset:-3px}.link:focus-visible,.quem button:focus-visible{outline-offset:1px}
+input,select{border-radius:0!important;border-color:var(--f-borda);background-color:#fff}
+header button:not(.x),nav button:not(.x),.alterna button:not(.x),.paginas button:not(.x),.ordem button:not(.x),.p-ref button:not(.x){clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)!important;padding-inline:11px}
+.filtros button:not(.x){padding-inline:8px}
+nav,.alterna,.alterna.rosa{border:0;border-radius:0!important;background:none;padding:0;gap:0}
+nav button:where(:not([aria-current])){background-color:#f9dbe2;color:#7d2a3d}.alterna button:not([aria-pressed=true]){background-color:#d3edf8}.alterna.rosa button:not([aria-pressed=true]){background-color:#f9dbe2}
+nav button[aria-current],.alterna.rosa [aria-pressed=true]{background-color:var(--f-coral)!important;color:#fff}.alterna:not(.rosa) [aria-pressed=true],#novo[aria-pressed=true]{background-color:var(--f-azul)!important;color:#fff}
+nav i{border-radius:0;clip-path:polygon(3px 0,100% 0,calc(100% - 3px) 100%,0 100%);padding-inline:5px}
+.acoes button:not(.x){--k:5px}
+
+/* Cabeçalho */
+header{border:0;background:#fffffff2}header::after{content:"";display:block;height:5px;background:url(facetas-faixa.svg?v=25) 0 0/100% 100%}
+.marca{font-weight:800}
+
+/* Títulos com um triângulo */
+.painel h2::before,.barra h2::before,.cartao>h3::before,.cartao>h2::before,form>h2::before,form>h3::before,#d-procura>h3::before{content:"";display:inline-block;width:.62em;height:.72em;margin-right:.45em;background:var(--f-coral);clip-path:polygon(0 0,100% 50%,0 100%)}
+.painel .bloco:nth-child(even) h2::before{background:var(--f-azul)}.painel h2{font-weight:700;color:var(--f-tinta)}
+.g-linha{stroke-linejoin:miter;stroke-linecap:butt}.g-dica,.fora{border-radius:0}
+
+/* Lista */
+thead{background:linear-gradient(115deg,#f9d3dc 48%,#e6dcee 48.1% 62%,#c5e6f4 62.1%)}
+#n-topo button{border-radius:0}
+
+/* Adicionar: a carta achada usa o mesmo mosaico do fichário. */
+.carta{display:flex;align-items:stretch;justify-content:flex-start;gap:0;flex-direction:column;padding:0;border:0;border-radius:0;background:url(facetas.svg?v=25) 0 0/100% 100%;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%);font-family:var(--f-letra)}
+.carta:hover{background:url(facetas.svg?v=25) 0 0/100% 100%;filter:saturate(1.2)}.carta .img{width:auto;margin:8px 8px 7px;border:0;flex:none}
+.carta b{margin:0;padding:7px 9px 0;background:var(--f-base);font-weight:800}.carta small{flex:1;padding:1px 9px 9px;background:linear-gradient(142deg,var(--f-base) 62%,var(--f-base-sombra) 62.3%);font-size:11px;line-height:1.35}
+
+/* Janelas */
+dialog,#rapido{border:0;border-radius:0;background:#f7fbfd url(facetas-fundo.svg?v=25) 50% 0/cover;clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%)}
+dialog .barra{border:0;padding-right:30px;background:url(facetas-faixa.svg?v=25) 0 0/100% 100%}dialog .barra h2::before{background:var(--f-tinta)}
+#recado{border-radius:0;font-family:var(--f-letra);clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
+
+/* Entrar */
+.estreito form,.estreito>div{--c:22px;padding:24px}
+@media(prefers-reduced-motion:no-preference){button{transition:background-color .15s,filter .15s,transform .2s}}
+@media(max-width:760px){.f-painel,.cartao:not(.tabela),.folha,.busca-catalogo{--c:10px}nav button:not(.x){padding-inline:7px}dialog .barra{padding-right:24px}}

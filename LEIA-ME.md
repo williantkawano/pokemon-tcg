@@ -125,12 +125,13 @@ O plano grátis não faz backup. Use `7-Backup-da-nuvem.cmd`, na pasta `estoque-
 | `publico/` | Base da área pública: menu, conta e visual |
 | `fichario/` | Página dos fichários |
 | `config.js` | Endereço e chave pública. Opcional para a gestão, obrigatório para a área pública |
+| `facetas.css` | Desenho Facetas de todas as abas: formas cortadas, letra e peças prontas |
 | `supabase/1-estrutura.sql`, `2-acesso.sql` | Tabelas e regras já aplicadas pelo atalho 6. Estão aqui como registro |
 | `supabase/3-app.sql` | Funções que o aplicativo usa para gravar, e a liberação do seu login |
 | `supabase/4-precos-diarios.sql` | Rotina que atualiza a referência estrangeira todo dia. Rode uma vez no SQL Editor, depois do 3 |
 | `supabase/5-fotos.sql` | Imagens de outros catálogos e fotos suas, para cartas sem imagem no TCGdex. Rode uma vez no SQL Editor, depois do 3 |
 | `supabase/6-ficharios.sql` | Tabelas dos fichários, regras de acesso e teste de segurança. Rode uma vez no SQL Editor, depois do 3 |
-| `facetas.svg` | Fundo de triângulos dos cartões |
+| `facetas.svg`, `facetas-fundo.svg`, `facetas-faixa.svg` | Triângulos dos cartões, do fundo da página e das faixas do topo e das janelas |
 | `vendor/` | Biblioteca do Supabase 2.121.0 e fontes Figtree e Oxanium, com as licenças |
 
 ## Trocar o nome, o logo e as cores
@@ -139,5 +140,7 @@ O plano grátis não faz backup. Use `7-Backup-da-nuvem.cmd`, na pasta `estoque-
 - **Nome:** "Dieiqui TCG" é provisório. Está no `index.html` (título e cabeçalho) e no `app.webmanifest`.
 - **Cores:** primeiras linhas do `estilo.css`. O mosaico de triângulos dos cartões tem as cores dentro do `facetas.svg`.
 - **Cartões:** desenho Facetas, escolhido em 29/12/2026: fundo de triângulos em coral e azul, etiquetas inclinadas, carta com canto redondo e preço em uma faixa coral. A letra do preço diminui em cartões estreitos, para o valor nunca ser abreviado. A fonte é a Oxanium. As regras ficam no `estilo.css`, na parte "Fichário".
+- **Todas as abas:** desde 29/12/2026 seguem o tom dos cartões, a pedido do Will: cantos cortados, botões inclinados, triângulos claros no fundo e fonte Oxanium em títulos, botões e números. Textos longos e campos continuam na Figtree, que é mais fácil de ler. As regras ficam no `facetas.css`, carregado depois do `estilo.css`. Para voltar ao desenho antigo das telas, basta tirar a linha do `facetas.css` no `index.html`.
+- **Telas novas:** use as peças prontas do `facetas.css`: `.f-painel` (caixa com cantos cortados), `.f-faixa` (faixa coral), `.f-etiqueta` (rótulo inclinado, com `.azul`, `.claro` ou `.tinta`) e `.f-mosaico` (fundo de triângulos). Botões, campos, tabelas e janelas já saem no desenho certo.
 
 Projeto pessoal, sem vínculo com a Nintendo, a Creatures, a GAME FREAK ou a The Pokémon Company.
