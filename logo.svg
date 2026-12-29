@@ -1,18 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
   <!-- Logo provisório: desenho próprio inspirado no Jake. Para trocar, substitua este arquivo por outro logo.svg quadrado. -->
-  <defs><clipPath id="c"><circle cx="50" cy="50" r="47"/></clipPath></defs>
-  <circle cx="50" cy="50" r="47" fill="#73c2df"/>
-  <g clip-path="url(#c)" stroke="#1e293b" stroke-width="3.500" stroke-linejoin="round" stroke-linecap="round">
-    <ellipse cx="17" cy="35" rx="7" ry="9" fill="#f0a92b" transform="rotate(25 17 35)"/><ellipse cx="83" cy="35" rx="7" ry="9" fill="#f0a92b" transform="rotate(-25 83 35)"/>
-    <path d="M15 104V54c0-23 15-38 35-38s35 15 35 38v50z" fill="#fbbf3a"/>
-    <path d="M34 74c1 24 31 24 32 0z" fill="#8f2b40"/>
-    <path d="M39 86c4-6 18-6 22 0-5 6-17 6-22 0z" fill="#e8738b" stroke="none"/>
-    <path d="M34 74c1 24 31 24 32 0" fill="none"/>
-    <path d="M50 53c-15 0-26 7-26 18 0 7 3 12 8 12 8 0 11-9 18-10 7 1 10 10 18 10 5 0 8-5 8-12 0-11-11-18-26-18z" fill="#fbbf3a"/>
-    <circle cx="33" cy="42" r="12" fill="#fff"/><circle cx="67" cy="42" r="12" fill="#fff"/>
+  <defs><clipPath id="c"><rect width="100" height="100" rx="22"/></clipPath></defs>
+  <g clip-path="url(#c)">
+    <rect width="100" height="100" fill="#73c2df"/>
+    <g stroke="#1b1b1b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M8 104V58C8 28 25 10 51 10s41 18 41 46v48z" fill="#fcc419"/>
+      <path d="M13 50c-1 13 9 14 9 2" fill="none"/>
+      <path d="M32 24c4-4 10-4 14-1M65 23c3-3 8-3 11 0" fill="none"/>
+      <circle cx="40" cy="44" r="14" fill="#1b1b1b"/><circle cx="76" cy="44" r="13" fill="#1b1b1b"/>
+      <circle cx="43" cy="42" r="11.500" fill="#fff"/><circle cx="79" cy="42" r="10.500" fill="#fff"/>
+      <path d="M60 48c-13 0-19 8-20 19-1 8-1 16 5 16 7 0 6-9 8-15h15c2 6 1 15 8 15 6 0 6-8 5-16-1-11-8-19-21-19z" fill="#fcc419"/>
+      <path d="M55 68h11" fill="none"/>
+    </g>
+    <ellipse cx="60" cy="56" rx="6.500" ry="4.500" fill="#1b1b1b"/>
   </g>
-  <circle cx="35" cy="43" r="8" fill="#1e293b"/><circle cx="65" cy="43" r="8" fill="#1e293b"/>
-  <circle cx="37.500" cy="40" r="2.800" fill="#fff"/><circle cx="67.500" cy="40" r="2.800" fill="#fff"/>
-  <ellipse cx="50" cy="56" rx="8" ry="5.500" fill="#1e293b"/><ellipse cx="48" cy="54.300" rx="2.500" ry="1.300" fill="#fff"/>
-  <circle cx="50" cy="50" r="47" fill="none" stroke="#1e293b" stroke-width="3.500"/>
 </svg>
