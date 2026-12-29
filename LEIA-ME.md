@@ -2,12 +2,19 @@
 
 Aplicativo para ver e editar o estoque guardado no Supabase, no celular e no computador. As imagens vêm do catálogo gratuito [TCGdex](https://tcgdex.dev). O layout de fichário é em rosa-coral e azul-ciano, com cartões de triângulos.
 
+O site tem duas áreas, com acessos separados:
+
+| Área | Endereço | Quem entra |
+| --- | --- | --- |
+| Gestão: estoque, bulk, produtos, coleção pessoal | `/pokemon-tcg/` | Só quem está na lista de donos |
+| Pública: fichários e, no futuro, home, marketplace e playground | `/pokemon-tcg/fichario/` | Qualquer pessoa, com conta própria |
+
 Este repositório é público. Ele tem só o código: nenhuma carta, custo ou senha.
 
 ## Primeira configuração (uma vez)
 
 1. **Crie o seu usuário.** No Supabase, abra [Authentication > Users](https://supabase.com/dashboard/project/_/auth/users), clique em **Add user**, informe e-mail e senha e deixe **Auto Confirm User** marcado.
-2. **Feche o cadastro.** Em [Authentication > Sign In / Providers](https://supabase.com/dashboard/project/_/auth/providers), desligue **Allow new users to sign up**. Assim, ninguém mais cria conta.
+2. **Mantenha o cadastro fechado** até seguir a parte [Abrir os fichários ao público](#abrir-os-fichários-ao-público). Em [Authentication > Sign In / Providers](https://supabase.com/dashboard/project/_/auth/providers), desligue **Allow new users to sign up**. Assim, ninguém mais cria conta por enquanto.
 3. **Prepare o banco.** Abra o [SQL Editor](https://supabase.com/dashboard/project/_/sql/new), cole todo o conteúdo de [`supabase/3-app.sql`](supabase/3-app.sql) e clique em **Run**. O resultado deve mostrar só o seu e-mail. Se você já rodou uma versão antiga deste arquivo, rode a atual de novo: ela não apaga nada.
 4. **Conecte o aplicativo.** Abra o `index.html`. Ele pede o endereço do projeto e a chave pública, que começa com `sb_publishable_` e fica em [Settings > API Keys](https://supabase.com/dashboard/project/_/settings/api-keys).
 5. **Entre** com o e-mail e a senha do passo 1.
@@ -42,7 +49,7 @@ Para não digitar o endereço e a chave em cada aparelho, preencha o `config.js`
   5. se nada servir, mostra o nome, e a ficha lista cartas com o mesmo nome em **Escolher a imagem**. Toque na que tem o mesmo desenho e ela fica guardada. **Trocar imagem** refaz a escolha.
 - **O que não dá para achar sozinho:** cartas registradas em **Fora do catálogo**, como as chinesas, porque não têm um código nos catálogos, e um mesmo Pokémon tem dezenas de desenhos. Por isso a ficha abre logo depois do registro, para você escolher. Também ficam sem imagem automática algumas coleções japonesas antigas, como as da era e-Card. **Usar minha foto** é a última opção.
 - Guardar imagem ou foto precisa do arquivo `supabase/5-fotos.sql` rodado uma vez. Selados mostram o logo da coleção.
-- **Para manter:** a regra que liga a coleção do TCGdex à do Scrydex está em `colecaoNoScrydex`, no `app.js`. Coleção nova que não aparecer entra na lista `SCRYDEX`. O Scrydex devolve o verso de uma carta quando não tem a imagem, e o aplicativo reconhece e descarta esse verso.
+- **Para manter:** a regra que liga a coleção do TCGdex à do Scrydex está em `colecaoNoScrydex`, no `comum.js`. Coleção nova que não aparecer entra na lista `SCRYDEX`. O Scrydex devolve o verso de uma carta quando não tem a imagem, e o aplicativo reconhece e descarta esse verso.
 - **Bulk** é para vender por volume e aparece em Meu estoque com a etiqueta Bulk. Para ver só ele, escolha **Só bulk** no filtro. Lotes ficam sempre em Bulk ou na coleção pessoal. Uma carta movida para Bulk vai sem preço, porque o preço avulso não vale para o volume.
 - **Coleção pessoal** nunca entra no lucro nem na contagem da loja. A mesma carta pode ter unidades na loja e na coleção: são dois itens, e o código do segundo termina em `~pessoal`. Os números do resumo seguem o filtro do topo, a coleção e a busca.
 - **Pendentes** é uma lista de tarefas. A carta continua na aba dela e sai de Pendentes quando ganha um preço, seu ou do catálogo. As cartas chinesas não existem no catálogo, então sempre começam aqui.
@@ -54,6 +61,33 @@ Para não digitar o endereço e a chave em cada aparelho, preencha o `config.js`
 - **Gráfico:** a quantidade vem das movimentações e o preço vem das referências guardadas em cada dia. Nada é estimado. A linha começa no primeiro registro e na primeira referência. Com um dia só, aparece apenas um ponto. Em dia sem consulta, vale a última referência conhecida. Uma subida do valor pode ser só uma carta que ganhou referência: passe o dedo ou o mouse para ver quantos itens entraram na conta. Com dezenas de milhares de referências, será melhor passar essa soma para o Supabase.
 - **Todo dia, sozinho:** com o arquivo `supabase/4-precos-diarios.sql` rodado uma vez, o Supabase consulta todas as cartas em estoque entre 6h e 6h55 de Brasília, mesmo com o aplicativo fechado. É grátis e não usa chave. A linha acima dos filtros mostra a última consulta. Se o projeto grátis pausar, a rotina para junto. Para desligar, rode `SELECT cron.unschedule('precos-diarios');`.
 - **Ao usar o aplicativo:** atualiza as cartas que estão na tela, se a referência tiver mais de 24 horas. **Atualizar referências** faz o estoque todo. O Supabase guarda uma referência por dia na tabela `precos_referencia`, que também servirá para outras fontes, como a MYP.
+
+## Fichários personalizados (área pública)
+
+Cada pessoa cria uma conta e monta os próprios fichários. A aba **Fichários**, na gestão, leva até lá, e o seu login serve nas duas áreas.
+
+- **Folhas de 3×3, 4×3 ou 4×4** (colunas × linhas), até 40 folhas por fichário e 20 fichários por conta. Dá para mudar o tamanho depois: nenhuma carta se perde, mas algumas podem trocar de folha.
+- **Cada bolso** aceita qualquer carta do catálogo, mesmo que a loja não tenha, marcada como **Procuro** ou **Tenho**. O fichário não mostra o estoque nem preços.
+- **Mudar de lugar:** arraste no computador, ou abra a carta e toque em **Mover para outro bolso**. Se o bolso tiver outra carta, as duas trocam.
+- **Personalizar:** nome e seis cores.
+- **Quem vê:** só a própria pessoa. Outro visitante não abre o fichário nem com o endereço dele. Pelo painel do Supabase, o dono do projeto consegue ver todos.
+- **Apagar a conta:** em **Minha conta**. Os fichários vão junto. A conta de quem cuida da loja não pode ser apagada por ali.
+- **Cartas japonesas e chinesas** ainda não aparecem na busca do fichário, só as dos catálogos em português e inglês.
+
+### Abrir os fichários ao público
+
+Siga nesta ordem. Até o passo 4, nada fica aberto a visitantes.
+
+1. **Prepare o banco.** No [SQL Editor](https://supabase.com/dashboard/project/_/sql/new), rode [`supabase/6-ficharios.sql`](supabase/6-ficharios.sql). No fim, ele tenta ler a gestão como um visitante. Se conseguir, desfaz tudo e mostra **PARE**. Se aparecer **Pronto**, confira se a coluna "Quem vê o estoque" tem só o seu e-mail.
+2. **Preencha o `config.js`** com o endereço do projeto e a chave pública. Sem isso, o visitante vê "Em breve".
+3. **Configure o envio de e-mails.** O envio padrão do Supabase só entrega para a equipe do projeto, no máximo 2 por hora. Para o público, ligue um serviço próprio em Authentication > Emails > SMTP ([guia do Supabase](https://supabase.com/docs/guides/auth/auth-smtp)). Em Authentication > URL Configuration, ponha `https://williantkawano.github.io/pokemon-tcg/fichario/` em **Site URL**.
+4. **Abra o cadastro.** Ligue **Allow new users to sign up**, com **Confirm email** ligado.
+
+Antes de divulgar para muita gente: troque o logo (veja no fim), ligue a proteção contra robôs (CAPTCHA, que ainda exige um ajuste na tela) e reveja as regras da LGPD e do ECA Digital, porque crianças podem usar o site.
+
+### Criar outra parte pública
+
+Home, marketplace e playground ainda não existem. Para criar uma: copie `fichario/index.html` para uma pasta nova, escreva o script dela e acrescente uma linha em `SECOES`, no `publico/base.js`. Menu, conta e desenho já vêm prontos. Tabela nova precisa de regra de acesso própria, como no `6-ficharios.sql`. O marketplace não deve ler as tabelas do estoque, que têm custo: ele precisa de uma lista separada, só com o que pode ser mostrado.
 
 ## Cartas registradas por foto
 
@@ -67,14 +101,16 @@ O atalho soma só o que entrou desde a última planilha e não desfaz o que voc�
 
 ## Publicar na internet
 
-Em Settings > Pages do repositório, escolha **Deploy from a branch**, `main` e `/ (root)`. O endereço será `https://williantkawano.github.io/pokemon-tcg/`. Qualquer pessoa verá a tela de login, mas só quem estiver liberado vê o estoque.
+Em Settings > Pages do repositório, escolha **Deploy from a branch**, `main` e `/ (root)`. O endereço será `https://williantkawano.github.io/pokemon-tcg/`. Qualquer pessoa verá a tela de login, mas só quem estiver liberado vê o estoque. Os fichários ficam em `https://williantkawano.github.io/pokemon-tcg/fichario/`.
 
 ## Se algo der errado
 
 | Mensagem | O que fazer |
 | --- | --- |
 | Falta preparar o Supabase | Faça o passo 3, com o arquivo atual |
-| Falta liberar este login | Rode o passo 3 com o seu e-mail na linha `v_email` |
+| Área da gestão | Este login não está na lista de donos. Se for o seu, rode o passo 3 com o seu e-mail na linha `v_email` |
+| Em breve (nos fichários) | Preencha o `config.js` |
+| Esta parte do site ainda está sendo preparada | Rode o `supabase/6-ficharios.sql` |
 | Sem conexão com o Supabase | O projeto grátis pausa após cerca de uma semana com pouco uso. Reative no painel |
 | Esqueci a senha | No Supabase, crie outro usuário e rode o passo 3 com o novo e-mail em `v_email` |
 
@@ -85,12 +121,16 @@ O plano grátis não faz backup. Use `7-Backup-da-nuvem.cmd`, na pasta `estoque-
 | Arquivo | O que é |
 | --- | --- |
 | `index.html`, `estilo.css`, `app.js` | Telas, cores e funcionamento |
+| `comum.js` | Peças usadas pelas duas áreas: catálogo, imagens, busca de cartas e conexão |
+| `publico/` | Base da área pública: menu, conta e visual |
+| `fichario/` | Página dos fichários |
+| `config.js` | Endereço e chave pública. Opcional para a gestão, obrigatório para a área pública |
 | `facetas.css` | Desenho Facetas de todas as abas: formas cortadas, letra e peças prontas |
-| `config.js` | Endereço e chave pública, opcional |
 | `supabase/1-estrutura.sql`, `2-acesso.sql` | Tabelas e regras já aplicadas pelo atalho 6. Estão aqui como registro |
 | `supabase/3-app.sql` | Funções que o aplicativo usa para gravar, e a liberação do seu login |
 | `supabase/4-precos-diarios.sql` | Rotina que atualiza a referência estrangeira todo dia. Rode uma vez no SQL Editor, depois do 3 |
 | `supabase/5-fotos.sql` | Imagens de outros catálogos e fotos suas, para cartas sem imagem no TCGdex. Rode uma vez no SQL Editor, depois do 3 |
+| `supabase/6-ficharios.sql` | Tabelas dos fichários, regras de acesso e teste de segurança. Rode uma vez no SQL Editor, depois do 3 |
 | `facetas.svg`, `facetas-fundo.svg`, `facetas-faixa.svg` | Triângulos dos cartões, do fundo da página e das faixas do topo e das janelas |
 | `vendor/` | Biblioteca do Supabase 2.121.0 e fontes Figtree e Oxanium, com as licenças |
 

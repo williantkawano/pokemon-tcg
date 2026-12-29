@@ -1,30 +1,12 @@
 /* Estoque da loja. Guia em LEIA-ME.md.
-   Partes: 1 utilidades · 2 catálogo TCGdex · 3 conexão e login · 4 lista e gráfico · 5 ficha do item · 6 adicionar */
+   As peças comuns com a área pública ficam no comum.js.
+   Partes: 1 utilidades · 2 imagens e referências · 3 conexão e login · 4 lista e gráfico · 5 ficha do item · 6 adicionar */
 (() => {
 'use strict';
 
-/* ---------- 1. Utilidades ---------- */
-const $ = id => document.getElementById(id);
-const el = (tag, props = {}, ...filhos) => { const e = Object.assign(document.createElement(tag), props); e.append(...filhos.filter(f => f != null)); return e; };
-const semAcento = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const reais = v => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-const inteiro = v => Number(v).toLocaleString('pt-BR');
-const texto = v => String(v ?? '').trim() || null;
-const guarda = {
-  ler(k) { try { return JSON.parse(localStorage.getItem('estoque.' + k)); } catch { return null; } },
-  por(k, v) { try { localStorage.setItem('estoque.' + k, JSON.stringify(v)); } catch { /* sem espaço: segue sem guardar */ } },
-};
-/* Aceita 1.234,56, 1234,56 e 1234.56. Vazio vira null. */
-function dinheiro(v) {
-  let s = String(v ?? '').replace(/R\$|\s/g, '');
-  if (!s) return null;
-  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
-  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
-  if (!/^\d+(\.\d+)?$/.test(s)) throw new Error('Digite o valor assim: 12,50');
-  return Math.round(s * 100) / 100;
-}
-const mostraValor = v => v == null ? '' : Number(v).toFixed(2).replace('.', ',');
+const { $, el, semAcento, reais, inteiro, texto, guarda, dinheiro, mostraValor, opcoes, plural, tira, conexao, validaConexao, API, tcgdex, colecaoDaCarta, imagens, colecaoNoScrydex, noScrydex, noTamanho, quadro, doCatalogo, doTcgdex, listaColecoes, opcaoColecao, achaCartas, idImpresso, explicaCatalogo } = window.Comum;
 
+/* ---------- 1. Utilidades ---------- */
 const IDIOMAS = [['PT', 'Português'], ['EN', 'Inglês'], ['JP', 'Japonês'], ['ZH', 'Chinês'], ['ES', 'Espanhol'], ['XX', 'Outro']];
 const ACABAMENTOS = [['Normal'], ['Reverse'], ['Holo'], ['Outro']];
 const ESTADOS = [['NM', 'NM, quase nova'], ['SP', 'SP, pouco usada'], ['MP', 'MP, usada'], ['HP', 'HP, muito usada'], ['D', 'D, danificada']];
@@ -34,67 +16,20 @@ const areasDe = t => [['loja', t === 'selado' ? 'Produtos' : 'Meu estoque'], ['b
 const FORMATOS = [['BT', 'Blister triplo'], ['B1', 'Blister unitário'], ['ETB', 'ETB'], ['CX', 'Caixa de boosters'], ['BO', 'Booster avulso'], ['LT', 'Lata'], ['BX', 'Box ou coleção especial'], ['DK', 'Baralho'], ['OU', 'Outro']];
 const MOVIMENTOS = [['entrada', 'Entrada'], ['venda', 'Venda'], ['contagem', 'Contagem'], ['devolucao', 'Devolução de cliente'], ['perda', 'Perda ou dano'], ['abertura', 'Abri o produto'], ['exclusao', 'Tirar tudo do estoque']];
 const NOME_MOV = { ...Object.fromEntries(MOVIMENTOS), ajuste: 'Ajuste', exclusao: 'Retirada' };
-const opcoes = (sel, lista) => sel.replaceChildren(...lista.map(([v, t]) => el('option', { value: v, textContent: t ?? v })));
 const nomeDe = (lista, v) => (lista.find(x => x[0] === v) || [])[1] ?? v;
 
 let tempoRecado;
 function recado(t) { ($('d').open ? $('d') : document.body).append($('recado')); $('recado').textContent = t; clearTimeout(tempoRecado); tempoRecado = setTimeout(() => { $('recado').textContent = ''; }, 5000); }
 
 function explica(e) {
-  const m = e?.message || String(e);
   if (['PGRST202', '42703'].includes(e?.code)) return 'Falta preparar o Supabase: rode o arquivo supabase/3-app.sql no SQL Editor. Se você já rodou antes, rode de novo: ele foi atualizado.';
   if (e?.code === '42501') return 'Este login não tem permissão para o estoque.';
-  if (/invalid login credentials/i.test(m)) return 'E-mail ou senha incorretos.';
-  if (/email not confirmed/i.test(m)) return 'O e-mail deste usuário não foi confirmado. No Supabase, crie o usuário com Auto Confirm User marcado.';
-  if (/invalid api key|no api key/i.test(m)) return 'O Supabase recusou a chave pública. Confira se você copiou a chave deste projeto.';
-  if (/jwt|refresh token/i.test(m)) return 'Seu login venceu. Saia e entre de novo.';
-  if (/failed to fetch|networkerror|load failed|fetch failed/i.test(m)) return 'Sem conexão com o Supabase. Confira a internet. Se ela estiver normal, o projeto grátis pode estar pausado: abra o painel do Supabase e reative.';
-  return m;
+  return window.Comum.explica(e);
 }
-/* Envia um formulário uma vez só e mostra o erro nele mesmo. */
-function aoEnviar(form, fazer) {
-  form.addEventListener('submit', async ev => {
-    ev.preventDefault();
-    const b = form.querySelector('button:not([type=button])'), aviso = form.querySelector('.aviso');
-    if (b.disabled) return;
-    b.disabled = true; aviso.textContent = '';
-    try { await fazer(form.elements); } catch (e) { aviso.textContent = explica(e); } finally { b.disabled = false; }
-  });
-}
+const aoEnviar = (form, fazer) => window.Comum.aoEnviar(form, fazer, explica);
 
-/* ---------- 2. Catálogo TCGdex (nomes, artistas e imagens) ---------- */
-const API = 'https://api.tcgdex.net/v2/';
-const idas = new Map();
-function tcgdex(caminho, deNovo) {
-  if (deNovo) idas.delete(caminho);
-  if (!idas.has(caminho)) {
-    const p = fetch(API + caminho).then(r => { if (r.status === 404) return null; if (!r.ok) throw new Error('O catálogo TCGdex não respondeu. Tente de novo.'); return r.json(); });
-    p.catch(() => idas.delete(caminho));
-    idas.set(caminho, p);
-  }
-  return idas.get(caminho);
-}
-const colecaoDaCarta = id => id.slice(0, id.lastIndexOf('-'));
-/* Endereços das imagens de uma coleção, guardados por 7 dias no aparelho. */
-const mapas = new Map();
-function imagens(lingua, colecao) {
-  const k = `${lingua}/${colecao}`;
-  if (!mapas.has(k)) {
-    const p = (async () => {
-      const g = guarda.ler('img.' + k);
-      if (g && Date.now() - g.em < 6048e5) return g;
-      const s = await tcgdex(`${lingua}/sets/${encodeURIComponent(colecao)}`);
-      const m = { em: Date.now(), logo: s?.logo ?? null, cartas: Object.fromEntries((s?.cards ?? []).filter(c => c.image).map(c => [c.id, c.image])) };
-      if (s) guarda.por('img.' + k, m);
-      return m;
-    })();
-    p.catch(() => mapas.delete(k));
-    mapas.set(k, p);
-  }
-  return mapas.get(k);
-}
+/* ---------- 2. Imagens e referências ---------- */
 /* Fotos suas, guardadas no Supabase. Valem mais que a imagem do catálogo e só são baixadas quando aparecem na tela. */
-const FOTO = /^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/=]+$/;
 const comFoto = new Set(), fotos = new Map(), externas = new Map(); let semFotos = false, pedidas = null;
 async function lerFotos() {
   comFoto.clear(); fotos.clear(); externas.clear(); semFotos = false;
@@ -118,73 +53,11 @@ function foto(id) {
   }
   return fotos.get(id);
 }
-/* Segundo catálogo, o Scrydex, usado sempre que o TCGdex está sem a imagem. Ele permite usar o endereço das imagens direto.
-   O endereço sai do código da carta: quase todas as coleções seguem uma regra, e as exceções estão nestas listas. */
-const SCRYDEX = { 'swsh10.5': 'pgo', 'sv10.5b': 'zsv10pt5', 'sv10.5w': 'rsv10pt5', '30th': 'me55', '30th-c': 'me55c', cel25cc: 'cel25c', fut2020: 'fut20', hgssp: 'hsp', bog: 'bp', lc: 'base6',
-  PMCG1: 'base1_ja', PMCG2: 'base2_ja', PMCG3: 'base3_ja', PMCG4: null, PMCG5: 'gym1_ja', PMCG6: 'gym2_ja', web1: 'web1_ja',
-  'tk-ex-latia': 'tk1a', 'tk-ex-latio': 'tk1b', 'tk-ex-p': 'tk2a', 'tk-ex-m': 'tk2b', 'tk-dp-m': 'tk3a', 'tk-dp-l': 'tk3b', 'tk-hs-r': 'tk4a', 'tk-hs-g': 'tk4b', 'tk-bw-z': 'tk5a', 'tk-bw-e': 'tk5b',
-  'tk-xy-sy': 'tk6a', 'tk-xy-n': 'tk6b', 'tk-xy-w': 'tk7a', 'tk-xy-b': 'tk7b', 'tk-xy-latio': 'tk8a', 'tk-xy-latia': 'tk8b', 'tk-xy-su': 'tk9a', 'tk-xy-p': 'tk9b', 'tk-sm-l': 'tk10a', 'tk-sm-r': 'tk10b' };
-/* Estas coleções comemorativas usam lá o número original de cada carta. */
-const NUMEROS = { '30th-c': '4 5 11 11g 18 19 25 33 41 43 47 50 57 58 69 85 89 94 99 100 101 106p 106m 106 108 114 123 138 149 203'.split(' '),
-  cel25cc: '2_A 4_A 15_A1 73_A 8_A 15_A2 15_A3 24_A 20_A 66_A 9_A 86_A 88_A 93_A 17_A 15_A4 109_A 145_A 107_A 113_A 114_A 54_A 97_A 76_A 60_A'.split(' ') };
-function colecaoNoScrydex(c) {
-  if (Object.hasOwn(SCRYDEX, c)) return SCRYDEX[c];
-  if (/^(P-A|[AB]\d)/.test(c)) return null; /* jogo de celular */
-  if (/^20\d\d/.test(c)) return 'mcd' + c.slice(2, 4); /* McDonald's */
-  if (/^[A-Z]/.test(c)) return c.toLowerCase().replace('-', '').replace('+', 'p') + '_ja'; /* japonesas */
-  if (/^(sm|swsh(?!12))/.test(c)) return c.replace('.', '');
-  return c.replace(/^(sv|me)0(?=\d)/, '$1').replace('.', 'pt');
-}
-function noScrydex(id) {
-  const c = colecaoDaCarta(id), n = id.slice(c.length + 1), colecao = colecaoNoScrydex(c), numero = Object.hasOwn(NUMEROS, c) ? NUMEROS[c][n.replace(/\D/g, '') - 1] : n.replace(/^0+(?=\d)/, '');
-  return colecao && numero && /^[\w.-]+$/.test(colecao + numero) ? `https://images.scrydex.com/pokemon/${colecao}-${numero}` : null;
-}
-const doScrydex = u => u.startsWith('https://images.scrydex.com/');
-/* O "?c=1" evita reaproveitar uma cópia antiga, que o navegador não deixa conferir. */
-const noTamanho = (u, tamanho) => u && `${u}/${doScrydex(u) ? (tamanho === 'high' ? 'large' : 'small') + '?c=1' : tamanho + '.webp'}`;
-/* Quando não tem a carta, o Scrydex responde com o verso de uma carta. Aqui comparamos com esse verso, para não mostrar como se fosse a imagem certa. */
-const versos = new Map();
-function amostra(img) {
-  const c = el('canvas', { width: 4, height: 4 }), x = c.getContext('2d', { willReadFrequently: true });
-  x.drawImage(img, 0, 0, 4, 4); return x.getImageData(0, 0, 4, 4).data;
-}
-function verso(u) {
-  const v = `https://images.scrydex.com/pokemon/naoexiste${/_ja-/.test(u) ? '_ja' : ''}-1/${u.split('/').at(-1)}`;
-  if (!versos.has(v)) {
-    const p = new Promise((ok, erro) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => { try { ok(amostra(i)); } catch (e) { erro(e); } }; i.onerror = erro; i.src = v; });
-    p.catch(() => versos.delete(v)); versos.set(v, p);
-  }
-  return versos.get(v);
-}
-async function ehVerso(img, u) {
-  try { const [a, b] = [amostra(img), await verso(u)]; return a.every((x, k) => Math.abs(x - b[k]) <= 4); } catch { return false; }
-}
-const imagemOk = u => typeof u === 'string' && (/^https:\/\/(assets\.tcgdex\.net|images\.scrydex\.com)\//.test(u) || FOTO.test(u));
-/* Quadro da imagem: mostra o nome até a imagem carregar, e continua com ele se não houver imagem. "pronto" diz se achou. */
-function quadro(legenda, fontes, logo) {
-  const q = el('div', { className: 'img' + (logo ? ' logo' : '') }, el('span', { textContent: legenda }));
-  q.pronto = (async () => {
-    for (const f of fontes) {
-      let u; try { u = await f(); } catch { continue; }
-      if (!imagemOk(u)) continue;
-      const img = el('img', { alt: '', loading: 'lazy', decoding: 'async' });
-      if (doScrydex(u)) img.crossOrigin = 'anonymous';
-      const deu = await new Promise(ok => { img.onload = () => ok(true); img.onerror = () => ok(false); img.src = u; q.append(img); });
-      if (deu && !(doScrydex(u) && await ehVerso(img, u))) { img.classList.add('ok'); if (!logo) q.querySelector('span').textContent = ''; return true; }
-      img.remove();
-    }
-    q.classList.add('vazio'); return false;
-  })();
-  return q;
-}
-/* Imagem de uma carta achada na busca: primeiro o TCGdex, depois o Scrydex. */
-const doCatalogo = (c, tamanho) => [() => noTamanho(c.image, tamanho), () => noTamanho(noScrydex(c.id), tamanho)];
 function imagemDoItem(i, tamanho = 'low') {
   const legenda = i.nome + (i.id_impresso ? `\n${i.id_impresso}` : '');
   const minha = i.carta_id && comFoto.has(i.carta_id) ? [() => foto(i.carta_id)] : [], externa = i.carta_id ? [() => noTamanho(externas.get(i.carta_id), tamanho)] : [];
   if (i.tipo === 'carta' && i.carta_id && !i.carta_id.startsWith('man-')) {
-    const c = colecaoDaCarta(i.carta_id), linguas = i.idioma === 'PT' ? ['pt', 'en'] : i.idioma === 'ES' ? ['es', 'en', 'pt'] : i.idioma === 'JP' ? ['ja', 'en', 'pt'] : ['en', 'pt'];
-    return quadro(legenda, [...minha, ...linguas.map(l => async () => { const u = (await imagens(l, c)).cartas[i.carta_id]; return noTamanho(u, tamanho); }), ...externa, () => noTamanho(noScrydex(i.carta_id), tamanho)]);
+    return quadro(legenda, [...minha, ...doTcgdex(i.carta_id, i.idioma, tamanho), ...externa, () => noTamanho(noScrydex(i.carta_id), tamanho)]);
   }
   const m = i.tipo === 'selado' && /^sel-(.+?)_/.exec(i.sku);
   if (m) return quadro(legenda, ['pt', 'en'].map(l => async () => { const u = (await imagens(l, m[1])).logo; return u && u + '.webp'; }), true);
@@ -301,20 +174,6 @@ async function atualizaVisiveis(lista) {
 
 /* ---------- 3. Conexão e login ---------- */
 let sb = null, itens = [], carregado = false;
-function conexao() {
-  const c = window.ESTOQUE_CONFIG || {};
-  return c.url && c.chave ? c : guarda.ler('conexao');
-}
-function validaConexao(url, chave) {
-  const m = /^(https:\/\/[a-z0-9-]+\.supabase\.co)(\/|$)/i.exec(url.trim());
-  if (!m) throw new Error('O endereço precisa ser como https://abcdefgh.supabase.co');
-  chave = chave.trim();
-  let secreta = chave.startsWith('sb_secret_');
-  if (chave.startsWith('eyJ')) { try { secreta = JSON.parse(atob(chave.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).role !== 'anon'; } catch { secreta = true; } }
-  else if (!chave.startsWith('sb_publishable_') && !secreta) throw new Error('A chave pública começa com sb_publishable_');
-  if (secreta) throw new Error('Esta não é a chave pública. Não use a chave secreta aqui: ela passa por cima das regras de acesso. Copie a que começa com sb_publishable_');
-  return { url: m[1].toLowerCase(), chave };
-}
 const TELAS = ['entrar', 'estoque', 'adicionar'];
 function tela(nome) {
   for (const t of TELAS) $('t-' + t).hidden = t !== nome;
@@ -338,10 +197,9 @@ async function iniciar() {
   const { data } = await sb.auth.getSession();
   if (data.session) await abrir(); else entrada('f-login');
 }
-const tira = r => { if (r.error) throw r.error; return r.data; };
 async function abrir() {
   try {
-    if (!tira(await sb.rpc('app_sou_dono'))) return bloqueio('Falta liberar este login', 'O login funcionou, mas ele não está na lista de quem pode usar o estoque. No Supabase, abra o SQL Editor e rode o arquivo supabase/3-app.sql.');
+    if (!tira(await sb.rpc('app_sou_dono'))) return bloqueio('Área da gestão', 'Esta parte é só para quem cuida da loja. Os seus fichários ficam na área pública, no link abaixo. Se você cuida da loja, libere este login com o arquivo supabase/3-app.sql.');
     tela('estoque');
     await carregar();
   } catch (e) { bloqueio('Não foi possível abrir o estoque', explica(e)); }
@@ -419,7 +277,7 @@ function abas() {
   $('nav').replaceChildren(...ABAS.map(([v, t, cabe]) => {
     const b = el('button', { onclick: () => { tipo = v; if (!carregado) return abrir(); tela('estoque'); volta(); } }, t + ' ', el('i', { textContent: inteiro(itens.filter(i => i.quantidade > 0 && cabe(i)).length) }));
     if (noEstoque && tipo === v) b.setAttribute('aria-current', 'page'); return b;
-  }));
+  }), el('a', { href: 'fichario/', textContent: 'Fichários', title: 'Área pública, onde cada pessoa monta os próprios fichários' }));
 }
 function filtrados(historico = false) {
   const termos = semAcento($('q').value).split(/\s+/).filter(Boolean), col = $('q-colecao').value, sit = $('q-situacao').value;
@@ -445,7 +303,6 @@ const versao = i => i.tipo === 'carta' ? [nomeDe(IDIOMAS, i.idioma), i.acabament
   : i.tipo === 'selado' ? [nomeDe(IDIOMAS, i.idioma), i.unidades_por_caixa > 1 && `${i.unidades_por_caixa} por caixa`, i.embalagem === 'avariada' && 'com avaria'].filter(Boolean).join(', ')
   : nomeDe(IDIOMAS, i.idioma) ?? '';
 const soma = (l, f) => l.reduce((t, i) => t + f(i), 0);
-const plural = (n, um, varios) => `${inteiro(n)} ${n === 1 ? um : varios}`;
 function esperaPendentes() {
   const vivas = itens.filter(i => i.quantidade > 0 && i.tipo === 'carta' && precoVisto(i) == null), mudas = vivas.filter(i => semResposta.has(i.id)).length, buscando = vivas.filter(velha).length;
   $('pd-espera').textContent = [buscando && `Procurando o preço de mais ${plural(buscando, 'carta', 'cartas')}…`, mudas && `O catálogo não respondeu sobre ${plural(mudas, 'carta', 'cartas')}. Recarregue a página para tentar de novo.`].filter(Boolean).join(' ');
@@ -842,10 +699,7 @@ let modoAtual = 'carta', colecoes = null, escolhida = null, busca = 0;
 const nf = $('f-novo');
 async function carregaColecoes() {
   if (colecoes) return;
-  const [pt, en] = await Promise.all([tcgdex('pt/sets'), tcgdex('en/sets')]);
-  const m = new Map((en ?? []).map(s => [s.id, { ...s, lingua: 'en' }])); for (const s of pt ?? []) m.set(s.id, { ...s, lingua: 'pt' });
-  colecoes = [...m.values()].sort((a, b) => a.name.localeCompare(b.name, 'pt'));
-  const l = colecoes.map(s => [s.id, `${s.name} (${s.cardCount?.official ?? '?'})`]);
+  colecoes = await listaColecoes(); const l = colecoes.map(opcaoColecao);
   opcoes($('c-colecao'), [['', 'Todas'], ...l]); opcoes(nf.elements.colecao_id, [['', 'Escolha a coleção'], ['*', 'Várias coleções'], ...l]);
 }
 function modo(m) {
@@ -859,28 +713,14 @@ function modo(m) {
   total();
   carregaColecoes().catch(e => { $('c-msg').textContent = nf.querySelector('.aviso').textContent = explicaCatalogo(e); });
 }
-const explicaCatalogo = e => /fetch|network|load failed/i.test(e.message) ? 'Não consegui abrir o catálogo TCGdex. Confira a internet e tente de novo.' : e.message;
 for (const b of document.querySelectorAll('[data-modo]')) b.onclick = () => modo(b.dataset.modo);
 
-const semZeros = n => String(n).toUpperCase().replace(/^([A-Z]*)0+(?=\d)/, '$1');
 async function procura() {
   const vez = ++busca, s = $('c-busca').value.trim(), col = $('c-colecao').value; $('c-achados').replaceChildren(); escolhida = null; nf.hidden = true;
   const diz = t => { if (vez === busca) $('c-msg').textContent = t; };
-  if (!s) return diz(col ? 'Digite o número ou o nome.' : 'Escolha a coleção e digite o número, ou digite número e total, como 63/165.');
-  const n = /^([a-z]{0,4}\d{1,3}[a-z]?)(?:\s*\/\s*[a-z]{0,3}(\d{1,3}))?$/i.exec(s);
-  if (!n && s.length < 3) return diz('Continue digitando.');
-  if (n && !n[2] && !col) return diz('Escolha a coleção, ou digite também o total, como 63/165.');
-  diz('Procurando…');
+  if (s) diz('Procurando…');
   try {
-    await carregaColecoes(); let r = [];
-    if (n || col) {
-      const alvo = col ? colecoes.filter(c => c.id === col) : colecoes.filter(c => c.cardCount?.official === Number(n[2]));
-      const sets = await Promise.all(alvo.map(c => tcgdex(`${c.lingua}/sets/${encodeURIComponent(c.id)}`)));
-      r = sets.flatMap((x, k) => (x?.cards ?? []).filter(c => n ? semZeros(c.localId) === semZeros(n[1]) : semAcento(c.name).includes(semAcento(s))).map(c => ({ ...c, colecao: x.name, lingua: alvo[k].lingua })));
-    } else {
-      const l = await tcgdex(`pt/cards?name=${encodeURIComponent(s)}`), por = new Map(colecoes.map(c => [c.id, c]));
-      r = (l ?? []).filter(c => por.has(colecaoDaCarta(c.id))).map(c => ({ ...c, colecao: por.get(colecaoDaCarta(c.id)).name, lingua: 'pt' }));
-    }
+    const { cartas: r, falta } = await achaCartas(s, col); if (falta) return diz(falta);
     if (vez !== busca) return;
     diz(!r.length ? 'Nenhuma carta encontrada. Confira o número, ou use Fora do catálogo.' : r.length > 60 ? `${inteiro(r.length)} cartas encontradas. Estas são as 60 primeiras: escolha a coleção para reduzir.` : r.length === 1 ? 'Encontrei esta carta.' : 'Qual destas?');
     if (r.length === 1) return escolhe(r[0]);
@@ -898,9 +738,9 @@ async function escolhe(c) {
     const [d, s] = await Promise.all([tcgdex(`${c.lingua}/cards/${encodeURIComponent(c.id)}`), tcgdex(`${c.lingua}/sets/${encodeURIComponent(colecaoDaCarta(c.id))}`)]);
     if (vez !== busca) return;
     if (!d) throw new Error('O catálogo não tem os detalhes desta carta. Use Fora do catálogo.');
-    const v = d.variants ?? {}, of = s?.cardCount?.official;
+    const v = d.variants ?? {};
     escolhida = { carta_id: d.id, nome: d.name, numero: d.localId, colecao: s?.name ?? c.colecao, artista: texto(d.illustrator), raridade: d.rarity && d.rarity !== 'None' ? d.rarity : null,
-      id_impresso: [s?.abbreviation?.official, d.localId + (of && /^\d+$/.test(d.localId) ? '/' + String(of).padStart(3, '0') : '')].filter(Boolean).join(' '),
+      id_impresso: idImpresso(d.localId, s),
       detalhe: d };
     const e = nf.elements, x = escolhida; e.acabamento.value = v.normal ? 'Normal' : v.holo ? 'Holo' : v.reverse ? 'Reverse' : 'Normal'; e.quantidade.value = 1; e.custo.value = e.preco.value = '';
     $('nv-carta').replaceChildren(quadro(x.nome, doCatalogo(d, 'high')), el('p', {}, el('b', { textContent: x.nome })), el('p', { textContent: `${x.id_impresso}, ${x.colecao}` }), el('p', { textContent: x.artista ? `Artista: ${x.artista}` : 'O catálogo não informa o artista. Você pode preencher depois, na ficha.' }));

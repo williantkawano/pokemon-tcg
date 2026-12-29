@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 135 250" preserveAspectRatio="none">
+  <!-- Fundo dos cartões: o mesmo mosaico do facetas.svg em cinza, para tingir com a cor do fichário. -->
+  <g stroke-width=".6">
+    <path d="M0 0H60L26 58z" fill="#9e9e9e" stroke="#9e9e9e"/>
+    <path d="M60 0H135L96 44z" fill="#d0d0d0" stroke="#d0d0d0"/>
+    <path d="M60 0L96 44 26 58z" fill="#f5f5f5" stroke="#f5f5f5"/>
+    <path d="M135 0V92L96 44z" fill="#7c7c7c" stroke="#7c7c7c"/>
+    <path d="M0 0L26 58 0 120z" fill="#e6e6e6" stroke="#e6e6e6"/>
+    <path d="M26 58L96 44 70 140z" fill="#fbfbfb" stroke="#fbfbfb"/>
+    <path d="M96 44L135 92 70 140z" fill="#efefef" stroke="#efefef"/>
+    <path d="M0 120L26 58 70 140z" fill="#ffffff" stroke="#ffffff"/>
+    <path d="M135 92V182L70 140z" fill="#bebebe" stroke="#bebebe"/>
+    <path d="M0 120L70 140 0 196z" fill="#d8d8d8" stroke="#d8d8d8"/>
+    <path d="M0 196L70 140 135 182V250H0z" fill="#a1a1a1" stroke="#a1a1a1"/>
+  </g>
+</svg>
