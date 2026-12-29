@@ -69,9 +69,11 @@ Cada pessoa cria uma conta e monta os próprios fichários. A aba **Fichários**
 - **Folhas de 3×3, 4×3 ou 4×4** (colunas × linhas), até 40 folhas por fichário e 20 fichários por conta. Dá para mudar o tamanho depois: nenhuma carta se perde, mas algumas podem trocar de folha.
 - **Cada bolso** aceita qualquer carta do catálogo, mesmo que a loja não tenha, marcada como **Procuro** ou **Tenho**. O fichário não mostra o estoque nem preços.
 - **Mudar de lugar:** arraste no computador, ou abra a carta e toque em **Mover para outro bolso**. Se o bolso tiver outra carta, as duas trocam.
+- **Abrir como um fichário de verdade.** No computador, a capa fica à esquerda e a folha 1 à direita. Depois vêm 2 e 3, 4 e 5. No celular aparece uma folha por vez, sem a capa.
 - **Personalizar:** nome e seis cores.
 - **Quem vê:** só a própria pessoa. Outro visitante não abre o fichário nem com o endereço dele. Pelo painel do Supabase, o dono do projeto consegue ver todos.
 - **Apagar a conta:** em **Minha conta**. Os fichários vão junto. A conta de quem cuida da loja não pode ser apagada por ali.
+- **Busca por artista.** Ao colocar uma carta no fichário, preencha **Artista** com o nome ou parte dele. Dá para juntar com nome, número e coleção. No estoque, digite o artista na busca do topo. Cartas sem artista cadastrado no catálogo não aparecem.
 - **Cartas japonesas e chinesas** ainda não aparecem na busca do fichário, só as dos catálogos em português e inglês.
 
 ### Abrir os fichários ao público

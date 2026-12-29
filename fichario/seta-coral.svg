@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 72">
+  <!-- Seta de virar a folha para trás, nos tons rosa do mosaico. -->
+  <g stroke-width=".5" stroke-linejoin="round">
+    <path d="M30 0L40 0 18 24z" fill="#f3a9b7" stroke="#f3a9b7"/>
+    <path d="M30 0L18 24 0 36z" fill="#cb4562" stroke="#cb4562"/>
+    <path d="M40 0L18 24 16 36z" fill="#f28a9e" stroke="#f28a9e"/>
+    <path d="M18 24L16 36 0 36z" fill="#b23a55" stroke="#b23a55"/>
+    <path d="M0 36L16 36 18 48z" fill="#e8728a" stroke="#e8728a"/>
+    <path d="M0 36L18 48 30 72z" fill="#a8324c" stroke="#a8324c"/>
+    <path d="M16 36L18 48 40 72z" fill="#cb4562" stroke="#cb4562"/>
+    <path d="M18 48L40 72 30 72z" fill="#e8728a" stroke="#e8728a"/>
+  </g>
+</svg>

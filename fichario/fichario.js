@@ -2,14 +2,16 @@
    Um bolso é um número contado desde o começo do fichário: em folhas 3×3, a folha 2 começa no bolso 9. */
 (() => {
 'use strict';
-const { $, el, inteiro, plural, tira, aoEnviar, guarda, opcoes, tcgdex, colecaoDaCarta, noScrydex, noTamanho, quadro, doCatalogo, doTcgdex, listaColecoes, opcaoColecao, achaCartas, idImpresso, explicaCatalogo } = window.Comum;
+const { $, el, inteiro, plural, tira, aoEnviar, soltaRecado, guarda, opcoes, tcgdex, colecaoDaCarta, noScrydex, noTamanho, quadro, doCatalogo, doTcgdex, listaColecoes, listaArtistas, opcaoColecao, achaCartas, idImpresso, explicaCatalogo } = window.Comum;
 const { recado, explica, banco } = window.Publico;
 const CORES = [['coral', 'Coral'], ['ciano', 'Azul'], ['ouro', 'Dourado'], ['verde', 'Verde'], ['roxo', 'Roxo'], ['grafite', 'Grafite']];
 const MAX_FOLHAS = 40, SITUACAO = { tenho: 'Tenho', procuro: 'Procuro' };
 let fichario = null, cartas = new Map(), folha = 0, movendo = null, alvo = null, vez = 0;
 const cabe = () => fichario.colunas * fichario.linhas;
-/* Em tela larga aparecem duas folhas lado a lado, como em um fichário aberto. */
-const larga = matchMedia('(min-width:1000px)'), lado = () => larga.matches ? 2 : 1;
+/* Em tela larga o fichário abre como um de verdade: a capa à esquerda e a folha 1 à direita, depois 2 e 3, 4 e 5.
+   Em tela estreita aparece uma folha por vez, sem a capa. "folha" é a primeira folha à vista, contada a partir de zero. */
+const larga = matchMedia('(min-width:1000px)');
+const aVista = f => !larga.matches || f === 0 ? [f] : [f, f + 1].filter(p => p < fichario.paginas);
 const ondeFica = b => `folha ${Math.floor(b / cabe()) + 1}, bolso ${b % cabe() + 1}`;
 const tenta = async f => { try { return await f(); } catch (e) { recado(explica(e)); } };
 
@@ -40,14 +42,16 @@ async function abreFichario(id) {
   $('lista-ficharios').hidden = true; $('fichario').hidden = false; desenha();
 }
 function desenha() {
-  const n = lado(), total = fichario.paginas; folha = Math.min(Math.max(0, folha), total - 1); folha -= folha % n;
-  const mostra = Array.from({ length: Math.min(n, total - folha) }, (_, k) => folha + k), tenho = [...cartas.values()].filter(c => c.situacao === 'tenho').length;
+  const total = fichario.paginas; folha = Math.min(Math.max(0, folha), total - 1); if (larga.matches && folha && folha % 2 === 0) folha--;
+  const mostra = aVista(folha), tenho = [...cartas.values()].filter(c => c.situacao === 'tenho').length;
   $('f-nome').textContent = fichario.nome; $('f-totais').textContent = `${fichario.colunas}×${fichario.linhas} · Tenho ${inteiro(tenho)} · Procuro ${inteiro(cartas.size - tenho)}`;
   $('movendo').hidden = movendo == null; if (movendo != null) $('movendo').firstElementChild.textContent = `Toque no bolso para onde vai ${cartas.get(movendo).nome}. Se ele já tiver uma carta, as duas trocam de lugar. `;
   $('folhas').dataset.cor = fichario.cor; $('folhas').classList.toggle('movendo', movendo != null);
-  $('folhas').replaceChildren(...mostra.map(p => el('ul', { className: `plastico c${fichario.colunas} f${fichario.colunas}x${fichario.linhas}`, ariaLabel: `Folha ${p + 1}` }, ...Array.from({ length: cabe() }, (_, k) => bolso(p * cabe() + k)))));
+  const formato = `f${fichario.colunas}x${fichario.linhas}`, papelao = (...dentro) => el('div', { className: `papelao ${formato}` }, ...dentro);
+  const frente = () => papelao(el('div', {}, el('b', { textContent: fichario.nome }), el('small', { textContent: `${fichario.colunas}×${fichario.linhas} · ${plural(total, 'folha', 'folhas')}` })));
+  $('folhas').replaceChildren(...larga.matches && !folha ? [frente()] : [], ...mostra.map(p => el('ul', { className: `plastico c${fichario.colunas} ${formato}${larga.matches && p % 2 ? ' esquerda' : ''}`, ariaLabel: `Folha ${p + 1}` }, ...Array.from({ length: cabe() }, (_, k) => bolso(p * cabe() + k)))), ...larga.matches && folha && mostra.length === 1 ? [papelao()] : []);
   $('v-onde').textContent = `${mostra.length > 1 ? 'Folhas' : 'Folha'} ${mostra.map(p => p + 1).join(' e ')} de ${total}`;
-  $('v-antes').disabled = !folha; $('v-depois').disabled = folha + n >= total;
+  $('v-antes').disabled = !folha; $('v-depois').disabled = mostra.at(-1) >= total - 1;
   $('mais-folha').disabled = total >= MAX_FOLHAS; $('menos-folha').disabled = total === 1 || Math.max(-1, ...cartas.keys()) >= (total - 1) * cabe();
 }
 function bolso(b) {
@@ -75,7 +79,7 @@ async function move(de, para) {
     cartas.set(para, linha(a, para)); if (z) cartas.set(de, linha(z, de)); else cartas.delete(de);
   });
 }
-const vira = n => { folha += n * lado(); desenha(); };
+const vira = n => { folha = n < 0 ? folha - (larga.matches ? 2 : 1) : aVista(folha).at(-1) + 1; desenha(); };
 $('v-antes').onclick = () => vira(-1); $('v-depois').onclick = () => vira(1);
 larga.addEventListener('change', () => fichario && desenha());
 $('m-cancelar').onclick = () => { movendo = null; desenha(); };
@@ -121,18 +125,22 @@ function abreBusca(b) {
   miraBolso(b); marca('db-situacao', situacao); $('d-busca').showModal(); $('db-texto').focus(); $('db-texto').select();
   if (!$('db-achados').children.length) procura();
   listaColecoes().then(l => { if ($('db-colecao').options.length < 2) opcoes($('db-colecao'), [['', 'Todas'], ...l.map(opcaoColecao)]); }, e => { $('db-msg').textContent = explicaCatalogo(e); });
+  /* Sem a lista de sugestões, ainda dá para digitar o nome do artista. */
+  listaArtistas().then(l => { if (!$('db-artistas').children.length) $('db-artistas').append(...l.map(value => el('option', { value }))); }, () => {});
 }
 for (const b of $('db-situacao').children) b.onclick = () => { situacao = b.dataset.s; guarda.por('fichario.situacao', situacao); marca('db-situacao', situacao); };
+const limpa = () => { $('db-achados').replaceChildren(); $('db-mais').hidden = true; };
 async function procura() {
-  const v = ++busca, s = $('db-texto').value.trim(), diz = t => { if (v === busca) $('db-msg').textContent = t; }; $('db-achados').replaceChildren();
-  if (s) diz('Procurando…');
+  const v = ++busca, s = $('db-texto').value.trim(), artista = $('db-artista').value.trim(), diz = t => { if (v === busca) $('db-msg').textContent = t; }; limpa();
+  if (s || artista) diz('Procurando…');
   try {
-    const { cartas: l, falta } = await achaCartas(s, $('db-colecao').value); if (v !== busca) return; if (falta) return diz(falta);
-    diz(!l.length ? 'Nenhuma carta encontrada. Confira o número ou tente outro nome.' : l.length > 60 ? `${inteiro(l.length)} cartas encontradas. Estas são as 60 primeiras: escolha a coleção para reduzir.` : 'Toque na carta para colocar no bolso.');
-    $('db-achados').replaceChildren(...l.slice(0, 60).map(c => el('li', {}, el('button', { className: 'bolso', onclick: ev => coloca(c, ev.currentTarget) }, quadro(c.name, doCatalogo(c, 'low')), el('span', { className: 'pe' }, el('b', { textContent: c.name }), el('small', { textContent: c.localId }), el('small', { textContent: c.colecao }))))));
+    const { cartas: l, falta } = await achaCartas(s, $('db-colecao').value, artista); if (v !== busca) return; if (falta) return diz(falta);
+    diz(!l.length ? artista ? 'Nenhuma carta encontrada. Confira o nome do artista ou limpe os outros campos.' : 'Nenhuma carta encontrada. Confira o número ou tente outro nome.' : `${plural(l.length, 'carta encontrada', 'cartas encontradas')}. Toque na carta para colocar no bolso.`);
+    const mostra = de => { $('db-achados').append(...l.slice(de, de + 60).map(c => el('li', {}, el('button', { className: 'bolso', onclick: ev => coloca(c, ev.currentTarget) }, quadro(c.name, doCatalogo(c, 'low')), el('span', { className: 'pe' }, el('b', { textContent: c.name }), el('small', { textContent: c.localId }), el('small', { textContent: c.colecao })))))); $('db-mais').hidden = l.length <= de + 60; $('db-mais').onclick = () => mostra(de + 60); };
+    mostra(0);
   } catch (e) { diz(explicaCatalogo(e)); }
 }
-$('db-texto').oninput = () => { busca++; $('db-achados').replaceChildren(); $('db-msg').textContent = 'Procurando…'; clearTimeout(espera); espera = setTimeout(procura, 350); };
+$('db-texto').oninput = $('db-artista').oninput = () => { busca++; limpa(); $('db-msg').textContent = 'Procurando…'; clearTimeout(espera); espera = setTimeout(procura, 350); };
 $('db-colecao').onchange = procura;
 async function coloca(c, botao) {
   const b = alvo; if (b == null || $('db-achados').inert) return; $('db-achados').inert = true; botao.classList.add('indo');
@@ -161,7 +169,7 @@ $('dc-trocar').onclick = () => { $('d-carta').close(); abreBusca(alvo); };
 $('dc-tirar').onclick = async () => { const b = alvo; $('d-carta').close(); await grava(async id => { tira(await banco().from('fichario_cartas').delete().eq('fichario_id', id).eq('bolso', b)); cartas.delete(b); }); };
 
 for (const b of document.querySelectorAll('[data-fecha]')) b.onclick = () => b.closest('dialog').close();
-for (const d of document.querySelectorAll('dialog')) d.addEventListener('close', () => document.body.append($('recado')));
+for (const d of document.querySelectorAll('dialog')) d.addEventListener('close', soltaRecado);
 /* O endereço guarda qual fichário está aberto, então o botão Voltar do celular funciona. */
 const segue = () => { const id = location.hash.slice(1); return /^[0-9a-f-]{36}$/.test(id) ? abreFichario(id) : abreLista(); };
 let ativo = false;

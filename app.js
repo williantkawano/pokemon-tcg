@@ -4,7 +4,7 @@
 (() => {
 'use strict';
 
-const { $, el, semAcento, reais, inteiro, texto, guarda, dinheiro, mostraValor, opcoes, plural, tira, conexao, validaConexao, API, tcgdex, colecaoDaCarta, imagens, colecaoNoScrydex, noScrydex, noTamanho, quadro, doCatalogo, doTcgdex, listaColecoes, opcaoColecao, achaCartas, idImpresso, explicaCatalogo } = window.Comum;
+const { $, el, semAcento, reais, inteiro, texto, guarda, dinheiro, mostraValor, opcoes, plural, tira, recado, soltaRecado, conexao, validaConexao, API, tcgdex, colecaoDaCarta, imagens, colecaoNoScrydex, noScrydex, noTamanho, quadro, doCatalogo, doTcgdex, listaColecoes, opcaoColecao, achaCartas, idImpresso, explicaCatalogo } = window.Comum;
 
 /* ---------- 1. Utilidades ---------- */
 const IDIOMAS = [['PT', 'Português'], ['EN', 'Inglês'], ['JP', 'Japonês'], ['ZH', 'Chinês'], ['ES', 'Espanhol'], ['XX', 'Outro']];
@@ -18,8 +18,6 @@ const MOVIMENTOS = [['entrada', 'Entrada'], ['venda', 'Venda'], ['contagem', 'Co
 const NOME_MOV = { ...Object.fromEntries(MOVIMENTOS), ajuste: 'Ajuste', exclusao: 'Retirada' };
 const nomeDe = (lista, v) => (lista.find(x => x[0] === v) || [])[1] ?? v;
 
-let tempoRecado;
-function recado(t) { ($('d').open ? $('d') : document.body).append($('recado')); $('recado').textContent = t; clearTimeout(tempoRecado); tempoRecado = setTimeout(() => { $('recado').textContent = ''; }, 5000); }
 
 function explica(e) {
   if (['PGRST202', '42703'].includes(e?.code)) return 'Falta preparar o Supabase: rode o arquivo supabase/3-app.sql no SQL Editor. Se você já rodou antes, rode de novo: ele foi atualizado.';
@@ -692,7 +690,7 @@ aoEnviar($('f-rapido'), async f => {
 });
 $('rp-cancelar').onclick = () => $('rapido').close();
 $('d-fechar').onclick = () => $('d').close();
-$('d').addEventListener('close', () => { atual = null; document.body.append($('recado')); });
+$('d').addEventListener('close', () => { atual = null; soltaRecado(); });
 
 /* ---------- 6. Adicionar ---------- */
 let modoAtual = 'carta', colecoes = null, escolhida = null, busca = 0;
