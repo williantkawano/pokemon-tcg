@@ -21,7 +21,7 @@ Para não digitar o endereço e a chave em cada aparelho, preencha o `config.js`
 | Tela | Para quê |
 | --- | --- |
 | Meu estoque | Ver os totais, folhear o fichário (9×4, 6×4 ou 4×3; três colunas no celular) ou usar a lista, buscar, filtrar, ordenar por data, nome, coleção, ID, preço ou quantidade e baixar a planilha |
-| Gráfico (na tela inicial, acima das cartas) | Ver a quantidade em estoque e o valor da referência estrangeira ao longo do tempo, por dia, mês ou ano, com data inicial e final. Respeita o filtro do topo, a coleção e a busca |
+| Resumo (no alto da tela inicial) | Ver o total de cartas, a referência estrangeira, quanto cada um mudou no período e as três cartas mais valiosas (só no computador). Embaixo de cada número, ver a quantidade em estoque e o valor da referência estrangeira ao longo do tempo, por dia, mês ou ano, com data inicial e final. Respeita o filtro do topo, a coleção e a busca |
 | Filtros do topo | **Meu estoque** tem as cartas à venda, com o bulk. **Coleção pessoal** é separada. **Produtos** tem os selados à venda |
 | Ficha (toque no item) | Mudar nome, ID, coleção, artista, preço, custo, caixa e situação; registrar entrada, venda, contagem ou perda; mover unidades para outra aba; ver a referência de preço e o histórico |
 | Adicionar | Registrar carta pelo número ou nome, selado, lote ou carta fora do catálogo |
@@ -32,10 +32,10 @@ Para não digitar o endereço e a chave em cada aparelho, preencha o `config.js`
 - **A quantidade só muda por movimentação.** Toda entrada e saída fica no histórico, que ninguém altera nem apaga. Para retirar um item, use **Tirar tudo do estoque**.
 - **Cada versão é um item.** A mesma carta em Normal e em Reverse são dois itens. Se errou a versão, use **Corrigir idioma, acabamento ou estado**: as unidades passam para o item certo.
 - **Nome, ID, coleção e artista são da carta.** Mudar em uma versão muda em todas.
-- **Lucro previsto** é preço menos custo, só dos itens que têm os dois. Não desconta taxas, embalagem nem impostos.
+- **Lucro previsto** é preço menos custo, só dos itens que têm os dois. Só aparece no resumo quando existe pelo menos um item assim. Não desconta taxas, embalagem nem impostos.
 - **Imagem:** procura primeiro no idioma da carta e depois em outro. Se não houver, mostra o nome. Selados mostram o logo da coleção.
 - **Bulk** é para vender por volume e aparece em Meu estoque com a etiqueta Bulk. Para ver só ele, escolha **Só bulk** no filtro. Lotes ficam sempre em Bulk ou na coleção pessoal. Uma carta movida para Bulk vai sem preço, porque o preço avulso não vale para o volume.
-- **Coleção pessoal** nunca entra no lucro nem na contagem da loja. A mesma carta pode ter unidades na loja e na coleção: são dois itens, e o código do segundo termina em `~pessoal`. Os números do topo são sempre os do filtro escolhido.
+- **Coleção pessoal** nunca entra no lucro nem na contagem da loja. A mesma carta pode ter unidades na loja e na coleção: são dois itens, e o código do segundo termina em `~pessoal`. Os números do resumo seguem o filtro do topo, a coleção e a busca.
 - **Referência estrangeira** vem da TCGdex: média de 30 dias do Cardmarket (Europa, euro) ou, na falta dela, preço de mercado do TCGplayer (Estados Unidos, dólar). Não é o preço do Brasil, não separa idioma nem estado e nunca muda o seu preço sozinha.
 - **Preço nos cartões e na lista:** é o seu. Se você ainda não definiu um, aparece a referência estrangeira, em azul. O lucro previsto usa só os preços que você definiu.
 - **Ordenar por preço** usa o valor que aparece no cartão. Quem não tem preço fica no fim, nos dois sentidos.

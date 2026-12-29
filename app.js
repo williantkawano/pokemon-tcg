@@ -205,9 +205,10 @@ function totalRef() {
   const eur = l.map(i => refs.get(i.id)).filter(r => r.moeda === 'EUR').sort((a, b) => a.consultado_em < b.consultado_em ? 1 : -1)[0];
   const ultima = l.map(i => refs.get(i.id).consultado_em).sort((a, b) => Date.parse(a) - Date.parse(b)).at(-1);
   $('r-total').textContent = l.length ? reais(t) : '–';
+  $('r-ultima').textContent = ultima ? `Última consulta: ${new Date(ultima).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : '';
+  maisValiosas();
   $('r-nota').textContent = [l.length && 'Preço em azul é a referência estrangeira, usada quando falta o seu preço.',
     eur && `Euro a R$ ${mostraValor(eur.cotacao)} em ${dataCurta(eur.cotacao_em)}.`,
-    ultima && `Última consulta: ${new Date(ultima).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}.`,
     semTabela && 'Ainda sem histórico: rode de novo o arquivo supabase/3-app.sql.'].filter(Boolean).join(' ');
 }
 /* Atualiza sozinho o que está na tela e passou de 24 horas. O resto espera o botão. */
@@ -256,7 +257,7 @@ async function iniciar() {
   try { c = validaConexao(c.url, c.chave); sb = window.supabase.createClient(c.url, c.chave, { auth: { detectSessionInUrl: false } }); }
   catch (e) { sb = null; entrada('f-conexao'); $('f-conexao').querySelector('.aviso').textContent = explica(e); return; }
   $('trocar').hidden = !guarda.ler('conexao');
-  sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { itens = []; dadosGrafico = null; vezGrafico++; $('grafico').replaceChildren(); carregado = false; todas = false; vezRef++; refs.clear(); semRef.clear(); $('lista').replaceChildren(); if ($('d').open) $('d').close(); entrada('f-login'); } });
+  sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { itens = []; dadosGrafico = null; vezGrafico++; chaveTopo = ''; for (const k of ['g-qtd', 'g-preco', 'g-tabela', 'n-topo']) $(k).replaceChildren(); carregado = false; todas = false; vezRef++; refs.clear(); semRef.clear(); $('lista').replaceChildren(); if ($('d').open) $('d').close(); entrada('f-login'); } });
   const { data } = await sb.auth.getSession();
   if (data.session) await abrir(); else entrada('f-login');
 }
@@ -332,7 +333,8 @@ if (!Object.hasOwn(ORDENS, ordem?.por ?? '')) ordem = { por: 'recente', inverte:
 const ABAS = [['', 'Meu estoque', i => i.area !== 'pessoal' && i.tipo !== 'selado'], ['pessoal', 'Coleção pessoal', i => i.area === 'pessoal'],
   ['selado', 'Produtos', i => i.area !== 'pessoal' && i.tipo === 'selado']];
 const naAba = i => ABAS.find(a => a[0] === tipo)[2](i);
-const doPainel = () => itens.filter(i => i.quantidade > 0 && naAba(i));
+/* O resumo e o gráfico seguem o filtro do topo, a coleção e a busca. */
+const doPainel = () => filtrados(true).filter(i => i.quantidade > 0);
 function abas() {
   const noEstoque = !$('t-estoque').hidden;
   $('nav').replaceChildren(...ABAS.map(([v, t, cabe]) => {
@@ -367,18 +369,26 @@ const soma = (l, f) => l.reduce((t, i) => t + f(i), 0);
 const plural = (n, um, varios) => `${inteiro(n)} ${n === 1 ? um : varios}`;
 function painel() {
   const vivos = doPainel(), produtos = tipo === 'selado', selados = vivos.filter(i => i.tipo === 'selado'), principais = produtos ? selados : vivos.filter(i => i.tipo !== 'selado'), ambos = vivos.filter(i => i.preco != null && i.custo != null);
-  $('painel').classList.toggle('pessoal', tipo === 'pessoal');
-  /* Só entra no lucro o item que tem preço e custo. */
-  const lucro = soma(ambos, i => i.quantidade * (i.preco - i.custo)), pago = soma(ambos, i => i.quantidade * i.custo);
-  $('n-lucro').textContent = ambos.length ? (lucro > 0 ? '+' : '') + reais(lucro) : '–';
-  $('n-lucro').className = !ambos.length ? '' : lucro < 0 ? 'queda' : 'alta';
-  $('n-lucrot').textContent = ambos.length ? `${plural(ambos.length, 'item', 'itens')}, sem taxas` : 'Falta preço e custo';
-  $('n-pct').hidden = !pago; $('n-pct').className = lucro < 0 ? 'queda' : 'alta';
-  if (pago) $('n-pct').textContent = `${lucro > 0 ? '+' : ''}${(lucro / pago * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
-  $('n-titulo').textContent = produtos ? 'Total de produtos' : 'Total de cartas';
+  /* O lucro só aparece quando há item com preço e custo, e só conta esses. */
+  const lucro = soma(ambos, i => i.quantidade * (i.preco - i.custo)), pago = soma(ambos, i => i.quantidade * i.custo), sinal = lucro < 0 ? 'queda' : 'alta';
+  $('b-lucro').hidden = tipo === 'pessoal' || !ambos.length;
+  $('n-lucro').textContent = (lucro > 0 ? '+' : '') + reais(lucro); $('n-lucro').className = $('n-pct').className = sinal;
+  $('n-lucrot').textContent = `${plural(ambos.length, 'item', 'itens')} com preço e custo, sem taxas`;
+  $('n-pct').textContent = pago ? `${lucro > 0 ? '+' : ''}${(lucro / pago * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%` : '';
+  const recorte = [$('q-colecao').value, $('q').value.trim() && `busca "${$('q').value.trim()}"`].filter(Boolean).map(t => ', ' + t).join('');
+  $('n-titulo').textContent = (produtos ? 'Produtos em estoque' : 'Cartas em estoque') + recorte; $('n-ref').textContent = 'Referência estrangeira' + recorte;
   $('n-cartas').textContent = inteiro(soma(principais, i => i.quantidade));
-  $('n-itens').textContent = `Itens: ${inteiro(vivos.length)}` + (!produtos && selados.length ? `. Selados: ${inteiro(soma(selados, i => i.quantidade))}` : '');
-  abas();
+  $('n-itens').textContent = plural(vivos.length, 'item diferente', 'itens diferentes') + (!produtos && selados.length ? `, com ${plural(soma(selados, i => i.quantidade), 'selado', 'selados')} à parte` : '');
+  totalRef(); abas();
+}
+/* As três cartas de maior preço, pelo valor que aparece no cartão. */
+let chaveTopo = '';
+function maisValiosas() {
+  const l = doPainel().filter(i => precoVisto(i) > 0).sort((a, b) => precoVisto(b) - precoVisto(a) || b.id - a.id).slice(0, 3), chave = l.map(i => i.id + i.nome).join();
+  $('b-topo').hidden = !l.length;
+  if (chave === chaveTopo) { for (const i of l) mostraRef(i); return; }
+  chaveTopo = chave;
+  $('n-topo').replaceChildren(...l.map(i => el('li', {}, el('button', { onclick: () => abreFicha(i.id) }, imagemDoItem(i), el('span', {}, el('b', { textContent: i.nome }), el('small', { textContent: i.id_impresso ?? i.colecao ?? '' })), pintaPreco(el('strong'), i)))));
 }
 function desenha() {
   painel();
@@ -503,8 +513,8 @@ const nomeLongo = d => periodo.por === 'dia' ? diaBr(d) : `${nomeCurto(d)}, até
 const compacto = v => v >= 1e4 ? v.toLocaleString('pt-BR', { notation: 'compact', maximumFractionDigits: 1 }) : v.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
 const svg = (tag, attrs = {}, ...filhos) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); e.append(...filhos.filter(f => f != null)); return e; };
 /* Um gráfico de linha com a área preenchida. O de quantidade e o de preço usam as mesmas datas. */
-function plota(l, campo, formata, largura) {
-  const alt = 118, esq = 40, dir = 14, topo = 18, base = alt - 18, max = Math.max(0, ...l.map(p => p[campo] ?? 0)) || 1;
+function plota(l, campo, largura) {
+  const alt = 112, esq = 34, dir = 12, topo = 10, base = alt - 18, max = Math.max(0, ...l.map(p => p[campo] ?? 0)) || 1;
   const bruto = max / 3, pot = 10 ** Math.floor(Math.log10(bruto)), passo = Math.max([1, 2, 5, 10].find(k => k * pot >= bruto) * pot, campo === 'qtd' ? 1 : 0), teto = Math.ceil(max / passo - 1e-9) * passo;
   const faixa = (largura - esq - dir) / l.length, x = k => esq + faixa * (k + .5), y = v => base - v / teto * (base - topo);
   const s = svg('svg', { width: largura, height: alt, viewBox: `0 0 ${largura} ${alt}`, class: campo === 'qtd' ? 'g-qtd' : 'g-preco', role: 'img', tabindex: 0 });
@@ -520,22 +530,25 @@ function plota(l, campo, formata, largura) {
   }
   /* Com pouco espaço, só o último ponto aparece; os outros surgem ao tocar. */
   for (const [k, v] of vale) s.append(svg('circle', { class: 'g-ponto' + (faixa < 30 && k !== l.length - 1 ? ' g-some' : ''), 'data-k': k, cx: x(k), cy: y(v), r: 4 }));
-  if (vale.length) { const [k, v] = vale.at(-1), t = formata(v), meio = t.length * 3.2; s.append(svg('text', { x: Math.min(x(k), largura - 2 - meio), y: y(v) - 8, class: 'g-valor', 'text-anchor': 'middle' }, t)); }
   return { s, x, faixa, esq };
 }
 async function desenhaGrafico() {
-  const vez = ++vezGrafico, alvo = $('grafico'), aberto = !!alvo.querySelector('details')?.open;
+  const vez = ++vezGrafico, caixa = $('grafico'), dica = $('g-dica'), casa = { qtd: $('g-qtd'), preco: $('g-preco') };
+  const avisa = t => { dica.hidden = true; casa.qtd.replaceChildren(el('p', { className: 'g-vazio', textContent: t })); casa.preco.replaceChildren(); $('g-dif-qtd').textContent = $('g-dif-preco').textContent = ''; $('g-numeros').hidden = true; };
   for (const b of $('g-por').children) b.setAttribute('aria-pressed', b.dataset.por === periodo.por);
-  if (!alvo.querySelector('.graficos')) alvo.replaceChildren(el('p', { textContent: 'Carregando o gráfico…' }));
   let dados = dadosGrafico;
-  try { if (!dados) dados = await leGrafico(); } catch (e) { if (vez === vezGrafico) alvo.replaceChildren(el('p', { textContent: explica(e) })); return; }
+  try { if (!dados) dados = await leGrafico(); } catch (e) { if (vez === vezGrafico) avisa(explica(e)); return; }
   if (vez !== vezGrafico) return;
   dadosGrafico = dados;
   const { l, inicio, primeira, demais } = pontos(dados, new Set(filtrados(true).map(i => i.id)));
-  const aviso = demais ? 'O período tem mais de 400 dias. Escolha datas mais próximas ou agrupe por mês.' : !inicio ? 'Ainda não há movimentações com esses filtros.' : !l.length ? `Não há registros nesse período. Eles começam em ${diaBr(inicio)}.` : '';
-  if (aviso) return alvo.replaceChildren(el('p', { textContent: aviso }));
-  const caixa = el('div', { className: 'graficos' }), dica = el('div', { className: 'g-dica', hidden: true }), lado = alvo.clientWidth >= 700, largura = Math.max(240, lado ? (alvo.clientWidth - 16) / 2 : alvo.clientWidth), temPreco = l.some(p => p.preco != null);
-  const gs = [plota(l, 'qtd', inteiro, largura)]; if (temPreco) gs.push(plota(l, 'preco', reais, largura));
+  if (demais) return avisa('O período tem mais de 400 dias. Escolha datas mais próximas ou agrupe por mês.');
+  if (!inicio) return avisa('Ainda não há movimentações com esses filtros.');
+  if (!l.length) return avisa(`Não há registros nesse período. Eles começam em ${diaBr(inicio)}.`);
+  const largura = Math.max(200, casa.qtd.clientWidth), temPreco = l.some(p => p.preco != null);
+  /* Quanto mudou entre o primeiro e o último ponto do gráfico. */
+  const muda = (campo, formata) => { const v = l.map(p => p[campo]).filter(x => x != null); if (v.length < 2) return ''; const d = Math.round((v.at(-1) - v[0]) * 100) / 100; return d ? `${d > 0 ? '▲ +' : '▼ −'}${formata(Math.abs(d))} no período` : 'sem mudança no período'; };
+  $('g-dif-qtd').textContent = muda('qtd', inteiro); $('g-dif-preco').textContent = muda('preco', reais);
+  const gs = [plota(l, 'qtd', largura)]; if (temPreco) gs.push(plota(l, 'preco', largura));
   gs[0].s.setAttribute('aria-label', `Quantidade em estoque de ${diaBr(l[0].dia)} a ${diaBr(l.at(-1).dia)}. No fim: ${inteiro(l.at(-1).qtd)}. Use as setas para ver cada data.`);
   gs[1]?.s.setAttribute('aria-label', `Referência estrangeira de ${diaBr(l[0].dia)} a ${diaBr(l.at(-1).dia)}. No fim: ${l.at(-1).preco == null ? 'sem dado' : reais(l.at(-1).preco)}. Use as setas para ver cada data.`);
   let foco = -1;
@@ -545,7 +558,7 @@ async function desenhaGrafico() {
     for (const o of gs) { const c = o.x(foco), guia = o.s.querySelector('.g-guia'); guia.setAttribute('x1', c); guia.setAttribute('x2', c); for (const m of o.s.querySelectorAll('[data-k]')) m.classList.toggle('ativo', +m.dataset.k === foco); }
     dica.replaceChildren(...[el('small', { textContent: nomeLongo(p.dia) }), linhaDica('k-qtd', inteiro(p.qtd), p.qtd === 1 ? 'unidade' : 'unidades'), p.preco == null ? linhaDica('k-preco', '–', 'sem referência ainda') : linhaDica('k-preco', reais(p.preco), 'de referência'), p.preco == null ? null : el('small', { textContent: `${inteiro(p.com)} de ${plural(p.itens, 'item', 'itens')} com referência` })].filter(Boolean));
     dica.hidden = false;
-    const c = g.s.parentNode.offsetLeft + g.x(foco), w = dica.offsetWidth; dica.style.left = `${c + 12 + w > caixa.clientWidth ? Math.max(0, c - 12 - w) : c + 12}px`; dica.style.top = `${g.s.parentNode.offsetTop + 22}px`;
+    const c = g.s.parentNode.offsetLeft + g.x(foco), w = dica.offsetWidth; dica.style.left = `${c + 12 + w > caixa.clientWidth ? Math.max(0, c - 12 - w) : c + 12}px`; dica.style.top = `${g.s.parentNode.offsetTop + 6}px`;
   }
   function some() { dica.hidden = true; foco = -1; for (const o of gs) { const guia = o.s.querySelector('.g-guia'); guia.setAttribute('x1', -9); guia.setAttribute('x2', -9); for (const m of o.s.querySelectorAll('.ativo')) m.classList.remove('ativo'); } }
   for (const g of gs) {
@@ -553,15 +566,14 @@ async function desenhaGrafico() {
     g.s.onpointerleave = ev => { if (ev.pointerType === 'mouse') some(); }; g.s.onblur = some;
     g.s.onkeydown = ev => { const n = { ArrowLeft: -1, ArrowRight: 1 }[ev.key]; if (n) { ev.preventDefault(); mostra(foco < 0 ? l.length - 1 : foco + n, g); } else if (ev.key === 'Escape') some(); };
   }
-  const recorte = [$('q-colecao').value, $('q').value.trim() && `busca "${$('q').value.trim()}"`].filter(Boolean).map(t => ', ' + t).join('');
-  const cartao = (t, corpo, nota) => el('section', {}, el('h2', { textContent: t + recorte }), corpo, el('p', { textContent: nota }));
+  some();
+  casa.qtd.replaceChildren(gs[0].s, el('p', { textContent: `Registros desde ${diaBr(inicio)}.` }));
+  casa.preco.replaceChildren(gs[1]?.s ?? el('p', { className: 'g-vazio', textContent: primeira ? 'Nenhuma referência guardada até o fim deste período.' : 'Ainda não há referências guardadas. Toque em Atualizar referências para começar o histórico.' }),
+    primeira ? el('p', { textContent: `Referências desde ${diaBr(primeira)}. Soma só as cartas que já tinham uma na data.` }) : '');
   const td = (t, num) => el('td', { textContent: t, className: num ? 'num' : '' });
-  caixa.append(cartao('Quantidade em estoque', gs[0].s, `Registros desde ${diaBr(inicio)}.`),
-    cartao('Referência estrangeira (R$)', gs[1]?.s ?? el('p', { className: 'g-vazio', textContent: primeira ? 'Nenhuma referência guardada até o fim deste período.' : 'Ainda não há referências guardadas. Toque em Atualizar referências para começar o histórico.' }),
-      primeira ? `Referências desde ${diaBr(primeira)}. Soma só as cartas que já tinham uma na data.` : 'Não é o preço do Brasil.'),
-    el('details', { open: aberto }, el('summary', { textContent: 'Ver os números' }), el('div', { className: 'g-tabela' }, el('table', {}, el('thead', {}, el('tr', {}, ...['Data', 'Quantidade', 'Referência', 'Itens com referência'].map((t, k) => el('th', { textContent: t, className: k ? 'num' : '' })))),
-      el('tbody', {}, ...l.toReversed().map(p => el('tr', {}, td(nomeLongo(p.dia)), td(inteiro(p.qtd), true), td(p.preco == null ? '–' : reais(p.preco), true), td(p.preco == null ? '–' : `${inteiro(p.com)} de ${inteiro(p.itens)}`, true))))))), dica);
-  alvo.replaceChildren(caixa);
+  $('g-numeros').hidden = false;
+  $('g-tabela').replaceChildren(el('table', {}, el('thead', {}, el('tr', {}, ...['Data', 'Quantidade', 'Referência', 'Itens com referência'].map((t, k) => el('th', { textContent: t, className: k ? 'num' : '' })))),
+    el('tbody', {}, ...l.toReversed().map(p => el('tr', {}, td(nomeLongo(p.dia)), td(inteiro(p.qtd), true), td(p.preco == null ? '–' : reais(p.preco), true), td(p.preco == null ? '–' : `${inteiro(p.com)} de ${inteiro(p.itens)}`, true))))));
 }
 for (const b of $('g-por').children) b.onclick = () => { periodo.por = b.dataset.por; guarda.por('periodo', periodo.por); desenhaGrafico(); };
 for (const k of ['de', 'ate']) $('g-' + k).onchange = () => { periodo[k] = $('g-' + k).value || null; if (periodo.de && periodo.ate && periodo.de > periodo.ate) return recado('A data inicial precisa vir antes da final.'); desenhaGrafico(); };
