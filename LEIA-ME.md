@@ -98,6 +98,6 @@ O plano grátis não faz backup. Use `7-Backup-da-nuvem.cmd`, na pasta `estoque-
 - **Logo:** substitua o arquivo `logo.svg` por outro com o mesmo nome, quadrado. O atual é um desenho provisório inspirado no Jake, de Hora de Aventura, personagem da Cartoon Network. Troque antes de usar a marca em uma loja pública.
 - **Nome:** "Dieiqui TCG" é provisório. Está no `index.html` (título e cabeçalho) e no `app.webmanifest`.
 - **Cores:** primeiras linhas do `estilo.css`. O mosaico de triângulos dos cartões tem as cores dentro do `facetas.svg`.
-- **Cartões:** desenho Facetas, escolhido em 29/12/2026: fundo de triângulos em coral e azul, etiquetas inclinadas, carta com canto redondo e preço em uma faixa coral. A fonte é a Oxanium. As regras ficam no `estilo.css`, na parte "Fichário".
+- **Cartões:** desenho Facetas, escolhido em 29/12/2026: fundo de triângulos em coral e azul, etiquetas inclinadas, carta com canto redondo e preço em uma faixa coral. A letra do preço diminui em cartões estreitos, para o valor nunca ser abreviado. A fonte é a Oxanium. As regras ficam no `estilo.css`, na parte "Fichário".
 
 Projeto pessoal, sem vínculo com a Nintendo, a Creatures, a GAME FREAK ou a The Pokémon Company.
