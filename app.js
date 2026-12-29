@@ -189,13 +189,20 @@ async function consulta(lista, aoAndar, parar = () => false) {
   }));
   await grava(); return falhas;
 }
-const textoRef = i => refs.has(i.id) ? `Ref. ${reais(refs.get(i.id).valor_brl)}` : temCatalogo(i) ? semRef.has(i.id) ? 'Sem referência' : 'Buscando referência…' : '';
-function mostraRef(i) { for (const e of document.querySelectorAll(`[data-ref="${i.id}"]`)) e.textContent = e.dataset.curta ? (refs.has(i.id) ? reais(refs.get(i.id).valor_brl) : '') : textoRef(i); }
+/* Um preço só: o seu; sem ele, a referência de fora, em azul e com "≈" para não confundir na venda. */
+function pintaPreco(e, i) {
+  const r = refs.get(i.id), meu = i.preco != null; e.dataset.preco = i.id;
+  e.textContent = meu ? reais(i.preco) : r ? `≈ ${reais(r.valor_brl)}` : 'Sem preço';
+  e.classList.toggle('estimado', !meu && !!r); e.classList.toggle('vazio', !meu && !r);
+  e.title = meu ? 'Seu preço' : r ? 'Referência estrangeira. Você ainda não definiu o preço.' : '';
+  return e;
+}
+function mostraRef(i) { for (const e of document.querySelectorAll(`[data-preco="${i.id}"]`)) pintaPreco(e, i); }
 function totalRef() {
   const l = doPainel().filter(i => refs.has(i.id)), t = l.reduce((s, i) => s + i.quantidade * refs.get(i.id).valor_brl, 0);
   const eur = l.map(i => refs.get(i.id)).filter(r => r.moeda === 'EUR').sort((a, b) => a.consultado_em < b.consultado_em ? 1 : -1)[0];
   $('r-total').textContent = l.length ? reais(t) : '–';
-  $('r-nota').textContent = [l.length && `Referência somada de ${plural(l.length, 'item', 'itens')}.`,
+  $('r-nota').textContent = [l.length && `≈ é a referência estrangeira, usada quando falta o seu preço.`,
     eur && `Euro a R$ ${mostraValor(eur.cotacao)} em ${dataCurta(eur.cotacao_em)}.`,
     semTabela && 'Ainda sem histórico: rode de novo o arquivo supabase/3-app.sql.'].filter(Boolean).join(' ');
 }
@@ -372,23 +379,22 @@ function desenha() {
 }
 /* Volta à primeira página sempre que um filtro muda. */
 function volta() { pagina = 1; desenha(); }
-const marcaRef = (e, i, curta) => { e.dataset.ref = i.id; if (curta) e.dataset.curta = 1; return e; };
 const etiqueta = (t, cor) => t && el('span', { className: 'etiqueta ' + cor, textContent: t });
 function bolso(i) {
   const b = el('button', { className: 'bolso', onclick: () => abreFicha(i.id) },
     el('span', { className: 'topo' }, etiqueta(i.idioma, 'rosa'), etiqueta(i.estado, 'ciano'), i.tipo === 'carta' && i.acabamento !== 'Normal' ? etiqueta(i.acabamento, 'ciano') : null, i.area === 'bulk' && tipo !== 'bulk' ? etiqueta('Bulk', 'rosa') : null, el('span', { className: 'selo' + (i.quantidade ? '' : ' zero'), textContent: inteiro(i.quantidade) + '×' })),
     imagemDoItem(i, folha === 4 ? 'high' : 'low'),
-    el('span', { className: 'pe' }, el('b', { textContent: i.nome }), el('small', { textContent: [i.id_impresso, i.colecao].filter(Boolean).join(' · '), title: i.colecao ?? '' }), i.artista && el('small', { textContent: i.artista, title: i.artista }),
-      el('strong', { textContent: i.preco == null ? 'Sem preço' : reais(i.preco) }), marcaRef(el('small', { textContent: textoRef(i) }), i)));
+    el('span', { className: 'pe' }, el('b', { textContent: i.nome }), i.id_impresso && el('small', { textContent: i.id_impresso }), i.colecao && el('small', { textContent: i.colecao, title: i.colecao }), i.artista && el('small', { textContent: i.artista, title: i.artista }),
+      pintaPreco(el('strong'), i)));
   b.setAttribute('aria-label', `${i.nome}, ${i.id_impresso ?? i.colecao ?? ''}, ${i.quantidade} no estoque. Abrir ficha`);
   return el('li', {}, b);
 }
 function tabela(l) {
-  const cab = ['', 'Pokémon', 'Qtd.', 'ID da carta', 'Coleção', 'Artista', 'Versão', 'Caixa', 'Seu preço', 'Ref. estrangeira'];
+  const cab = ['', 'Pokémon', 'Qtd.', 'ID da carta', 'Coleção', 'Artista', 'Versão', 'Caixa', 'Preço'];
   const td = (t, num) => el('td', { textContent: t ?? '', className: num ? 'num' : '' });
-  return el('div', { className: 'tabela cartao misto' }, el('table', {}, el('thead', {}, el('tr', {}, ...cab.map((t, k) => el('th', { textContent: t, className: k === 2 || k > 7 ? 'num' : '' })))),
+  return el('div', { className: 'tabela cartao misto' }, el('table', {}, el('thead', {}, el('tr', {}, ...cab.map((t, k) => el('th', { textContent: t, className: k === 2 || k === 8 ? 'num' : '' })))),
     el('tbody', {}, ...l.map(i => el('tr', {}, el('td', {}, imagemDoItem(i)), el('td', {}, el('button', { textContent: i.nome, onclick: () => abreFicha(i.id) })),
-      td(inteiro(i.quantidade), true), td(i.id_impresso), td(i.colecao), td(i.artista), td(versao(i)), td(i.local), td(i.preco == null ? '' : reais(i.preco), true), marcaRef(td(refs.has(i.id) ? reais(refs.get(i.id).valor_brl) : '', true), i, true))))));
+      td(inteiro(i.quantidade), true), td(i.id_impresso), td(i.colecao), td(i.artista), td(versao(i)), td(i.local), pintaPreco(td('', true), i))))));
 }
 let espera;
 $('q').oninput = () => { clearTimeout(espera); espera = setTimeout(volta, 150); };
