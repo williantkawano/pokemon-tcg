@@ -1,6 +1,6 @@
 # Dieiqui TCG: estoque da loja
 
-Aplicativo para ver e editar o estoque guardado no Supabase, no celular e no computador. As imagens vêm do catálogo gratuito [TCGdex](https://tcgdex.dev). O layout de fichário é em rosa-coral e azul-ciano.
+Aplicativo para ver e editar o estoque guardado no Supabase, no celular e no computador. As imagens vêm do catálogo gratuito [TCGdex](https://tcgdex.dev). O layout de fichário é em rosa-coral e azul-ciano, com cartões de triângulos.
 
 Este repositório é público. Ele tem só o código: nenhuma carta, custo ou senha.
 
@@ -48,7 +48,7 @@ Para não digitar o endereço e a chave em cada aparelho, preencha o `config.js`
 - **Pendentes** é uma lista de tarefas. A carta continua na aba dela e sai de Pendentes quando ganha um preço, seu ou do catálogo. As cartas chinesas não existem no catálogo, então sempre começam aqui.
 - **Cartas que nunca tiveram preço** são consultadas sozinhas quando o aplicativo abre.
 - **Referência estrangeira** vem da TCGdex: média de 30 dias do Cardmarket (Europa, euro) ou, na falta dela, preço de mercado do TCGplayer (Estados Unidos, dólar). Não é o preço do Brasil, não separa idioma nem estado e nunca muda o seu preço sozinha.
-- **Preço nos cartões e na lista:** é o seu. Se você ainda não definiu um, aparece a referência estrangeira, em azul. O lucro previsto usa só os preços que você definiu.
+- **Preço nos cartões e na lista:** é o seu. Se você ainda não definiu um, aparece a referência estrangeira: com "ref." ao lado do preço nos cartões e em azul na lista. O lucro previsto usa só os preços que você definiu.
 - **Ordenar por preço** usa o valor que aparece no cartão. Quem não tem preço fica no fim, nos dois sentidos.
 - **Cotação:** Banco Central, última venda publicada. Se ele não responder, o aplicativo usa o Frankfurter. A ficha mostra a cotação e a data usadas.
 - **Gráfico:** a quantidade vem das movimentações e o preço vem das referências guardadas em cada dia. Nada é estimado. A linha começa no primeiro registro e na primeira referência. Com um dia só, aparece apenas um ponto. Em dia sem consulta, vale a última referência conhecida. Uma subida do valor pode ser só uma carta que ganhou referência: passe o dedo ou o mouse para ver quantos itens entraram na conta. Com dezenas de milhares de referências, será melhor passar essa soma para o Supabase.
@@ -90,12 +90,14 @@ O plano grátis não faz backup. Use `7-Backup-da-nuvem.cmd`, na pasta `estoque-
 | `supabase/3-app.sql` | Funções que o aplicativo usa para gravar, e a liberação do seu login |
 | `supabase/4-precos-diarios.sql` | Rotina que atualiza a referência estrangeira todo dia. Rode uma vez no SQL Editor, depois do 3 |
 | `supabase/5-fotos.sql` | Imagens de outros catálogos e fotos suas, para cartas sem imagem no TCGdex. Rode uma vez no SQL Editor, depois do 3 |
-| `vendor/` | Biblioteca do Supabase 2.121.0 e fonte Figtree, com as licenças |
+| `facetas.svg` | Fundo de triângulos dos cartões |
+| `vendor/` | Biblioteca do Supabase 2.121.0 e fontes Figtree e Oxanium, com as licenças |
 
 ## Trocar o nome, o logo e as cores
 
 - **Logo:** substitua o arquivo `logo.svg` por outro com o mesmo nome, quadrado. O atual é um desenho provisório inspirado no Jake, de Hora de Aventura, personagem da Cartoon Network. Troque antes de usar a marca em uma loja pública.
 - **Nome:** "Dieiqui TCG" é provisório. Está no `index.html` (título e cabeçalho) e no `app.webmanifest`.
-- **Cores:** primeiras linhas do `estilo.css`.
+- **Cores:** primeiras linhas do `estilo.css`. O mosaico de triângulos dos cartões tem as cores dentro do `facetas.svg`.
+- **Cartões:** desenho Facetas, escolhido em 29/12/2026: fundo de triângulos em coral e azul, etiquetas inclinadas, carta com canto redondo e preço em uma faixa coral. A fonte é a Oxanium. As regras ficam no `estilo.css`, na parte "Fichário".
 
 Projeto pessoal, sem vínculo com a Nintendo, a Creatures, a GAME FREAK ou a The Pokémon Company.

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 135 250" preserveAspectRatio="none">
+  <!-- Fundo dos cartões: mosaico de triângulos em coral e azul. A parte de baixo fica atrás do texto. -->
+  <g stroke-width=".6">
+    <path d="M0 0H60L26 58z" fill="#f28ba0" stroke="#f28ba0"/>
+    <path d="M60 0H135L96 44z" fill="#f7b3c0" stroke="#f7b3c0"/>
+    <path d="M60 0L96 44 26 58z" fill="#fbd0d9" stroke="#fbd0d9"/>
+    <path d="M135 0V92L96 44z" fill="#e8738b" stroke="#e8738b"/>
+    <path d="M0 0L26 58 0 120z" fill="#fbc3ce" stroke="#fbc3ce"/>
+    <path d="M26 58L96 44 70 140z" fill="#e6dcee" stroke="#e6dcee"/>
+    <path d="M96 44L135 92 70 140z" fill="#c9dff0" stroke="#c9dff0"/>
+    <path d="M0 120L26 58 70 140z" fill="#dfe9f6" stroke="#dfe9f6"/>
+    <path d="M135 92V182L70 140z" fill="#8fcfe6" stroke="#8fcfe6"/>
+    <path d="M0 120L70 140 0 196z" fill="#a9daec" stroke="#a9daec"/>
+    <path d="M0 196L70 140 135 182V250H0z" fill="#73c2df" stroke="#73c2df"/>
+  </g>
+</svg>
