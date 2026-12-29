@@ -143,6 +143,7 @@ async function buscaCotacoes() {
   if (!(c.EUR.v > 0 && c.USD.v > 0)) throw new Error('A cotação veio inválida. Tente mais tarde.');
   c.lido = Date.now(); guarda.por('cotacoes', c); return c;
 }
+/* A rotina diária repete esta regra em supabase/4-precos-diarios.sql. Se mudar aqui, mude lá. */
 function precoDeFora(carta, acabamento) {
   const cm = carta?.pricing?.cardmarket ?? {}, tp = carta?.pricing?.tcgplayer ?? {}, v = carta?.variants ?? {};
   /* Quando a carta existe também na versão normal, o preço da brilhante vem nos campos "-holo". */
@@ -202,9 +203,11 @@ function mostraRef(i) { for (const e of document.querySelectorAll(`[data-preco="
 function totalRef() {
   const l = doPainel().filter(i => refs.has(i.id)), t = l.reduce((s, i) => s + i.quantidade * refs.get(i.id).valor_brl, 0);
   const eur = l.map(i => refs.get(i.id)).filter(r => r.moeda === 'EUR').sort((a, b) => a.consultado_em < b.consultado_em ? 1 : -1)[0];
+  const ultima = l.map(i => refs.get(i.id).consultado_em).sort((a, b) => Date.parse(a) - Date.parse(b)).at(-1);
   $('r-total').textContent = l.length ? reais(t) : '–';
   $('r-nota').textContent = [l.length && 'Preço em azul é a referência estrangeira, usada quando falta o seu preço.',
     eur && `Euro a R$ ${mostraValor(eur.cotacao)} em ${dataCurta(eur.cotacao_em)}.`,
+    ultima && `Última consulta: ${new Date(ultima).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}.`,
     semTabela && 'Ainda sem histórico: rode de novo o arquivo supabase/3-app.sql.'].filter(Boolean).join(' ');
 }
 /* Atualiza sozinho o que está na tela e passou de 24 horas. O resto espera o botão. */
