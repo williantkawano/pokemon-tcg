@@ -455,7 +455,7 @@ $('baixar').onclick = () => {
 
 /* ---------- Gráfico: quantidade e referência estrangeira ao longo do tempo ----------
    Quantidade: soma das movimentações. Preço: última referência conhecida de cada item naquele dia, vezes a quantidade.
-   Nada é estimado: antes do primeiro registro não há barra, e antes da primeira referência não há linha. */
+   Nada é estimado: a linha começa no primeiro registro e na primeira referência. */
 let dadosGrafico = null, vezGrafico = 0, periodo = { por: guarda.ler('periodo') || 'dia', de: null, ate: null };
 const PERIODOS = { dia: 'Dia', mes: 'Mês', ano: 'Ano' };
 if (!Object.hasOwn(PERIODOS, periodo.por)) periodo.por = 'dia';
@@ -502,25 +502,24 @@ const nomeCurto = d => periodo.por === 'ano' ? d.slice(0, 4) : periodo.por === '
 const nomeLongo = d => periodo.por === 'dia' ? diaBr(d) : `${nomeCurto(d)}, até ${diaBr(d)}`;
 const compacto = v => v >= 1e4 ? v.toLocaleString('pt-BR', { notation: 'compact', maximumFractionDigits: 1 }) : v.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
 const svg = (tag, attrs = {}, ...filhos) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); e.append(...filhos.filter(f => f != null)); return e; };
-/* Um gráfico: barras para a quantidade, linha para o preço. Os dois usam as mesmas datas. */
-function plota(l, campo, barras, formata, largura) {
+/* Um gráfico de linha com a área preenchida. O de quantidade e o de preço usam as mesmas datas. */
+function plota(l, campo, formata, largura) {
   const alt = 118, esq = 40, dir = 14, topo = 18, base = alt - 18, max = Math.max(0, ...l.map(p => p[campo] ?? 0)) || 1;
-  const bruto = max / 3, pot = 10 ** Math.floor(Math.log10(bruto)), passo = Math.max([1, 2, 5, 10].find(k => k * pot >= bruto) * pot, barras ? 1 : 0), teto = Math.ceil(max / passo - 1e-9) * passo;
+  const bruto = max / 3, pot = 10 ** Math.floor(Math.log10(bruto)), passo = Math.max([1, 2, 5, 10].find(k => k * pot >= bruto) * pot, campo === 'qtd' ? 1 : 0), teto = Math.ceil(max / passo - 1e-9) * passo;
   const faixa = (largura - esq - dir) / l.length, x = k => esq + faixa * (k + .5), y = v => base - v / teto * (base - topo);
-  const s = svg('svg', { width: largura, height: alt, viewBox: `0 0 ${largura} ${alt}`, class: barras ? 'g-qtd' : 'g-preco', role: 'img', tabindex: 0 });
+  const s = svg('svg', { width: largura, height: alt, viewBox: `0 0 ${largura} ${alt}`, class: campo === 'qtd' ? 'g-qtd' : 'g-preco', role: 'img', tabindex: 0 });
   for (let v = 0; v <= teto + passo / 2; v += passo) s.append(svg('line', { x1: esq, x2: largura - dir, y1: y(v), y2: y(v), class: 'g-grade' }), svg('text', { x: esq - 6, y: y(v) + 3, class: 'g-eixo', 'text-anchor': 'end' }, compacto(v)));
   const salto = Math.ceil(l.length / Math.max(1, Math.floor((largura - esq - dir) / 58)));
   l.forEach((p, k) => { if ((l.length - 1 - k) % salto === 0) s.append(svg('text', { x: x(k), y: alt - 5, class: 'g-eixo', 'text-anchor': 'middle' }, nomeCurto(p.dia))); });
   s.append(svg('line', { class: 'g-guia', y1: topo, y2: base, x1: -9, x2: -9 }));
   const vale = l.map((p, k) => [k, p[campo]]).filter(p => p[1] != null);
-  if (barras) {
-    const w = Math.max(1, Math.min(24, faixa - 2));
-    for (const [k, v] of vale) if (v > 0) { const h = base - y(v), q = Math.min(4, w / 2, h); s.append(svg('path', { class: 'g-barra', 'data-k': k, d: `M${x(k) - w / 2} ${base}v${-(h - q)}q0 ${-q} ${q} ${-q}h${w - 2 * q}q${q} 0 ${q} ${q}v${h - q}z` })); }
-  } else {
-    if (vale.length > 1) s.append(svg('path', { class: 'g-linha', d: 'M' + vale.map(([k, v]) => `${x(k)} ${y(v)}`).join('L') }));
-    /* Com pouco espaço, só o último ponto aparece; os outros surgem ao tocar. */
-    for (const [k, v] of vale) s.append(svg('circle', { class: 'g-ponto' + (faixa < 18 && k !== l.length - 1 ? ' g-some' : ''), 'data-k': k, cx: x(k), cy: y(v), r: 4 }));
+  if (vale.length > 1) {
+    const linha = vale.map(([k, v]) => `${x(k)} ${y(v)}`).join('L'), id = 'g-fundo-' + campo;
+    s.append(svg('defs', {}, svg('linearGradient', { id, x1: 0, y1: 0, x2: 0, y2: 1 }, svg('stop', { offset: 0, class: 'g-forte' }), svg('stop', { offset: 1, class: 'g-fraco' }))),
+      svg('path', { class: 'g-area', fill: `url(#${id})`, d: `M${x(vale[0][0])} ${base}L${linha}L${x(vale.at(-1)[0])} ${base}z` }), svg('path', { class: 'g-linha', d: 'M' + linha }));
   }
+  /* Com pouco espaço, só o último ponto aparece; os outros surgem ao tocar. */
+  for (const [k, v] of vale) s.append(svg('circle', { class: 'g-ponto' + (faixa < 30 && k !== l.length - 1 ? ' g-some' : ''), 'data-k': k, cx: x(k), cy: y(v), r: 4 }));
   if (vale.length) { const [k, v] = vale.at(-1), t = formata(v), meio = t.length * 3.2; s.append(svg('text', { x: Math.min(x(k), largura - 2 - meio), y: y(v) - 8, class: 'g-valor', 'text-anchor': 'middle' }, t)); }
   return { s, x, faixa, esq };
 }
@@ -536,7 +535,7 @@ async function desenhaGrafico() {
   const aviso = demais ? 'O período tem mais de 400 dias. Escolha datas mais próximas ou agrupe por mês.' : !inicio ? 'Ainda não há movimentações com esses filtros.' : !l.length ? `Não há registros nesse período. Eles começam em ${diaBr(inicio)}.` : '';
   if (aviso) return alvo.replaceChildren(el('p', { textContent: aviso }));
   const caixa = el('div', { className: 'graficos' }), dica = el('div', { className: 'g-dica', hidden: true }), lado = alvo.clientWidth >= 700, largura = Math.max(240, lado ? (alvo.clientWidth - 16) / 2 : alvo.clientWidth), temPreco = l.some(p => p.preco != null);
-  const gs = [plota(l, 'qtd', true, inteiro, largura)]; if (temPreco) gs.push(plota(l, 'preco', false, reais, largura));
+  const gs = [plota(l, 'qtd', inteiro, largura)]; if (temPreco) gs.push(plota(l, 'preco', reais, largura));
   gs[0].s.setAttribute('aria-label', `Quantidade em estoque de ${diaBr(l[0].dia)} a ${diaBr(l.at(-1).dia)}. No fim: ${inteiro(l.at(-1).qtd)}. Use as setas para ver cada data.`);
   gs[1]?.s.setAttribute('aria-label', `Referência estrangeira de ${diaBr(l[0].dia)} a ${diaBr(l.at(-1).dia)}. No fim: ${l.at(-1).preco == null ? 'sem dado' : reais(l.at(-1).preco)}. Use as setas para ver cada data.`);
   let foco = -1;
