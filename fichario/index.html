@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: https://assets.tcgdex.net https://images.scrydex.com; connect-src https://*.supabase.co https://api.tcgdex.net; form-action 'none'; base-uri 'none'">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#FCE7EC">
+<title>Fichários, Dieiqui TCG</title>
+<link rel="icon" href="../logo.svg?v=25">
+<link rel="stylesheet" href="../estilo.css?v=25">
+<link rel="stylesheet" href="../facetas.css?v=25">
+<link rel="stylesheet" href="../publico/publico.css?v=25">
+<link rel="stylesheet" href="fichario.css?v=25">
+</head>
+<body class="publico">
+<header><div class="w">
+  <h1 class="marca"><img src="../logo.svg?v=25" alt="" width="28" height="28"><span>Dieiqui <b>TCG</b></span></h1>
+  <nav id="nav" aria-label="Partes do site"></nav>
+  <button id="minha-conta" class="ciano" hidden>Minha conta</button>
+</div></header>
+
+<main id="t-conta" class="w conta" hidden>
+  <section id="apresenta"><div>
+    <h2>Monte o seu fichário de Pokémon TCG</h2>
+    <p>Escolha folhas de 3×3, 4×3 ou 4×4, coloque as cartas em cada bolso e marque as que você já tem e as que ainda procura.</p>
+  </div></section>
+</main>
+
+<main id="t-parte" class="w" hidden>
+  <section id="lista-ficharios">
+    <div class="topo-parte"><h2>Meus fichários</h2><button id="novo" class="forte">Novo fichário</button></div>
+    <ul id="capas"></ul>
+  </section>
+  <section id="fichario" hidden>
+    <div class="topo-parte">
+      <button id="voltar" class="ciano"><span aria-hidden="true">‹</span>Meus fichários</button>
+      <h2 id="f-nome"></h2><p id="f-totais"></p>
+      <button id="f-editar" class="ciano">Editar</button>
+    </div>
+    <p id="movendo" class="informe" hidden><span></span><button id="m-cancelar" class="link">Cancelar</button></p>
+    <div id="folhas"></div>
+    <div class="cartao misto virar">
+      <button id="v-antes" aria-label="Folha anterior">‹</button><p id="v-onde" role="status"></p><button id="v-depois" aria-label="Próxima folha">›</button>
+      <span class="folhas-acoes"><button id="mais-folha" class="ciano">Nova folha</button><button id="menos-folha">Tirar última folha</button></span>
+    </div>
+  </section>
+</main>
+
+<dialog id="d-ficha" aria-labelledby="df-titulo"><form>
+  <div class="barra"><h2 id="df-titulo"></h2><button type="button" class="ciano" data-fecha>Fechar</button></div>
+  <label>Nome<input name="nome" required maxlength="60" placeholder="Meus Eevees" autocomplete="off"></label>
+  <fieldset class="formatos"><legend>Tamanho da folha</legend>
+    <label><input type="radio" name="formato" value="3x3" required checked><i class="mini m3x3"></i>3×3<small>9 cartas</small></label>
+    <label><input type="radio" name="formato" value="4x3"><i class="mini m4x3"></i>4×3<small>12 cartas</small></label>
+    <label><input type="radio" name="formato" value="4x4"><i class="mini m4x4"></i>4×4<small>16 cartas</small></label></fieldset>
+  <p id="df-nota" class="suave" hidden>Ao mudar o tamanho, as cartas seguem na mesma ordem, mas podem trocar de folha.</p>
+  <fieldset class="cores"><legend>Cor</legend></fieldset>
+  <div class="botoes"><button class="forte" id="df-ok"></button><button type="button" id="df-apagar" hidden></button></div>
+  <p class="aviso" role="alert"></p>
+</form></dialog>
+
+<dialog id="d-busca" aria-labelledby="db-titulo">
+  <div class="barra"><h2 id="db-titulo"></h2><button class="ciano" data-fecha>Pronto</button></div>
+  <div class="situacao alterna rosa" id="db-situacao" role="group" aria-label="Situação das cartas que você colocar"><button data-s="procuro">Procuro</button><button data-s="tenho">Já tenho</button></div>
+  <div class="busca-cartas">
+    <label>Número ou nome<input id="db-texto" autocomplete="off" placeholder="63/165, 63 ou Clefairy"></label>
+    <label>Coleção<select id="db-colecao"><option value="">Todas</option></select></label>
+  </div>
+  <p id="db-msg" class="suave" role="status"></p>
+  <ul id="db-achados"></ul>
+</dialog>
+
+<dialog id="d-carta" aria-labelledby="dc-nome">
+  <div class="barra"><h2 id="dc-nome"></h2><button class="ciano" data-fecha>Fechar</button></div>
+  <div class="carta-aberta"><div id="dc-img"></div><div>
+    <p id="dc-info" class="suave"></p>
+    <div class="situacao alterna rosa" id="dc-situacao" role="group" aria-label="Situação desta carta"><button data-s="procuro">Procuro</button><button data-s="tenho">Já tenho</button></div>
+    <div class="botoes"><button class="ciano" id="dc-mover">Mover para outro bolso</button><button class="ciano" id="dc-trocar">Trocar por outra carta</button><button id="dc-tirar">Tirar do bolso</button></div>
+  </div></div>
+</dialog>
+<dialog id="d-conta" aria-label="Minha conta"></dialog>
+<div id="recado" role="status"></div>
+<script src="../config.js"></script>
+<script src="../vendor/supabase.js"></script>
+<script src="../comum.js?v=25"></script>
+<script src="../publico/base.js?v=25"></script>
+<script src="fichario.js?v=25"></script>
+</body>
+</html>
