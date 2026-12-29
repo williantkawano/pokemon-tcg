@@ -118,31 +118,67 @@ function foto(id) {
   }
   return fotos.get(id);
 }
-/* Segundo catálogo, o Scrydex, para coleções que no TCGdex estão sem imagem. Ele permite usar o endereço das imagens direto.
-   A Coleção Clássica de 30 Anos usa lá o número original de cada carta. */
-const SCRYDEX = { M2a: 'm2a_ja', PMCG2: 'base2_ja', mep: 'mep', svp: 'svp', smp: 'smp', 'swsh4.5sv': 'swsh45sv', 'swsh12.5gg': 'swsh12pt5gg', '2021swsh': 'mcd21', '30th-c': 'me55c' };
-const CLASSICAS = '4 5 11 11g 18 19 25 33 41 43 47 50 57 58 69 85 89 94 99 100 101 106p 106m 106 108 114 123 138 149 203'.split(' ');
-function noScrydex(id) {
-  const c = colecaoDaCarta(id), n = id.slice(c.length + 1).replace(/^0+(?=\d)/, ''), colecao = Object.hasOwn(SCRYDEX, c) && SCRYDEX[c], numero = c === '30th-c' ? CLASSICAS[n - 1] : n;
-  return colecao && numero && `https://images.scrydex.com/pokemon/${colecao}-${numero}`;
+/* Segundo catálogo, o Scrydex, usado sempre que o TCGdex está sem a imagem. Ele permite usar o endereço das imagens direto.
+   O endereço sai do código da carta: quase todas as coleções seguem uma regra, e as exceções estão nestas listas. */
+const SCRYDEX = { 'swsh10.5': 'pgo', 'sv10.5b': 'zsv10pt5', 'sv10.5w': 'rsv10pt5', '30th': 'me55', '30th-c': 'me55c', cel25cc: 'cel25c', fut2020: 'fut20', hgssp: 'hsp', bog: 'bp', lc: 'base6',
+  PMCG1: 'base1_ja', PMCG2: 'base2_ja', PMCG3: 'base3_ja', PMCG4: null, PMCG5: 'gym1_ja', PMCG6: 'gym2_ja', web1: 'web1_ja',
+  'tk-ex-latia': 'tk1a', 'tk-ex-latio': 'tk1b', 'tk-ex-p': 'tk2a', 'tk-ex-m': 'tk2b', 'tk-dp-m': 'tk3a', 'tk-dp-l': 'tk3b', 'tk-hs-r': 'tk4a', 'tk-hs-g': 'tk4b', 'tk-bw-z': 'tk5a', 'tk-bw-e': 'tk5b',
+  'tk-xy-sy': 'tk6a', 'tk-xy-n': 'tk6b', 'tk-xy-w': 'tk7a', 'tk-xy-b': 'tk7b', 'tk-xy-latio': 'tk8a', 'tk-xy-latia': 'tk8b', 'tk-xy-su': 'tk9a', 'tk-xy-p': 'tk9b', 'tk-sm-l': 'tk10a', 'tk-sm-r': 'tk10b' };
+/* Estas coleções comemorativas usam lá o número original de cada carta. */
+const NUMEROS = { '30th-c': '4 5 11 11g 18 19 25 33 41 43 47 50 57 58 69 85 89 94 99 100 101 106p 106m 106 108 114 123 138 149 203'.split(' '),
+  cel25cc: '2_A 4_A 15_A1 73_A 8_A 15_A2 15_A3 24_A 20_A 66_A 9_A 86_A 88_A 93_A 17_A 15_A4 109_A 145_A 107_A 113_A 114_A 54_A 97_A 76_A 60_A'.split(' ') };
+function colecaoNoScrydex(c) {
+  if (Object.hasOwn(SCRYDEX, c)) return SCRYDEX[c];
+  if (/^(P-A|[AB]\d)/.test(c)) return null; /* jogo de celular */
+  if (/^20\d\d/.test(c)) return 'mcd' + c.slice(2, 4); /* McDonald's */
+  if (/^[A-Z]/.test(c)) return c.toLowerCase().replace('-', '').replace('+', 'p') + '_ja'; /* japonesas */
+  if (/^(sm|swsh(?!12))/.test(c)) return c.replace('.', '');
+  return c.replace(/^(sv|me)0(?=\d)/, '$1').replace('.', 'pt');
 }
-const noTamanho = (u, tamanho) => u && `${u}/${u.startsWith('https://images.scrydex.com/') ? tamanho === 'high' ? 'large' : 'small' : tamanho + '.webp'}`;
+function noScrydex(id) {
+  const c = colecaoDaCarta(id), n = id.slice(c.length + 1), colecao = colecaoNoScrydex(c), numero = Object.hasOwn(NUMEROS, c) ? NUMEROS[c][n.replace(/\D/g, '') - 1] : n.replace(/^0+(?=\d)/, '');
+  return colecao && numero && /^[\w.-]+$/.test(colecao + numero) ? `https://images.scrydex.com/pokemon/${colecao}-${numero}` : null;
+}
+const doScrydex = u => u.startsWith('https://images.scrydex.com/');
+/* O "?c=1" evita reaproveitar uma cópia antiga, que o navegador não deixa conferir. */
+const noTamanho = (u, tamanho) => u && `${u}/${doScrydex(u) ? (tamanho === 'high' ? 'large' : 'small') + '?c=1' : tamanho + '.webp'}`;
+/* Quando não tem a carta, o Scrydex responde com o verso de uma carta. Aqui comparamos com esse verso, para não mostrar como se fosse a imagem certa. */
+const versos = new Map();
+function amostra(img) {
+  const c = el('canvas', { width: 4, height: 4 }), x = c.getContext('2d', { willReadFrequently: true });
+  x.drawImage(img, 0, 0, 4, 4); return x.getImageData(0, 0, 4, 4).data;
+}
+function verso(u) {
+  const v = `https://images.scrydex.com/pokemon/naoexiste${/_ja-/.test(u) ? '_ja' : ''}-1/${u.split('/').at(-1)}`;
+  if (!versos.has(v)) {
+    const p = new Promise((ok, erro) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => { try { ok(amostra(i)); } catch (e) { erro(e); } }; i.onerror = erro; i.src = v; });
+    p.catch(() => versos.delete(v)); versos.set(v, p);
+  }
+  return versos.get(v);
+}
+async function ehVerso(img, u) {
+  try { const [a, b] = [amostra(img), await verso(u)]; return a.every((x, k) => Math.abs(x - b[k]) <= 4); } catch { return false; }
+}
 const imagemOk = u => typeof u === 'string' && (/^https:\/\/(assets\.tcgdex\.net|images\.scrydex\.com)\//.test(u) || FOTO.test(u));
-/* Quadro da imagem: mostra o nome até a imagem carregar, e continua com ele se não houver imagem. */
+/* Quadro da imagem: mostra o nome até a imagem carregar, e continua com ele se não houver imagem. "pronto" diz se achou. */
 function quadro(legenda, fontes, logo) {
   const q = el('div', { className: 'img' + (logo ? ' logo' : '') }, el('span', { textContent: legenda }));
-  (async () => {
+  q.pronto = (async () => {
     for (const f of fontes) {
       let u; try { u = await f(); } catch { continue; }
       if (!imagemOk(u)) continue;
       const img = el('img', { alt: '', loading: 'lazy', decoding: 'async' });
+      if (doScrydex(u)) img.crossOrigin = 'anonymous';
       const deu = await new Promise(ok => { img.onload = () => ok(true); img.onerror = () => ok(false); img.src = u; q.append(img); });
-      if (deu) { img.classList.add('ok'); if (!logo) q.querySelector('span').textContent = ''; return; }
+      if (deu && !(doScrydex(u) && await ehVerso(img, u))) { img.classList.add('ok'); if (!logo) q.querySelector('span').textContent = ''; return true; }
       img.remove();
     }
+    q.classList.add('vazio'); return false;
   })();
   return q;
 }
+/* Imagem de uma carta achada na busca: primeiro o TCGdex, depois o Scrydex. */
+const doCatalogo = (c, tamanho) => [() => noTamanho(c.image, tamanho), () => noTamanho(noScrydex(c.id), tamanho)];
 function imagemDoItem(i, tamanho = 'low') {
   const legenda = i.nome + (i.id_impresso ? `\n${i.id_impresso}` : '');
   const minha = i.carta_id && comFoto.has(i.carta_id) ? [() => foto(i.carta_id)] : [], externa = i.carta_id ? [() => noTamanho(externas.get(i.carta_id), tamanho)] : [];
@@ -432,10 +468,10 @@ function painel() {
   $('n-itens').textContent = plural(vivos.length, 'item diferente', 'itens diferentes') + (!produtos && selados.length ? `, com ${plural(soma(selados, i => i.quantidade), 'selado', 'selados')} à parte` : '');
   totalRef(); abas();
 }
-/* As três cartas de maior preço, pelo valor que aparece no cartão. */
+/* As dez cartas de maior preço, pelo valor que aparece no cartão. */
 let chaveTopo = '';
 function maisValiosas() {
-  const l = doPainel().filter(i => precoVisto(i) > 0).sort((a, b) => precoVisto(b) - precoVisto(a) || b.id - a.id).slice(0, 3), chave = l.map(i => i.id + i.nome).join();
+  const l = doPainel().filter(i => precoVisto(i) > 0).sort((a, b) => precoVisto(b) - precoVisto(a) || b.id - a.id).slice(0, 10), chave = l.map(i => i.id + i.nome).join();
   $('b-topo').hidden = !l.length;
   if (chave === chaveTopo) { for (const i of l) mostraRef(i); return; }
   chaveTopo = chave;
@@ -732,9 +768,35 @@ aoEnviar($('f-mover'), async f => {
 });
 /* Foto da carta: recorta no formato da carta, reduz e guarda. Vale para todas as versões dela. */
 function mostraFoto() {
-  const i = item(), tem = comFoto.has(i.carta_id); $('d-img').replaceChildren(imagemDoItem(i, 'high'));
+  const i = item(), tem = comFoto.has(i.carta_id), q = imagemDoItem(i, 'high'), carta = i.tipo === 'carta' && i.carta_id; $('d-img').replaceChildren(q);
   $('d-foto').hidden = i.tipo !== 'carta' || !i.carta_id; $('d-foto-por').textContent = tem ? 'Trocar foto' : 'Usar minha foto'; $('d-foto-tirar').hidden = !tem;
+  /* Sem imagem nos dois catálogos: procura sozinho cartas com o mesmo nome, para você tocar na que tem o mesmo desenho. */
+  buscaImagem++; $('d-procura').hidden = true; $('d-achados').replaceChildren(); $('d-trocar').hidden = !carta || tem || !externas.has(i.carta_id);
+  if (carta) q.pronto.then(achou => { if (!achou && $('d-img').firstChild === q) procuraImagem(i.nome); });
 }
+let buscaImagem = 0, esperaImagem;
+async function procuraImagem(nome) {
+  const vez = ++buscaImagem, i = item(), s = nome.replace(/\(.*$/, '').trim(), diz = t => { $('d-achados-msg').textContent = t; };
+  $('d-procura').hidden = false; $('d-trocar').hidden = true; if (document.activeElement !== $('d-procura-nome')) $('d-procura-nome').value = s;
+  $('d-achados').replaceChildren(); if (s.length < 3) return diz('Digite o nome da carta.');
+  diz('Procurando…');
+  try {
+    const l = (await Promise.all(['en', 'pt'].map(l => tcgdex(`${l}/cards?name=${encodeURIComponent(s)}`)))).flatMap(x => x ?? []);
+    if (vez !== buscaImagem || i !== item()) return;
+    const vistas = new Set(), r = l.filter(c => colecaoNoScrydex(colecaoDaCarta(c.id)) && !vistas.has(c.id) && vistas.add(c.id)).reverse().slice(0, 150);
+    diz(r.length ? 'Toque na carta com o mesmo desenho da sua.' : 'Nenhuma carta com esse nome. Tente o nome em inglês.');
+    $('d-achados').replaceChildren(...r.map(c => {
+      const q = quadro(c.name, doCatalogo(c, 'low')), li = el('li', {}, el('button', { type: 'button', title: `${c.name}, ${c.id}`, onclick: () => {
+        const u = q.querySelector('img.ok')?.src; if (!u) return;
+        const imagem = u.replace(/\/(low\.webp|small\?c=1)$/, '');
+        gravaFoto(async id => { tira(await sb.from('fotos_cartas').upsert({ carta_id: id, imagem, atualizado_em: new Date().toISOString() })); externas.set(id, imagem); }, 'Imagem guardada no Supabase.');
+      } }, q));
+      q.pronto.then(ok => ok || li.remove()); return li;
+    }));
+  } catch (e) { if (vez === buscaImagem) diz(explicaCatalogo(e)); }
+}
+$('d-trocar').onclick = () => procuraImagem(item().nome);
+$('d-procura-nome').oninput = () => { buscaImagem++; clearTimeout(esperaImagem); esperaImagem = setTimeout(() => $('d').open && procuraImagem($('d-procura-nome').value), 400); };
 const FALTA_FOTOS = 'Falta preparar as fotos: rode o arquivo supabase/5-fotos.sql no SQL Editor e recarregue a página.';
 async function reduz(arquivo) {
   let b; try { b = await createImageBitmap(arquivo); } catch { throw new Error('Não consegui abrir esta imagem. Use uma foto JPG ou PNG.'); }
@@ -822,7 +884,7 @@ async function procura() {
     if (vez !== busca) return;
     diz(!r.length ? 'Nenhuma carta encontrada. Confira o número, ou use Fora do catálogo.' : r.length > 60 ? `${inteiro(r.length)} cartas encontradas. Estas são as 60 primeiras: escolha a coleção para reduzir.` : r.length === 1 ? 'Encontrei esta carta.' : 'Qual destas?');
     if (r.length === 1) return escolhe(r[0]);
-    $('c-achados').replaceChildren(...r.slice(0, 60).map(c => el('li', {}, el('button', { className: 'carta', onclick: () => escolhe(c) }, quadro(c.name, [() => c.image && c.image + '/low.webp']), el('b', { textContent: c.name }), el('small', { textContent: `${c.localId} · ${c.colecao}` })))));
+    $('c-achados').replaceChildren(...r.slice(0, 60).map(c => el('li', {}, el('button', { className: 'carta', onclick: () => escolhe(c) }, quadro(c.name, doCatalogo(c, 'low')), el('b', { textContent: c.name }), el('small', { textContent: `${c.localId} · ${c.colecao}` })))));
   } catch (e) { diz(explicaCatalogo(e)); }
 }
 let esperaBusca;
@@ -841,7 +903,7 @@ async function escolhe(c) {
       id_impresso: [s?.abbreviation?.official, d.localId + (of && /^\d+$/.test(d.localId) ? '/' + String(of).padStart(3, '0') : '')].filter(Boolean).join(' '),
       detalhe: d };
     const e = nf.elements, x = escolhida; e.acabamento.value = v.normal ? 'Normal' : v.holo ? 'Holo' : v.reverse ? 'Reverse' : 'Normal'; e.quantidade.value = 1; e.custo.value = e.preco.value = '';
-    $('nv-carta').replaceChildren(quadro(x.nome, [() => d.image && d.image + '/high.webp']), el('p', {}, el('b', { textContent: x.nome })), el('p', { textContent: `${x.id_impresso}, ${x.colecao}` }), el('p', { textContent: x.artista ? `Artista: ${x.artista}` : 'O catálogo não informa o artista. Você pode preencher depois, na ficha.' }));
+    $('nv-carta').replaceChildren(quadro(x.nome, doCatalogo(d, 'high')), el('p', {}, el('b', { textContent: x.nome })), el('p', { textContent: `${x.id_impresso}, ${x.colecao}` }), el('p', { textContent: x.artista ? `Artista: ${x.artista}` : 'O catálogo não informa o artista. Você pode preencher depois, na ficha.' }));
     $('c-achados').replaceChildren(); $('c-msg').textContent = ''; nf.querySelector('.aviso').textContent = ''; nf.hidden = false; total(); e.quantidade.focus(); e.quantidade.select();
   } catch (e) { if (vez === busca) $('c-msg').textContent = explicaCatalogo(e); }
 }
@@ -876,11 +938,14 @@ aoEnviar(nf, async e => {
     if (itens.some(i => i.sku.split('~')[0] === 'lote-' + cod)) throw new Error(`O lote ${cod} já existe. Abra a ficha dele para somar cartas.`);
     Object.assign(d, { nome: `Lote ${cod}`, colecao: col?.name ?? 'Várias coleções', sku: 'lote-' + cod });
   }
+  const semImagem = modoAtual === 'mao' || modoAtual === 'carta' && !!$('nv-carta').querySelector('.vazio');
   const id = tira(await sb.rpc('app_registrar', { dados: d }));
   await reler(c => c.eq('id', id));
   recado(`${d.nome}: ${inteiro(d.quantidade)} ${d.quantidade === 1 ? 'unidade adicionada' : 'unidades adicionadas'}.`);
   e.quantidade.value = 1; for (const k of ['custo', 'preco', 'nome', 'id_impresso', 'artista']) e[k].value = '';
   if (modoAtual === 'carta') { escolhida = null; nf.hidden = true; $('c-busca').value = ''; $('c-msg').textContent = 'Digite a próxima carta.'; $('c-busca').focus(); } else modo(modoAtual);
+  /* Carta sem imagem nos catálogos: abre a ficha, que já mostra as opções para escolher. */
+  const nova = semImagem && itens.find(i => i.id === id); if (nova?.carta_id && !externas.has(nova.carta_id) && !comFoto.has(nova.carta_id)) abreFicha(id);
 });
 
 iniciar().catch(e => bloqueio('Não foi possível abrir o aplicativo', explica(e)));

@@ -21,7 +21,7 @@ Para não digitar o endereço e a chave em cada aparelho, preencha o `config.js`
 | Tela | Para quê |
 | --- | --- |
 | Meu estoque | Ver os totais, folhear o fichário (9×4, 6×4 ou 4×3; três colunas no celular) ou usar a lista, buscar, filtrar, ordenar por data, nome, coleção, ID, preço ou quantidade e baixar a planilha |
-| Resumo (no alto da tela inicial) | Ver o total de cartas, a referência estrangeira, quanto cada um mudou no período e as três cartas mais valiosas (só no computador). Embaixo de cada número, ver a quantidade em estoque e o valor da referência estrangeira ao longo do tempo, por dia, mês ou ano, com data inicial e final. Respeita o filtro do topo, a coleção e a busca |
+| Resumo (no alto da tela inicial) | Ver o total de cartas, a referência estrangeira, quanto cada um mudou no período e as dez cartas mais valiosas, com rolagem (só no computador). Embaixo de cada número, ver a quantidade em estoque e o valor da referência estrangeira ao longo do tempo, por dia, mês ou ano, com data inicial e final. Respeita o filtro do topo, a coleção e a busca |
 | Filtros do topo | **Meu estoque** tem as cartas à venda, com o bulk. **Coleção pessoal** é separada. **Produtos** tem os selados à venda. **Pendentes** repete as cartas sem o seu preço e sem preço no catálogo |
 | Lista | Ver uma linha por item e usar **Comprar**, **Vender** e **Editar** à direita. No celular são os botões +, − e ✎ |
 | Ficha (toque no item) | Mudar nome, ID, coleção, artista, preço, custo, caixa e situação; registrar entrada, venda, contagem ou perda; mover unidades para outra aba; ver a referência de preço e o histórico |
@@ -34,7 +34,15 @@ Para não digitar o endereço e a chave em cada aparelho, preencha o `config.js`
 - **Cada versão é um item.** A mesma carta em Normal e em Reverse são dois itens. Se errou a versão, use **Corrigir idioma, acabamento ou estado**: as unidades passam para o item certo.
 - **Nome, ID, coleção e artista são da carta.** Mudar em uma versão muda em todas.
 - **Lucro previsto** é preço menos custo, só dos itens que têm os dois. Só aparece no resumo quando existe pelo menos um item assim. Não desconta taxas, embalagem nem impostos.
-- **Imagem:** procura primeiro no idioma da carta e depois em outro. Se o TCGdex não tiver, usa o Scrydex, um segundo catálogo público, ou o endereço guardado para aquela carta. Nesses casos o texto da imagem pode estar em inglês ou japonês, mas a arte é a mesma. Se nada servir, mostra o nome. Também dá para abrir a ficha e tocar em **Usar minha foto**: ela fica no Supabase, só para o seu login. Precisa do arquivo `supabase/5-fotos.sql` rodado uma vez. Selados mostram o logo da coleção.
+- **Imagem (regra permanente, vale para toda carta nova):** o aplicativo procura sozinho, nesta ordem, e para na primeira que achar:
+  1. a sua foto, se você tiver colocado uma;
+  2. o TCGdex, no idioma da carta e depois em outro;
+  3. o endereço guardado para aquela carta em `fotos_cartas`;
+  4. o Scrydex, um segundo catálogo público, em todas as coleções que ele tem. O texto pode estar em inglês ou japonês, com a mesma arte;
+  5. se nada servir, mostra o nome, e a ficha lista cartas com o mesmo nome em **Escolher a imagem**. Toque na que tem o mesmo desenho e ela fica guardada. **Trocar imagem** refaz a escolha.
+- **O que não dá para achar sozinho:** cartas registradas em **Fora do catálogo**, como as chinesas, porque não têm um código nos catálogos, e um mesmo Pokémon tem dezenas de desenhos. Por isso a ficha abre logo depois do registro, para você escolher. Também ficam sem imagem automática algumas coleções japonesas antigas, como as da era e-Card. **Usar minha foto** é a última opção.
+- Guardar imagem ou foto precisa do arquivo `supabase/5-fotos.sql` rodado uma vez. Selados mostram o logo da coleção.
+- **Para manter:** a regra que liga a coleção do TCGdex à do Scrydex está em `colecaoNoScrydex`, no `app.js`. Coleção nova que não aparecer entra na lista `SCRYDEX`. O Scrydex devolve o verso de uma carta quando não tem a imagem, e o aplicativo reconhece e descarta esse verso.
 - **Bulk** é para vender por volume e aparece em Meu estoque com a etiqueta Bulk. Para ver só ele, escolha **Só bulk** no filtro. Lotes ficam sempre em Bulk ou na coleção pessoal. Uma carta movida para Bulk vai sem preço, porque o preço avulso não vale para o volume.
 - **Coleção pessoal** nunca entra no lucro nem na contagem da loja. A mesma carta pode ter unidades na loja e na coleção: são dois itens, e o código do segundo termina em `~pessoal`. Os números do resumo seguem o filtro do topo, a coleção e a busca.
 - **Pendentes** é uma lista de tarefas. A carta continua na aba dela e sai de Pendentes quando ganha um preço, seu ou do catálogo. As cartas chinesas não existem no catálogo, então sempre começam aqui.
