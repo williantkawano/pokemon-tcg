@@ -393,7 +393,7 @@ function tabela(l) {
 let espera;
 $('q').oninput = () => { clearTimeout(espera); espera = setTimeout(volta, 150); };
 for (const id of ['q-colecao', 'q-situacao', 'q-ordem']) $(id).onchange = volta;
-const vira = n => { pagina += n; desenha(); document.querySelector('.paginas').scrollIntoView({ behavior: 'smooth' }); };
+const vira = n => { pagina += n; desenha(); $('lista').scrollIntoView({ behavior: 'smooth' }); };
 $('p-antes').onclick = () => vira(-1); $('p-depois').onclick = () => vira(1);
 for (const b of $('tamanhos').children) b.onclick = () => { folha = Number(b.dataset.folha); guarda.por('bolsos', folha); volta(); };
 $('v-fotos').onclick = () => { visao = 'fotos'; guarda.por('visao', visao); volta(); };

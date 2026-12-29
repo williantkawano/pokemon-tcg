@@ -72,7 +72,7 @@ O plano grátis não faz backup. Use `7-Backup-da-nuvem.cmd`, na pasta `estoque-
 | `config.js` | Endereço e chave pública, opcional |
 | `supabase/1-estrutura.sql`, `2-acesso.sql` | Tabelas e regras já aplicadas pelo atalho 6. Estão aqui como registro |
 | `supabase/3-app.sql` | Funções que o aplicativo usa para gravar, e a liberação do seu login |
-| `vendor/` | Biblioteca do Supabase 2.121.0 e fonte Inter, com as licenças |
+| `vendor/` | Biblioteca do Supabase 2.121.0 e fonte Figtree, com as licenças |
 
 ## Trocar o nome, o logo e as cores
 

@@ -15,7 +15,7 @@
 <body>
 <header>
   <div class="w">
-    <h1 class="marca"><img src="logo.svg" alt="" width="36" height="36"><span>Dieiqui <b>TCG</b></span></h1>
+    <h1 class="marca"><img src="logo.svg" alt="" width="44" height="44"><span>Dieiqui <b>TCG</b></span></h1>
     <nav id="nav" hidden aria-label="Telas"><button data-tela="estoque"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>Meu estoque <i id="n-aba">0</i></button><button data-tela="adicionar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m8-8H4"/></svg>Adicionar</button></nav>
     <div id="acoes" hidden>
       <button id="baixar" class="ciano"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>Baixar planilha</button>
@@ -57,7 +57,7 @@
     <div class="cartao ciano"><h2>Total de cartas</h2><strong id="n-cartas">–</strong><p>Itens: <span id="n-itens">–</span>. Selados: <span id="n-selados">–</span></p></div>
     <div class="cartao rosa ref"><h2>Referência estrangeira</h2><strong id="r-total">–</strong><p>TCGdex, não é o preço do Brasil</p></div>
   </section>
-  <div class="extras"><details class="cartao misto"><summary>Coleções com mais cartas</summary><div id="barras"></div></details>
+  <div class="extras"><details class="cartao misto"><summary>Coleções<span class="larga"> com mais cartas</span></summary><div id="barras"></div></details>
     <p id="r-nota" class="suave"></p><button id="r-tudo" class="ciano">Atualizar referências</button></div>
   <div class="cartao misto filtros">
     <label class="busca"><span class="oculto">Buscar</span><input id="q" type="search" placeholder="Buscar por nome, ID, coleção, artista ou caixa"></label>
@@ -67,10 +67,10 @@
     <div class="alterna rosa" id="tamanhos" role="group" aria-label="Bolsos por folha"><button data-folha="4">4×3</button><button data-folha="6">6×4</button><button data-folha="8">8×5</button></div>
     <div class="alterna" role="group" aria-label="Modo de ver"><button id="v-fotos">Fichário</button><button id="v-tabela">Lista</button></div>
   </div>
+  <div id="lista"></div>
   <div class="cartao misto paginas"><button id="p-antes"><span aria-hidden="true">‹</span><span><span class="larga">Página </span>anterior</span></button>
     <p><strong id="pagina">Página 1 de 1</strong> <span id="resumo" role="status">Carregando…</span></p>
     <button id="p-depois" class="ciano"><span class="larga">Próxima página</span><span class="curta">próxima</span><span aria-hidden="true">›</span></button></div>
-  <div id="lista"></div>
 </main>
 
 <main id="t-adicionar" class="w" hidden><div class="cartao misto">
