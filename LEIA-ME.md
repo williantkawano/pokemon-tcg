@@ -65,6 +65,7 @@ Desde 29/12/2026, a pedido do Will. Cada selado mostra a foto do próprio produt
 - **Automático:** booster avulso, caixa de boosters, ETB, blister triplo e blister unitário de 41 coleções, de Espada e Escudo (2020) a Reinado Delta (2026), quando o produto existe no catálogo. A embalagem da imagem é a americana, em inglês.
 - **Mais de uma versão:** algumas coleções têm dois ETBs ou vários blisters. O aplicativo mostra um deles. Para mudar, abra a ficha e toque em **Trocar imagem**.
 - **Lata, box e baralho** variam demais para adivinhar. A ficha abre logo depois do cadastro, com todos os produtos da coleção, para você tocar no certo. O mesmo vale para coleções fora da lista.
+- **Blister quádruplo** (4 boosters e 1 carta promocional) entrou em 30/12/2026, a pedido do Will. É uma embalagem da Copag para o Brasil, e a imagem e o preço dela não foram encontrados nos catálogos americanos consultados. A ficha abre depois do cadastro: toque em **Usar minha foto** e anote o preço visto no Brasil. Sem foto, aparece o logo da coleção.
 - **Usar minha foto** funciona também nos selados, sem cortar a imagem.
 - **Para escolher ou usar foto**, rode uma vez [`supabase/8-imagens-selados.sql`](supabase/8-imagens-selados.sql) no [SQL Editor](https://supabase.com/dashboard/project/_/sql/new). A imagem automática não precisa dele.
 - **Uma imagem por produto:** o estoque junta dois ETBs diferentes da mesma coleção e idioma em um item só, então eles dividem a mesma imagem.
@@ -82,7 +83,7 @@ Desde 30/12/2026, a pedido do Will. Cada selado pode ter duas referências, na p
 - **De onde vem:** do [TCGCSV](https://tcgcsv.com), que repassa de graça os preços do TCGplayer uma vez por dia. As regras dele: consultar pelo servidor, no máximo uma vez por dia, e dizer quem consulta. O Supabase se apresenta só como `EstoqueTCG/1.0`, sem dados seus.
 - **Risco:** o TCGCSV é mantido por uma pessoa e pode parar. Nesse caso, a ficha continua com o último preço e a data dele, e o campo do Brasil segue funcionando.
 - **Por que não outra fonte:** o Scrydex cobra a partir de US$ 29 por mês. Mercado Livre e MYP não puderam ser lidos automaticamente.
-- **O que não tem preço dos EUA:** produtos japoneses e chineses, e coleções antes de Espada e Escudo (2020).
+- **O que não tem preço dos EUA:** o blister quádruplo, produtos japoneses e chineses, e coleções antes de Espada e Escudo (2020).
 - **Coleção nova:** acrescente uma linha em `privado.grupos_selados`, no `9-precos-selados.sql`, com o número da lista do TCGCSV, e rode o arquivo de novo.
 
 ## Financeiro
