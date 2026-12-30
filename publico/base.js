@@ -1,10 +1,10 @@
 /* Base da área pública: menu, conta (entrar, criar, trocar senha, apagar) e sessão.
-   Cada parte pública é uma pasta com a sua página: hoje, fichario/. Para criar outra (home, marketplace, playground),
+   Cada parte pública é uma pasta com a sua página: hoje, fichario/ e sorteios/. Para criar outra (home, marketplace, playground),
    copie fichario/index.html, escreva o script dela e acrescente uma linha em SECOES. */
 window.Publico = (() => {
 'use strict';
 const { $, el, texto, tira, conexao, validaConexao, aoEnviar, recado } = window.Comum;
-const SECOES = [['fichario', 'Fichários']];
+const SECOES = [['fichario', 'Fichários'], ['sorteios', 'Sorteios']];
 /* Endereço da raiz do site, para os links funcionarem em qualquer pasta. */
 const RAIZ = new URL('../', document.currentScript.src).href;
 /* Com o cadastro fechado, a tela só oferece entrar. Quem impede contas novas de verdade é o Supabase. */
@@ -65,7 +65,7 @@ async function minhaConta() {
   const apagar = el('button', { type: 'button', textContent: 'Apagar minha conta', onclick: async () => {
     if (!certeza) { certeza = true; apagar.textContent = 'Apagar conta e fichários para sempre'; apagar.classList.add('forte'); return; }
     apagar.disabled = true;
-    try { tira(await sb.rpc('app_apagar_conta')); d.close(); await sb.auth.signOut({ scope: 'local' }); conta(CADASTRO ? 'criar' : 'entrar', 'Sua conta e os seus fichários foram apagados.'); } catch (e) { erro.textContent = explica(e); } finally { apagar.disabled = false; }
+    try { tira(await sb.rpc('app_apagar_conta')); d.close(); await sb.auth.signOut({ scope: 'local' }); const feito = 'Sua conta e os seus fichários foram apagados.'; if (parte.livre) recado(feito); else conta(CADASTRO ? 'criar' : 'entrar', feito); } catch (e) { erro.textContent = explica(e); } finally { apagar.disabled = false; }
   } });
   d.replaceChildren(el('div', { className: 'barra' }, el('h2', { textContent: 'Minha conta' }), el('button', { className: 'ciano', textContent: 'Fechar', onclick: () => d.close() })),
     el('p', { textContent: data.session?.user.email ?? '' }),
@@ -78,25 +78,26 @@ async function minhaConta() {
 let parte = null, usuario = null;
 /* O ícone do topo volta à página inicial: a gestão, para quem cuida da loja, e os fichários, para as outras pessoas.
    Quando existir uma home pública, troque o endereço aqui. */
-/* Quem cuida da loja também vê aqui o menu das quatro seções. */
+/* Quem cuida da loja também vê aqui o menu da gestão. */
 function inicio(dono) {
   $('inicio').href = dono ? RAIZ : `${RAIZ}fichario/`; if (!$('menu')) return;
-  $('nav').hidden = dono; $('menu').hidden = !dono; if (dono) window.Menu.monta($('menu'))('ficharios');
+  $('nav').hidden = dono; $('menu').hidden = !dono; if (dono) window.Menu.monta($('menu'))(parte.id === 'fichario' ? 'ficharios' : parte.id);
 }
 async function mostra(sessao) {
   if (trocando) return conta('nova');
-  if (!sessao) { usuario = null; inicio(false); parte.fechar(); return conta('entrar'); }
+  if (!sessao) { usuario = null; inicio(false); parte.fechar(); if (!parte.livre) return conta('entrar'); telas(true); $('minha-conta').hidden = true; return; }
   if (usuario === sessao.user.id) return;
   usuario = sessao.user.id; telas(true); inicio(false);
   sb.rpc('app_sou_dono').then(({ data }) => { if (usuario === sessao.user.id) inicio(data === true); }, () => {});
   try { await parte.abrir(); } catch (e) { usuario = null; aviso('Não foi possível abrir', explica(e), () => mostra(sessao)); }
 }
-/* "p" é a parte do site: { id, abrir, fechar }. */
+/* "p" é a parte do site: { id, abrir, fechar, livre }. "livre" é a página que abre também para quem não entrou na conta. */
 function iniciar(p) {
   parte = p;
   $('nav').replaceChildren(...SECOES.map(([id, nome]) => { const a = el('a', { href: `${RAIZ}${id}/`, textContent: nome }); if (id === p.id) a.setAttribute('aria-current', 'page'); return a; }));
   $('minha-conta').onclick = minhaConta;
   let c = conexao(); const volta = new URLSearchParams(location.hash.slice(1)), falha = volta.get('error_description');
+  if (!c && p.livre) return;
   if (!c) return aviso('Em breve', 'O site está sendo preparado. Volte em alguns dias.');
   try { c = validaConexao(c.url, c.chave); sb = window.supabase.createClient(c.url, c.chave); } catch { return aviso('Em breve', 'O site está sendo preparado. Volte em alguns dias.'); }
   aberto = sb;

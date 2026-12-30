@@ -1,0 +1,12 @@
+/* Página de sorteios: aviso, passos e o bilhete vazio. */
+#t-parte{display:grid;gap:16px;max-width:980px;padding-block:24px 48px}#t-parte[hidden]{display:none}#t-parte>p{margin:0}
+.so-topo{display:grid;justify-items:start;background:url(../facetas.svg?v=49) 0 0/100% 100%;padding:72px 0 0;clip-path:polygon(0 0,calc(100% - 28px) 0,100% 28px,100% calc(100% - 28px),calc(100% - 28px) 100%,0 100%)}
+.so-topo>div{width:100%;padding:20px 40px 26px 24px;background:linear-gradient(142deg,#edf8fd 62%,#d3edf8 62.2%)}
+.so-topo .f-etiqueta{font-size:14px;padding-inline:14px}.so-topo h2{font-size:clamp(24px,3.4vw,36px);line-height:1.15;margin:10px 0 0;text-wrap:balance}.so-topo p{font-size:16px;color:#334155;max-width:54ch;margin:10px 0 0}
+.so-passos{padding:20px 24px 24px}.so-passos ol{list-style:none;counter-reset:passo;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin:16px 0 0;padding:0}
+.so-passos li{counter-increment:passo;position:relative;padding-left:46px;line-height:1.45}.so-passos li b{display:block;font:700 16px/1.3 var(--f-letra)}
+.so-passos li::before{content:counter(passo);position:absolute;left:0;top:0;width:34px;height:34px;display:grid;place-items:center;font:800 17px/1 var(--f-letra);color:#fff;background:var(--f-coral);clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%)}.so-passos li:nth-child(2)::before{background:var(--f-azul)}.so-passos li:nth-child(3)::before{background:var(--f-tinta)}
+/* O bilhete: picote entre o texto e o número. */
+.so-bilhete{display:grid;grid-template-columns:minmax(0,1fr) 220px;background:#fff;border:2px dashed var(--f-borda)}.so-bilhete>div{padding:18px 24px}.so-bilhete p{margin:6px 0 0;color:var(--suave)}
+.so-bilhete>span{display:grid;place-items:center;border-left:2px dashed var(--f-borda);background:#edf8fd;color:var(--suave);font:800 26px/1 var(--f-letra)}
+@media(max-width:760px){#t-parte{padding-block:12px 32px;gap:12px}.so-topo{padding-top:52px}.so-topo>div{padding:16px 28px 20px 16px}.so-passos{padding:16px}.so-passos ol{grid-template-columns:minmax(0,1fr);gap:16px}.so-bilhete{grid-template-columns:minmax(0,1fr)}.so-bilhete>div{padding:16px}.so-bilhete>span{border-left:0;border-top:2px dashed var(--f-borda);padding:16px}}

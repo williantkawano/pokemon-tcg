@@ -8,6 +8,7 @@ O site tem duas áreas, com acessos separados:
 | --- | --- | --- |
 | Gestão: estoque, bulk, produtos, coleção pessoal | `/pokemon-tcg/` | Só quem está na lista de donos |
 | Pública: fichários e, no futuro, home, marketplace e playground | `/pokemon-tcg/fichario/` | Qualquer pessoa, com conta própria |
+| Pública: sorteios, por enquanto só um aviso de "em breve" | `/pokemon-tcg/sorteios/` | Qualquer pessoa, mesmo sem conta |
 
 Este repositório é público. Ele tem só o código: nenhuma carta, custo ou senha.
 
@@ -29,7 +30,7 @@ O `config.js` já guarda o endereço e a chave, então nenhum aparelho precisa d
 | --- | --- |
 | Cartas avulsas > Estoque | Folhear o fichário (9×4, 6×4 ou 4×3; três colunas no celular) ou usar a lista, buscar, filtrar, ordenar por data, nome, coleção, ID, preço ou quantidade e baixar a planilha |
 | Resumo (no alto de Demanda > Dashboard) | Escolher **Estoque**, **Coleção pessoal** ou **Produtos selados** e ver o total de cartas, a referência estrangeira, quanto cada um mudou no período e as dez cartas mais valiosas, com rolagem (só no computador). Embaixo de cada número, ver a quantidade em estoque e o valor da referência estrangeira ao longo do tempo, por dia, mês ou ano, com data inicial e final. Dá para filtrar por coleção. Até 29/12/2026 ficava no alto de cada tela: mudou a pedido do Will |
-| Menu do topo | Trocar de seção. Veja [Menu em quatro seções](#menu-em-quatro-seções) |
+| Menu do topo | Trocar de seção. Veja [Menu em cinco seções](#menu-em-cinco-seções) |
 | Lista | Ver uma linha por item e usar **Comprar**, **Vender** e **Editar** à direita. No celular são os botões +, − e ✎ |
 | Ficha (toque no item) | Mudar nome, ID, coleção, artista, preço, custo, caixa e situação; registrar entrada, venda, contagem ou perda; mover unidades para outra aba; ver a referência de preço e o histórico |
 | Demanda > Dashboard | Ver o resumo das cartas e dos preços estrangeiros. Embaixo, ver o que as pessoas marcaram como **Procuro** nos fichários, do mais ao menos procurado, e o que falta comprar. Veja [Painel de demanda](#painel-de-demanda) |
@@ -37,9 +38,9 @@ O `config.js` já guarda o endereço e a chave, então nenhum aparelho precisa d
 | Ícone do topo | Voltar à página inicial. Na gestão, é o Estoque de Cartas avulsas, sem busca nem filtros. Nos fichários, leva quem cuida da loja à gestão e as outras pessoas à lista de fichários |
 | Adicionar | Em Cartas avulsas, registrar carta pelo número ou nome, lote ou carta fora do catálogo. Em Produtos selados, registrar selado |
 
-## Menu em quatro seções
+## Menu em cinco seções
 
-Desde 29/12/2026, a pedido do Will. O topo tem quatro seções, cada uma com ícone e cor próprios. A faixa embaixo mostra só as partes da seção aberta.
+Desde 29/12/2026, a pedido do Will. O topo tinha quatro seções; Sorteios entrou no mesmo dia, também a pedido dele. Cada uma tem ícone e cor próprios. A faixa embaixo mostra só as partes da seção aberta.
 
 | Seção | Partes |
 | --- | --- |
@@ -47,14 +48,42 @@ Desde 29/12/2026, a pedido do Will. O topo tem quatro seções, cada uma com íc
 | Produtos selados (dourado) | Em estoque · + Adicionar |
 | Fichário (azul) | Abre a área dos fichários |
 | Demanda (verde) | Dashboard · Financeiro |
+| Sorteios (roxo) | Abre a página dos sorteios, a mesma que os visitantes veem |
 
-- **Ícones animados:** estilo anime, escolhido pelo Will em 29/12/2026 depois de várias rodadas: formas lisas, contorno preto, sombra dura e brilho. A pokébola balança; o pacote pula; o aparelho tipo Pokédex pisca a lente; a lupa procura. São desenhos nossos em SVG, dentro do `menu.js`, e o movimento está no `menu.css`. Mexem com o mouse em cima e duas vezes ao abrir a seção. No celular, mexem ao abrir. Quem pede menos movimento no aparelho vê os ícones parados.
+- **Ícones animados:** estilo anime, escolhido pelo Will em 29/12/2026 depois de várias rodadas: formas lisas, contorno preto, sombra dura e brilho. A pokébola balança; o pacote pula; o aparelho tipo Pokédex pisca a lente; a lupa procura; o bilhete pula. São desenhos nossos em SVG, dentro do `menu.js`, e o movimento está no `menu.css`. Mexem com o mouse em cima e duas vezes ao abrir a seção. No celular, mexem ao abrir. Quem pede menos movimento no aparelho vê os ícones parados.
 - **Topo baixo:** também a pedido do Will, o topo da gestão tem uns 76 pontos de altura no computador (eram 106). No celular, os nomes das seções ficam curtos (Cartas e Selados) e o Adicionar das cartas vira só um +, para caber tudo em uma linha (uns 120 pontos; eram 208).
 - **Só na gestão:** esses itens são da marca Pokémon. Este menu só aparece para quem entra com o login da loja. Nas páginas públicas, use desenhos próprios, como os mascotes da proposta Criaturas.
 - **Endereço de cada parte:** o fim do link mostra onde você está, como `#financeiro`. Recarregar a página volta ao mesmo lugar.
 - **Nos fichários**, só quem cuida da loja vê este menu. Os visitantes continuam com o menu público.
 - **Selado na coleção pessoal** continua aparecendo em Cartas avulsas > Coleção pessoal.
 - **Para mudar** nomes, ordem ou partes, mexa em `SECOES`, no `menu.js`. As cores estão no começo do `menu.css`.
+
+## Sorteios gratuitos
+
+Preparado em 29/12/2026, a pedido do Will. **Ainda é só uma página de "em breve"**: ela não recebe participação, não gera token e não grava nada. Não tem custo e não precisa de nada no Supabase.
+
+**A ideia do Will:** sortear produtos selados entre quem interage com o canal no YouTube. A pessoa comenta no vídeo, entra no aplicativo e recebe um token de participação. Não haverá rifa paga, e ninguém precisa comprar nem pagar.
+
+### Antes do primeiro sorteio de verdade
+
+Pesquisa de 29/12/2026. Confirme com um contador ou advogado antes de anunciar prêmio ou data.
+
+- **Ser gratuito não dispensa autorização.** Distribuir prêmio como propaganda depende de autorização prévia do Ministério da Fazenda ([Lei 5.768/1971](https://www.planalto.gov.br/ccivil_03/leis/l5768compilado.htm), art. 1º). Sem ela, a multa pode chegar ao valor total dos prêmios, com proibição de até dois anos.
+- **Só empresa pode pedir**, com impostos em dia ([página do serviço](https://www.gov.br/pt-br/servicos/obter-autorizacao-para-atividades-de-distribuicao-gratuita-de-premios-a-titulo-de-propaganda-ou-de-captacao-de-poupanca-popular)). Ela não diz se MEI serve: pergunte ao contador.
+- **Prazo e custo:** o pedido é feito de 40 a 120 dias antes do início. A taxa começa em R$ 27,00, para prêmios de até R$ 1.000,00 ([Portaria 7.638/2022](https://www.normaslegais.com.br/legislacao/portaria-seae-me-7638-2022.htm)). A página do serviço também cita Imposto de Renda de 20% sobre o prêmio.
+- **Como sortear:** a mesma portaria liga o sorteio ao resultado da Loteria Federal. O token deve ser um número que combine com isso, não um código qualquer.
+- **Concurso cultural** (premiar a melhor resposta, sem sorte) dispensa autorização, mas perde a dispensa se acontecer dentro de rede social, fizer propaganda ou der produto da própria loja. Não é um atalho fácil para este caso.
+- **YouTube:** a [política de concursos](https://support.google.com/youtube/answer/1620498?hl=en) exige participação grátis, regulamento próprio e aviso de privacidade. A [política de engajamento falso](https://support.google.com/youtube/answer/3399767?hl=en-GB) permite pedir comentário, mas proíbe conteúdo que só exista para gerar comentários e curtidas. O sorteio deve acompanhar um vídeo de verdade.
+
+### O que falta decidir e construir
+
+1. **Provar de quem é o comentário.** Sugestão: o site dá um código curto, a pessoa o escreve no comentário e o sistema confere. Assim ninguém usa o comentário de outro, e não é preciso pedir acesso à conta do Google. Isso inverte a ordem da ideia: entrar primeiro, comentar depois.
+2. **Regras:** quantos tokens por pessoa, idade mínima, quem paga o frete e o prazo para retirar o prêmio.
+3. **Cadastro aberto**, com e-mail funcionando. Veja [Abrir os fichários ao público](#abrir-os-fichários-ao-público).
+4. **No Supabase:** tabelas de sorteios e tokens, com regra de acesso própria.
+5. **Na gestão:** criar o sorteio, escolher o selado do estoque, encerrar e registrar quem ganhou.
+
+**Para mudar o texto da página**, mexa em `sorteios/index.html`. Para esconder a aba, tire a linha dela em `SECOES`, no `publico/base.js` (visitantes) e no `menu.js` (gestão).
 
 ## Imagens dos produtos selados
 
@@ -203,12 +232,13 @@ O plano grátis não faz backup. Use `7-Backup-da-nuvem.cmd`, na pasta `estoque-
 | Arquivo | O que é |
 | --- | --- |
 | `index.html`, `estilo.css`, `app.js` | Telas, cores e funcionamento |
-| `menu.js`, `menu.css` | Menu das quatro seções, com os ícones animados, e o visual do Financeiro |
+| `menu.js`, `menu.css` | Menu das cinco seções, com os ícones animados, e o visual do Financeiro |
 | `financeiro.js` | Contas da margem de lucro |
 | `demanda.js`, `especies.js` | Painel de demanda e os nomes dos Pokémon que ele usa para juntar as cartas |
 | `comum.js` | Peças usadas pelas duas áreas: catálogo, imagens, busca de cartas e conexão |
 | `publico/` | Base da área pública: menu, conta e visual |
 | `fichario/` | Página dos fichários |
+| `sorteios/` | Página dos sorteios gratuitos, só com o aviso de "em breve" |
 | `selados.js` | Qual imagem do Scrydex é de cada produto selado |
 | `config.js` | Endereço e chave pública. Opcional para a gestão, obrigatório para a área pública |
 | `facetas.css` | Desenho Facetas de todas as abas: formas cortadas, letra e peças prontas |

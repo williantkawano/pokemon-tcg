@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src https://*.supabase.co; form-action 'none'; base-uri 'none'">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#FCE7EC">
+<title>Sorteios gratuitos, Dieiqui TCG</title>
+<link rel="icon" href="../logo.svg?v=49">
+<link rel="stylesheet" href="../estilo.css?v=49">
+<link rel="stylesheet" href="../facetas.css?v=49">
+<link rel="stylesheet" href="../publico/publico.css?v=49">
+<link rel="stylesheet" href="sorteios.css?v=49">
+<link rel="stylesheet" href="../menu.css?v=49">
+</head>
+<body class="publico">
+<header><div class="w">
+  <h1 class="marca"><a href="../fichario/" id="inicio" title="Página inicial" aria-label="Dieiqui TCG, página inicial"><img src="../logo.svg?v=49" alt="" width="28" height="28"><span>Dieiqui <b>TCG</b></span></a></h1>
+  <nav id="nav" aria-label="Partes do site"></nav>
+  <div id="menu" role="navigation" aria-label="Seções da loja" hidden></div>
+  <button id="minha-conta" class="ciano" hidden>Minha conta</button>
+</div></header>
+
+<main id="t-conta" class="w conta" hidden></main>
+
+<!-- Só um aviso de "em breve": nada aqui recebe participação nem grava dados. -->
+<main id="t-parte" class="w">
+  <section class="so-topo"><div>
+    <span class="f-etiqueta">Em breve</span>
+    <h2>Sorteios gratuitos para quem participa do canal</h2>
+    <p>Vamos sortear produtos selados entre quem comenta nos vídeos do YouTube. Sem rifa, sem compra e sem pagar nada.</p>
+  </div></section>
+  <section class="cartao so-passos" aria-labelledby="so-como"><h2 id="so-como">Como vai funcionar</h2>
+    <ol>
+      <li><b>Comente no vídeo</b>Deixe no YouTube o comentário pedido no vídeo do sorteio.</li>
+      <li><b>Entre no site</b>Use a sua conta grátis e abra esta página.</li>
+      <li><b>Receba o seu token</b>Ele é o seu número para participar do sorteio.</li>
+    </ol>
+  </section>
+  <section class="so-bilhete" aria-labelledby="so-meus"><div><h2 id="so-meus">Meus tokens</h2><p>Nenhum sorteio aberto agora. Quando houver um, o seu token aparece aqui.</p></div><span aria-hidden="true">– – – –</span></section>
+  <p class="suave">O prêmio, as datas e o regulamento serão publicados aqui antes de cada sorteio. O YouTube não patrocina nem se responsabiliza por estes sorteios.</p>
+</main>
+
+<dialog id="d-conta" aria-label="Minha conta"></dialog>
+<div id="recado" role="status"></div>
+<script src="../config.js"></script>
+<script src="../vendor/supabase.js"></script>
+<script src="../comum.js?v=49"></script>
+<script src="../menu.js?v=49"></script>
+<script src="../publico/base.js?v=49"></script>
+<script src="sorteios.js?v=49"></script>
+</body>
+</html>
