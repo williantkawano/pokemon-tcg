@@ -1,10 +1,10 @@
 /* Base da área pública: menu, conta (entrar, criar, trocar senha, apagar) e sessão.
-   Cada parte pública é uma pasta com a sua página: hoje, fichario/. Para criar outra (home, marketplace, playground),
+   Cada parte pública é uma pasta com a sua página: fichario/ e noticias/ usam esta base. A home do cliente, inicio/, tem visual próprio. Para criar outra,
    copie fichario/index.html, escreva o script dela e acrescente uma linha em SECOES. */
 window.Publico = (() => {
 'use strict';
 const { $, el, texto, tira, conexao, validaConexao, aoEnviar, recado } = window.Comum;
-const SECOES = [['fichario', 'Fichários']];
+const SECOES = [['inicio', 'Início'], ['fichario', 'Fichários']];
 /* Endereço da raiz do site, para os links funcionarem em qualquer pasta. */
 const RAIZ = new URL('../', document.currentScript.src).href;
 /* Com o cadastro fechado, a tela só oferece entrar. Quem impede contas novas de verdade é o Supabase. */
@@ -76,11 +76,10 @@ async function minhaConta() {
 
 /* ---------- Sessão ---------- */
 let parte = null, usuario = null;
-/* O ícone do topo volta à página inicial: a gestão, para quem cuida da loja, e os fichários, para as outras pessoas.
-   Quando existir uma home pública, troque o endereço aqui. */
+/* O ícone do topo volta à página inicial: a gestão, para quem cuida da loja, e a home do cliente, para as outras pessoas. */
 /* Quem cuida da loja também vê aqui o menu das quatro seções. */
 function inicio(dono) {
-  $('inicio').href = dono ? RAIZ : `${RAIZ}fichario/`; if (!$('menu')) return;
+  $('inicio').href = dono ? RAIZ : `${RAIZ}inicio/`; if (!$('menu')) return;
   $('nav').hidden = dono; $('menu').hidden = !dono; if (dono) window.Menu.monta($('menu'))('ficharios');
 }
 async function mostra(sessao) {

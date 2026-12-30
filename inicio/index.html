@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: https://assets.tcgdex.net https://images.scrydex.com; connect-src https://*.supabase.co https://api.tcgdex.net; form-action 'none'; base-uri 'none'">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#FFFFFF">
+<title>Dieiqui TCG</title>
+<link rel="icon" href="../logo.svg?v=52">
+<link rel="stylesheet" href="inicio.css?v=52">
+</head>
+<body>
+<div class="pg">
+<div id="dono" class="dono" hidden><div class="w"><span>Você cuida da loja.</span><a href="../noticias/">Escrever notícias</a><a href="../">Ir para a gestão</a></div></div>
+<header class="topo"><div class="w">
+  <a class="marca" href="#inicio" aria-label="Dieiqui TCG, página inicial"><img src="../logo.svg?v=52" alt=""><span>Dieiqui <b>TCG</b></span></a>
+  <nav id="nav" class="nav" aria-label="Partes do site"></nav>
+  <div class="acoes">
+    <button id="sacola" class="sacola" aria-expanded="false" aria-controls="cesta"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h3l2.500 11h11L21 7H6"></path><circle cx="9" cy="20" r="1.300"></circle><circle cx="17" cy="20" r="1.300"></circle></svg><b id="qtd">0</b></button>
+    <a id="entrar" class="bt azul" href="../fichario/">Entrar</a>
+  </div>
+  <section id="cesta" class="cesta corte" aria-label="Carrinho" hidden></section>
+</div></header>
+
+<main id="v-inicio" class="w">
+  <h1 class="so-leitor">Dieiqui TCG, página inicial</h1>
+  <div class="abre">
+    <section class="banner" aria-label="Notícias"><div id="palco" class="palco"></div><ul id="feed" class="feed"></ul><div id="pontos" class="pontos"></div></section>
+    <nav id="atalhos" class="atalhos" aria-label="Atalhos"></nav>
+  </div>
+  <section id="h-cards"><div class="tit"><div><h2>Cards avulsos</h2><a class="ver-todos" href="#cards"></a></div><input id="q-inicio" class="busca" type="search" aria-label="Buscar carta ou coleção" placeholder="Buscar carta ou coleção"></div><div class="grade"></div><p class="vazio-aviso" role="status" hidden></p></section>
+  <section id="h-selados"><div class="tit"><div><h2>Produtos selados</h2><a class="ver-todos" href="#selados"></a></div></div><div class="grade selados"></div><p class="vazio-aviso" role="status" hidden></p></section>
+  <section class="fich corte" data-facetas="azul"><div><h2>Monte o seu fichário e diga o que procura</h2><p>Marque as cartas que você tem e as que ainda faltam. Assim sabemos o que trazer para a loja.</p><a class="bt" href="../fichario/">Abrir o fichário</a></div><div id="folha" class="folha"></div></section>
+  <section class="bilhete" data-facetas="roxo"><div><span class="tag">Em breve</span><h2>Sorteios gratuitos pelo canal</h2><p>Comente no vídeo, entre no site e receba o seu token. Sem rifa e sem pagar nada.</p><a class="bt" href="#sorteios">Conhecer os sorteios</a></div><div class="canhoto" data-icone="sorteios"></div></section>
+</main>
+
+<main id="v-lista" class="w" hidden>
+  <section><div class="tit"><div><h1 id="l-titulo" tabindex="-1"></h1><p id="l-conta" role="status"></p></div>
+    <div class="filtros"><input id="q" class="busca" type="search"><select id="q-colecao" aria-label="Coleção"></select><select id="q-ordem" aria-label="Ordem"><option value="novo">Mais novos primeiro</option><option value="menor">Menor preço</option><option value="maior">Maior preço</option><option value="nome">Nome, de A a Z</option></select></div></div>
+    <div id="l-grade" class="grade toda"></div><p id="l-vazio" class="vazio-aviso" hidden></p><div class="mais"><button id="l-mais" class="bt" hidden>Mostrar mais</button></div></section>
+</main>
+
+<main id="v-sorteios" class="w" hidden>
+  <section class="bilhete" data-facetas="roxo"><div><span class="tag">Em breve</span><h1 id="s-titulo" tabindex="-1">Sorteios gratuitos para quem participa do canal</h1><p>Vamos sortear produtos selados entre quem comenta nos vídeos do YouTube e entra aqui no site. Sem rifa, sem compra e sem pagar nada.</p></div><div class="canhoto" data-icone="sorteios"></div></section>
+  <section><div class="tit"><h2>Como vai funcionar</h2></div><ol class="passos">
+    <li class="corte"><svg aria-hidden="true" viewBox="0 0 32 32" stroke="#12131c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 6h24v16H15l-6 6v-6H4z" fill="#f3a9b7"></path><path d="M9 11.500h14M9 16.500h9"></path></svg><h3>Comente no vídeo</h3><p>Deixe no YouTube o comentário pedido no vídeo do sorteio.</p></li>
+    <li class="corte"><svg aria-hidden="true" viewBox="0 0 32 32" stroke="#12131c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><rect x="8" y="3" width="16" height="26" rx="2.500" fill="#8fd0e8"></rect><path d="M8 24h16"></path><circle cx="16" cy="11" r="3" fill="#fff"></circle><path d="M11 20c0-6 10-6 10 0z" fill="#fff"></path></svg><h3>Entre no site</h3><p>Use a sua conta grátis e abra esta aba.</p></li>
+    <li class="corte"><span data-icone="sorteios"></span><h3>Receba o seu token</h3><p>Ele é o seu número para participar do sorteio.</p></li></ol></section>
+  <section class="painel corte"><div><h2>Meus tokens</h2><p>Nenhum sorteio aberto agora. Quando houver um, o seu token aparece aqui.</p></div><a class="bt" href="#inicio">Voltar ao início</a></section>
+  <p class="nota">O prêmio, as datas e o regulamento serão publicados aqui antes de cada sorteio. O YouTube não patrocina nem se responsabiliza por estes sorteios.</p>
+</main>
+
+<footer class="rodape"><div class="w"><div><p class="nome">Dieiqui TCG</p><p>Loja independente, sem vínculo com a Nintendo, a Creatures, a GAME FREAK ou a The Pokémon Company. Pokémon é marca de seus donos.</p></div><div id="contatos"></div></div></footer>
+<nav id="barra" class="barra" aria-label="Menu do celular"></nav>
+</div>
+<dialog id="ficha" class="ficha corte" aria-labelledby="fi-nome"></dialog>
+<div id="recado" role="status"></div>
+<script src="../config.js"></script>
+<script src="../vendor/supabase.js"></script>
+<script src="../comum.js?v=52"></script>
+<script src="../selados.js?v=52"></script>
+<script src="../publico/icones.js?v=52"></script>
+<script src="inicio.js?v=52"></script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src https://*.supabase.co; form-action 'none'; base-uri 'none'">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#FCE7EC">
+<title>Escrever notícias, Dieiqui TCG</title>
+<link rel="icon" href="../logo.svg?v=52">
+<link rel="stylesheet" href="../estilo.css?v=52">
+<link rel="stylesheet" href="../facetas.css?v=52">
+<link rel="stylesheet" href="../publico/publico.css?v=52">
+<link rel="stylesheet" href="noticias.css?v=52">
+</head>
+<body class="publico">
+<header><div class="w">
+  <h1 class="marca"><a href="./" id="inicio" title="Página inicial" aria-label="Dieiqui TCG, página inicial"><img src="../logo.svg?v=52" alt="" width="28" height="28"><span>Dieiqui <b>TCG</b></span></a></h1>
+  <nav id="nav" aria-label="Partes do site"></nav>
+  <button id="minha-conta" class="ciano" hidden>Minha conta</button>
+</div></header>
+
+<main id="t-conta" class="w conta" hidden>
+  <section id="apresenta"><div><h2>Notícias da loja</h2><p>Aqui a loja escreve os lançamentos, as promoções e os eventos que aparecem na home do cliente.</p></div></section>
+</main>
+
+<main id="t-parte" class="w" hidden>
+  <p id="so-dono" class="informe" hidden>Esta página é só para quem cuida da loja. <a href="../inicio/">Ir para a home</a></p>
+  <div id="editor" hidden>
+    <div class="topo-noticias"><h2>Notícias da home</h2><button id="nova" class="forte">Nova notícia</button></div>
+    <p class="suave">A home mostra até quatro, da mais nova para a mais antiga. Sem nenhuma no ar, ela mostra sozinha os cards que acabaram de chegar. <a href="../inicio/">Ver a home</a></p>
+    <ul id="lista"></ul>
+  </div>
+</main>
+
+<dialog id="d-noticia"><form id="f-noticia">
+  <div class="barra"><h2 id="n-titulo-janela"></h2><button type="button" id="n-fechar" class="ciano">Fechar</button></div>
+  <label>Tipo<select name="tipo"></select></label>
+  <label>Título<input name="titulo" required maxlength="70" autocomplete="off"></label>
+  <label>Texto, até 160 letras<textarea name="texto" rows="3" maxlength="160"></textarea></label>
+  <label>Para onde o botão leva<select name="destino"></select></label>
+  <label id="n-link" hidden>Endereço, começando com https://<input name="link" type="url" maxlength="300" autocomplete="off"></label>
+  <label id="n-botao">Nome do botão<input name="botao" maxlength="30" placeholder="Saiba mais" autocomplete="off"></label>
+  <label>Imagem: um item à venda<select name="produto"></select></label>
+  <div class="datas"><label>Aparece a partir de<input name="comeca" type="date"></label><label>Até o fim do dia<input name="termina" type="date"></label></div>
+  <label class="marca-publicada"><input name="publicada" type="checkbox"><span>Mostrar na home</span></label>
+  <p class="aviso" role="alert"></p>
+  <div class="botoes"><button class="forte">Guardar notícia</button><button type="button" id="n-apagar" class="link" hidden>Apagar</button></div>
+</form></dialog>
+<dialog id="d-conta"></dialog>
+<div id="recado" role="status"></div>
+<script src="../config.js"></script>
+<script src="../vendor/supabase.js"></script>
+<script src="../comum.js?v=52"></script>
+<script src="../publico/base.js?v=52"></script>
+<script src="noticias.js?v=52"></script>
+</body>
+</html>
