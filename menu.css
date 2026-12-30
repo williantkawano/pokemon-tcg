@@ -3,7 +3,7 @@
 .s-cartas{--s:#cb4562;--st:#a12f49;--sf:#fce7ec}.s-produtos{--s:#d2a52f;--st:#7a5a08;--sf:#fbf3d9}.s-ficharios{--s:#2d7ba2;--st:#1f5f80;--sf:#dff2fa}.s-demanda{--s:#1f7a5f;--st:#17614b;--sf:#dcf3eb}
 header .w:has(#menu){gap:4px 14px;padding-block:3px}header .w:has(#menu) .marca{font-size:14px;gap:7px}header .w:has(#menu) .marca img{width:26px;height:26px}header:has(#menu)::after{height:3px}.m-curto{display:none}
 #menu{display:flex;gap:8px}
-.secao{position:relative;display:flex;align-items:center;gap:8px;min-height:36px;padding:1px 14px 3px 8px;font:700 13px/1.15 var(--f-letra);color:var(--tinta);background:#f3f6f9;text-decoration:none;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,0 100%);transition:background-color .15s}
+.secao{position:relative;display:flex;align-items:center;gap:9px;min-height:36px;padding:0 15px 0 13px;font:700 13px/1.15 var(--f-letra);color:var(--tinta);background:#f3f6f9;text-decoration:none;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,0 100%);transition:background-color .15s}
 .secao:hover{background:var(--sf)}.secao::after{content:"";position:absolute;inset:auto 0 0;height:3px;background:var(--s);transform:scaleX(0);transform-origin:0 0;transition:transform .2s}
 .secao[aria-current]{background:var(--sf);color:var(--st)}.secao[aria-current]::after{transform:none}
 .secao:focus-visible,.parte:focus-visible{outline:2px solid var(--tinta);outline-offset:-3px}
@@ -14,17 +14,17 @@ header .w:has(#menu){gap:4px 14px;padding-block:3px}header .w:has(#menu) .marca{
 .parte.mais{gap:4px;margin-left:10px;color:#fff;background:var(--ciano-botao)}.parte.mais[aria-current]{background:var(--tinta)}
 #acoes button{min-height:26px;font-size:12px}#acoes .ic{width:14px;height:14px}
 
-/* Ícones em pixel art. O menu-icones.png tem uma linha por seção e 12 quadros de 16 pontos, mostrados com o dobro do tamanho (32).
+/* Ícones em pixel art. O menu-icones.png tem uma linha por seção e 12 quadros de 24x24 pontos, mostrados no tamanho natural.
    O primeiro quadro é o desenho parado. Mexem enquanto o mouse está em cima e duas vezes ao abrir a seção.
    mi-anda2 é cópia: trocar de nome faz o ícone aberto voltar a mexer quando o mouse passa. */
-.mi{flex:none;width:32px;height:32px;background:url(menu-icones.png?v=38) 0 0/384px 128px;image-rendering:pixelated}
-.s-produtos .mi{background-position-y:-32px}.s-ficharios .mi{background-position-y:-64px}.s-demanda .mi{background-position-y:-96px}
+.mi{flex:none;width:24px;height:24px;background:url(menu-icones.png?v=39) 0 0/288px 96px;image-rendering:pixelated}
+.s-produtos .mi{background-position-y:-24px}.s-ficharios .mi{background-position-y:-48px}.s-demanda .mi{background-position-y:-72px}
 @media(prefers-reduced-motion:no-preference){.secao[aria-current] .mi{animation:mi-anda 1.8s steps(12) 2}}
 @media(prefers-reduced-motion:no-preference) and (hover:hover){.secao:hover .mi{animation:mi-anda2 1.8s steps(12) infinite}}
-@keyframes mi-anda{to{background-position-x:-384px}}
-@keyframes mi-anda2{to{background-position-x:-384px}}
-@media(max-width:1000px){.secao{padding-right:10px;font-size:12px;gap:5px}#menu{gap:5px}}
-@media(max-width:900px){header .w:has(#menu){gap:3px}#menu{order:3;width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}#menu .secao{flex-direction:column;justify-content:flex-start;gap:0;padding:1px 2px 5px;font-size:11px;text-align:center}.m-nome{display:none}.m-curto{display:block}#minha-conta{margin-left:auto}.publico header .w:has(#menu:not([hidden])){flex-wrap:wrap}}
+@keyframes mi-anda{to{background-position-x:-288px}}
+@keyframes mi-anda2{to{background-position-x:-288px}}
+@media(max-width:1000px){.secao{padding-right:10px;font-size:12px;gap:7px}#menu{gap:5px}}
+@media(max-width:900px){header .w:has(#menu){gap:3px}#menu{order:3;width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}#menu .secao{flex-direction:column;justify-content:flex-start;gap:3px;padding:5px 2px 6px;font-size:11px;text-align:center}.m-nome{display:none}.m-curto{display:block}#minha-conta{margin-left:auto}.publico header .w:has(#menu:not([hidden])){flex-wrap:wrap}}
 @media(max-width:760px){#submenu .w{gap:3px;padding-inline:10px}.parte{flex:1 1 auto;justify-content:center;gap:4px;padding-inline:7px;font-size:11px}.parte i{padding-inline:4px;font-size:10px}.parte.mais{margin-left:0}.s-cartas .parte.mais{flex:0 0 40px;font-size:16px}.s-cartas .parte.mais span{display:none}}
 @media(pointer:coarse){.parte{min-height:34px}#acoes button{min-height:34px}}
 
