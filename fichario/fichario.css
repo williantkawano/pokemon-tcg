@@ -1,6 +1,6 @@
 /* Fichários personalizados, no desenho Facetas: mosaico de triângulos, cantos direitos cortados, etiquetas inclinadas e letra Oxanium.
    A cor escolhida vira --capa (forte, tinge o mosaico) e --plastico (folha). */
-.capa,#folhas,.cores i{background:url(facetas-cinza.svg?v=42) 0 0/100% 100% var(--capa);background-blend-mode:multiply}
+.capa,#folhas,.cores i{background:url(facetas-cinza.svg?v=43) 0 0/100% 100% var(--capa);background-blend-mode:multiply}
 [data-cor]{--capa:#cb4562;--plastico:#fce7ec}[data-cor=ciano]{--capa:#2d7ba2;--plastico:#dff2fa}[data-cor=ouro]{--capa:#a87b0c;--plastico:#fbf1cf}
 [data-cor=verde]{--capa:#2f7d56;--plastico:#ddf3e6}[data-cor=roxo]{--capa:#7552b8;--plastico:#ebe4f8}[data-cor=grafite]{--capa:#334155;--plastico:#dde3ea}
 #t-parte{padding-block:20px 48px}
@@ -10,7 +10,7 @@
 /* Lista */
 #capas{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px}
 .capa{width:100%;height:100%;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;text-align:left;padding:0;border:0;border-radius:0;color:var(--tinta);font-family:Oxanium,Figtree,sans-serif;clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%);transition:transform .15s}
-.capa:hover{background:url(facetas-cinza.svg?v=42) 0 0/100% 100% var(--capa);transform:translateY(-3px)}.capa:focus-visible{outline-offset:-4px}
+.capa:hover{background:url(facetas-cinza.svg?v=43) 0 0/100% 100% var(--capa);transform:translateY(-3px)}.capa:focus-visible{outline-offset:-4px}
 .capa .texto{flex:1;display:block;padding:10px 24px 12px 12px;background:linear-gradient(142deg,#fff 62%,var(--plastico) 62.3%)}.capa .texto>*{display:block}
 .capa b{font-size:17px;font-weight:800;line-height:1.2;overflow-wrap:anywhere}.capa small{font-size:13px;font-weight:500;color:#334155;margin-top:2px}
 .miolo{display:grid;gap:5px;padding:14px 16px 14px 14px;align-content:center}.miolo .img{border:0;font-size:0}.vago{aspect-ratio:63/88;border-radius:3px;background:#ffffff4d}
@@ -19,9 +19,9 @@
 /* Folhas de plástico com bolsos */
 /* Abrir em pares: capa e folha 1, depois 2 e 3. As setas usam os tons do mosaico. */
 .livro{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px}
-.publico .seta{width:44px;height:80px;padding:0;clip-path:none;background:url(seta-coral.svg?v=42) 50%/contain no-repeat;transition:transform .15s}.publico #v-depois{background-image:url(seta-azul.svg?v=42)}
+.publico .seta{width:44px;height:80px;padding:0;clip-path:none;background:url(seta-coral.svg?v=43) 50%/contain no-repeat;transition:transform .15s}.publico #v-depois{background-image:url(seta-azul.svg?v=43)}
 .seta:not(:disabled):hover{transform:scale(1.08)}.publico .seta:disabled{opacity:.25;filter:grayscale(1)}.publico .seta:focus-visible{outline-offset:3px}
-.papelao{flex:0 1 620px;display:grid;place-items:center;padding:24px;background:url(facetas-cinza.svg?v=42) 0 0/100% 100% color-mix(in srgb,var(--capa) 84%,#fff);background-blend-mode:multiply;box-shadow:inset 0 0 0 5px #ffffff59}
+.papelao{flex:0 1 620px;display:grid;place-items:center;padding:24px;background:url(facetas-cinza.svg?v=43) 0 0/100% 100% color-mix(in srgb,var(--capa) 84%,#fff);background-blend-mode:multiply;box-shadow:inset 0 0 0 5px #ffffff59}
 .papelao>div{max-width:100%;padding:16px 34px 16px 18px;background:linear-gradient(142deg,#fff 72%,var(--plastico) 72.3%);clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%)}.papelao b{display:block;font:800 26px/1.2 Oxanium,Figtree,sans-serif;overflow-wrap:anywhere}.papelao small{font-size:15px;font-weight:500;color:#334155}
 #folhas>*+*{border-left:3px solid var(--capa)}
 #folhas{display:flex;justify-content:center;padding:20px;clip-path:polygon(0 0,calc(100% - 30px) 0,100% 30px,100% calc(100% - 30px),calc(100% - 30px) 100%,0 100%)}
