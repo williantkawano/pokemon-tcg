@@ -77,6 +77,7 @@ Cada pessoa cria uma conta e monta os próprios fichários. A aba **Fichários**
 - **Ver uma coleção inteira.** Na busca, basta escolher a coleção. As próximas cartas aparecem ao rolar. O catálogo em português não tem as cartas de algumas coleções, como Coleção Básica e Destinos Ocultos: nesses casos elas vêm em inglês.
 - **Busca por artista.** Ao colocar uma carta no fichário, preencha **Artista** com o nome ou parte dele. Dá para juntar com nome, número e coleção. No estoque, digite o artista na busca do topo. Cartas sem artista cadastrado no catálogo não aparecem.
 - **Ordenar a busca** por nome, tipo, maior ou menor preço. O preço é a mesma referência estrangeira da gestão (média do Cardmarket ou, sem ela, TCGplayer), em reais. Não é o preço do Brasil nem o da loja. Como o catálogo informa o preço carta por carta, essa ordem funciona em buscas de até 800 cartas.
+- **Preço em cada carta da folha.** Etiqueta pequena embaixo de Procuro ou Tenho, com a mesma referência estrangeira, em reais. Carta sem preço no catálogo fica sem etiqueta. O preço não é gravado: o site o lê ao abrir a folha.
 - **Ver a carta grande.** Segure o dedo na carta, na busca ou na folha. Ela fica aberta até tocar em **Fechar** ou fora da carta, e não entra no bolso. No computador, segure o botão do mouse na busca.
 - **Cartas japonesas e chinesas** ainda não aparecem na busca do fichário, só as dos catálogos em português e inglês.
 
