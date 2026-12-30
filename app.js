@@ -13,7 +13,7 @@ const ESTADOS = [['NM', 'NM, quase nova'], ['SP', 'SP, pouco usada'], ['MP', 'MP
 const SITUACOES = [['rascunho', 'Guardado'], ['a_venda', 'À venda'], ['reservado', 'Reservado'], ['vendido', 'Vendido']];
 /* Onde o item fica. */
 const areasDe = t => [['loja', t === 'selado' ? 'Produtos selados' : 'Estoque'], ['bulk', 'Bulk'], ['pessoal', 'Coleção pessoal']];
-const FORMATOS = [['BT', 'Blister triplo'], ['B1', 'Blister unitário'], ['ETB', 'ETB'], ['CX', 'Caixa de boosters'], ['BO', 'Booster avulso'], ['LT', 'Lata'], ['BX', 'Box ou coleção especial'], ['DK', 'Baralho'], ['OU', 'Outro']];
+const FORMATOS = [['BT', 'Blister triplo'], ['B4', 'Blister quádruplo'], ['B1', 'Blister unitário'], ['ETB', 'ETB'], ['CX', 'Caixa de boosters'], ['BO', 'Booster avulso'], ['LT', 'Lata'], ['BX', 'Box ou coleção especial'], ['DK', 'Baralho'], ['OU', 'Outro']];
 const MOVIMENTOS = [['entrada', 'Entrada'], ['venda', 'Venda'], ['contagem', 'Contagem'], ['devolucao', 'Devolução de cliente'], ['perda', 'Perda ou dano'], ['abertura', 'Abri o produto'], ['exclusao', 'Tirar tudo do estoque']];
 const NOME_MOV = { ...Object.fromEntries(MOVIMENTOS), ajuste: 'Ajuste', exclusao: 'Retirada' };
 const nomeDe = (lista, v) => (lista.find(x => x[0] === v) || [])[1] ?? v;
@@ -643,7 +643,7 @@ async function qualSelado(i, p, r) {
   if (vez !== vezQual || i.id !== atual || !data?.length) return;
   const s = $('ps-lista'); opcoes(s, [['', 'Escolha o produto igual ao seu'], ...data.map(d => [String(d.product_id), d.nome + (d.preco_usd ? ` (US$ ${mostraValor(d.preco_usd)})` : ' (sem preço)')])]);
   s.value = /\/product\/(\d+)$/.exec(r?.link ?? '')?.[1] ?? ''; casa.hidden = false;
-  if (!r) $('ps-fora').textContent = 'Mais de um produto pode ser o seu, ou nenhum tem o nome esperado. Escolha na lista abaixo, só na primeira vez.';
+  if (!r) $('ps-fora').textContent = p.formato === 'B4' ? 'O blister quádruplo é feito para o Brasil e costuma não ter preço nos EUA. Anote abaixo o preço que você viu aqui. Só escolha na lista se achar um igual.' : 'Mais de um produto pode ser o seu, ou nenhum tem o nome esperado. Escolha na lista abaixo, só na primeira vez.';
 }
 $('ps-lista').onchange = async () => {
   const id = atual, s = $('ps-lista'); if (!s.value) return; s.disabled = true;
