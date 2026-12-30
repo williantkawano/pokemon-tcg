@@ -78,7 +78,11 @@ async function minhaConta() {
 let parte = null, usuario = null;
 /* O ícone do topo volta à página inicial: a gestão, para quem cuida da loja, e os fichários, para as outras pessoas.
    Quando existir uma home pública, troque o endereço aqui. */
-function inicio(dono) { $('inicio').href = dono ? RAIZ : `${RAIZ}fichario/`; }
+/* Quem cuida da loja também vê aqui o menu das quatro seções. */
+function inicio(dono) {
+  $('inicio').href = dono ? RAIZ : `${RAIZ}fichario/`; if (!$('menu')) return;
+  $('nav').hidden = dono; $('menu').hidden = !dono; if (dono) window.Menu.monta($('menu'))('ficharios');
+}
 async function mostra(sessao) {
   if (trocando) return conta('nova');
   if (!sessao) { usuario = null; inicio(false); parte.fechar(); return conta('entrar'); }

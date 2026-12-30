@@ -12,7 +12,7 @@ const ACABAMENTOS = [['Normal'], ['Reverse'], ['Holo'], ['Outro']];
 const ESTADOS = [['NM', 'NM, quase nova'], ['SP', 'SP, pouco usada'], ['MP', 'MP, usada'], ['HP', 'HP, muito usada'], ['D', 'D, danificada']];
 const SITUACOES = [['rascunho', 'Guardado'], ['a_venda', 'À venda'], ['reservado', 'Reservado'], ['vendido', 'Vendido']];
 /* Onde o item fica. */
-const areasDe = t => [['loja', t === 'selado' ? 'Produtos' : 'Meu estoque'], ['bulk', 'Bulk'], ['pessoal', 'Coleção pessoal']];
+const areasDe = t => [['loja', t === 'selado' ? 'Produtos selados' : 'Estoque'], ['bulk', 'Bulk'], ['pessoal', 'Coleção pessoal']];
 const FORMATOS = [['BT', 'Blister triplo'], ['B1', 'Blister unitário'], ['ETB', 'ETB'], ['CX', 'Caixa de boosters'], ['BO', 'Booster avulso'], ['LT', 'Lata'], ['BX', 'Box ou coleção especial'], ['DK', 'Baralho'], ['OU', 'Outro']];
 const MOVIMENTOS = [['entrada', 'Entrada'], ['venda', 'Venda'], ['contagem', 'Contagem'], ['devolucao', 'Devolução de cliente'], ['perda', 'Perda ou dano'], ['abertura', 'Abri o produto'], ['exclusao', 'Tirar tudo do estoque']];
 const NOME_MOV = { ...Object.fromEntries(MOVIMENTOS), ajuste: 'Ajuste', exclusao: 'Retirada' };
@@ -134,7 +134,7 @@ function totalRef() {
 let vezRef = 0, todas = false;
 async function atualizaVisiveis(lista) {
   const vez = ++vezRef, l = [...new Set([...lista, ...itens.filter(i => i.quantidade > 0 && precoVisto(i) == null)])].filter(velha); if (!l.length || todas) return totalRef();
-  try { await consulta(l, (_, i) => { mostraRef(i); if (i.id === atual) forasteira(); if (tipo === 'pendente') esperaPendentes(); }, () => vez !== vezRef || todas); totalRef(); abas();
+  try { await consulta(l, (_, i) => { mostraRef(i); if (i.id === atual) forasteira(); if (tipo === 'pendente') esperaPendentes(); }, () => vez !== vezRef || todas); totalRef(); abas(); if (!$('t-financeiro').hidden) window.Financeiro.desenha();
     if (carregado) { dadosGrafico = null; desenhaGrafico(); }
     /* Chegou preço novo e a folha depende dele: arruma, se ninguém estiver com uma ficha aberta. */
     if (vez === vezRef && (ordem.por === 'preco' || tipo === 'pendente') && !$('d').open && !$('rapido').open) desenha(); }
@@ -143,12 +143,12 @@ async function atualizaVisiveis(lista) {
 
 /* ---------- 3. Conexão e login ---------- */
 let sb = null, itens = [], carregado = false;
-const TELAS = ['entrar', 'estoque', 'demanda', 'adicionar'];
+const TELAS = ['entrar', 'estoque', 'demanda', 'financeiro', 'adicionar'];
 function tela(nome) {
   for (const t of TELAS) $('t-' + t).hidden = t !== nome;
-  $('nav').hidden = $('novo').hidden = $('acoes').hidden = nome === 'entrar';
-  $('novo').setAttribute('aria-pressed', nome === 'adicionar'); abas();
+  $('menu').hidden = $('submenu').hidden = $('acoes').hidden = nome === 'entrar'; abas();
   if (nome === 'adicionar') modo(modoAtual);
+  if (nome !== 'entrar' && carregado) history.replaceState(null, '', '#' + onde());
 }
 function entrada(parte) {
   for (const p of ['f-conexao', 'f-login', 'bloqueio']) $(p).hidden = p !== parte;
@@ -162,16 +162,20 @@ async function iniciar() {
   try { c = validaConexao(c.url, c.chave); sb = window.supabase.createClient(c.url, c.chave, { auth: { detectSessionInUrl: false } }); }
   catch (e) { sb = null; entrada('f-conexao'); $('f-conexao').querySelector('.aviso').textContent = explica(e); return; }
   $('trocar').hidden = !guarda.ler('conexao');
-  sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { itens = []; dadosGrafico = null; vezGrafico++; chaveTopo = ''; for (const k of ['g-qtd', 'g-preco', 'g-tabela', 'n-topo']) $(k).replaceChildren(); carregado = false; todas = false; vezRef++; refs.clear(); comFoto.clear(); fotos.clear(); externas.clear(); semRef.clear(); semResposta.clear(); $('lista').replaceChildren(); window.Demanda.limpaTudo(); for (const d of ['d', 'rapido']) if ($(d).open) $(d).close(); entrada('f-login'); } });
+  sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { itens = []; dadosGrafico = null; vezGrafico++; chaveTopo = ''; for (const k of ['g-qtd', 'g-preco', 'g-tabela', 'n-topo']) $(k).replaceChildren(); carregado = false; todas = false; vezRef++; refs.clear(); comFoto.clear(); fotos.clear(); externas.clear(); semRef.clear(); semResposta.clear(); $('lista').replaceChildren(); window.Demanda.limpaTudo(); window.Financeiro.limpaTudo(); for (const d of ['d', 'rapido']) if ($(d).open) $(d).close(); entrada('f-login'); } });
   const { data } = await sb.auth.getSession();
   if (data.session) await abrir(); else entrada('f-login');
 }
+/* "alvo" é a parte do menu a abrir depois de carregar: a do endereço ou a que a pessoa tocou enquanto esperava. */
+let alvo = null, abrindo = false;
 async function abrir() {
+  alvo ??= location.hash.slice(1); if (abrindo) return; abrindo = true;
   try {
     if (!tira(await sb.rpc('app_sou_dono'))) return bloqueio('Área da gestão', 'Esta parte é só para quem cuida da loja. Os seus fichários ficam na área pública, no link abaixo. Se você cuida da loja, libere este login com o arquivo supabase/3-app.sql.');
-    tela('estoque');
-    await carregar();
-  } catch (e) { bloqueio('Não foi possível abrir o estoque', explica(e)); }
+    tipo = FILTROS[alvo] ?? ''; tela('estoque');
+    await carregar(); const parte = alvo; alvo = null;
+    if (PARTES.includes(parte) || (FILTROS[parte] ?? '') !== tipo) ir(parte);
+  } catch (e) { bloqueio('Não foi possível abrir o estoque', explica(e)); } finally { abrindo = false; }
 }
 const COLUNAS = 'id,sku,area,tipo,carta_id,nome,colecao,acabamento,estado,idioma,local,quantidade,custo,preco,situacao,formato,unidades_por_caixa,embalagem,referencia_eur,criado_em,atualizado_em,cartas(id_impresso,numero,artista,raridade)';
 const achata = ({ cartas, ...i }) => {
@@ -196,7 +200,7 @@ async function carregar() {
 async function reler(filtro) {
   const novos = tira(await filtro(sb.from('itens_estoque').select(COLUNAS))).map(achata);
   const m = new Map(itens.map(i => [i.id, i])); for (const n of novos) m.set(n.id, n);
-  itens = [...m.values()]; dadosGrafico = null; montaColecoes(); desenha(); if (!$('t-demanda').hidden) window.Demanda.desenha();
+  itens = [...m.values()]; dadosGrafico = null; montaColecoes(); desenha(); if (!$('t-demanda').hidden) window.Demanda.desenha(); if (!$('t-financeiro').hidden) window.Financeiro.desenha();
 }
 
 aoEnviar($('f-conexao'), async f => { const c = validaConexao(f.url.value, f.chave.value); guarda.por('conexao', c); f.chave.value = ''; await iniciar(); });
@@ -207,10 +211,9 @@ aoEnviar($('f-login'), async f => {
 $('trocar').onclick = () => { localStorage.removeItem('estoque.conexao'); location.reload(); };
 $('b-tentar').onclick = () => sb ? abrir() : iniciar();
 $('sair').onclick = async () => { const { error } = await sb.auth.signOut({ scope: 'local' }); if (error) recado(explica(error)); };
-/* Em Produtos, já abre no cadastro de selado. */
-function novo() { if ((tipo === 'selado') !== (modoAtual === 'selado')) modoAtual = tipo === 'selado' ? 'selado' : 'carta'; tela('adicionar'); }
-$('novo').onclick = novo;
-/* O ícone volta à página inicial: Meu estoque, sem busca nem filtros, no alto da página. */
+/* Em Produtos selados, abre no cadastro de selado. Em Cartas avulsas, no de carta, lote ou fora do catálogo. */
+function novo() { if (tipo === 'selado') modoAtual = 'selado'; else if (modoAtual === 'selado') modoAtual = 'carta'; tela('adicionar'); }
+/* O ícone volta à página inicial: o Estoque de Cartas avulsas, sem busca nem filtros, no alto da página. */
 $('inicio').onclick = ev => {
   if (!carregado || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
   ev.preventDefault(); tipo = ''; for (const k of ['q', 'q-colecao', 'q-situacao']) $(k).value = '';
@@ -242,22 +245,32 @@ if (!Object.hasOwn(ORDENS, ordem?.por ?? '')) ordem = { por: 'recente', inverte:
 /* Filtros do topo. Cada item mora em um só, e a coleção pessoal nunca entra nas contas da loja.
    Pendentes é só uma lista de tarefas: repete as cartas sem o seu preço e sem referência, até ganharem um. */
 const pendente = i => i.tipo === 'carta' && precoVisto(i) == null && !velha(i) && !semResposta.has(i.id);
-const ABAS = [['', 'Meu estoque', i => i.area !== 'pessoal' && i.tipo !== 'selado'], ['pessoal', 'Coleção pessoal', i => i.area === 'pessoal'],
-  ['selado', 'Produtos', i => i.area !== 'pessoal' && i.tipo === 'selado'], ['pendente', 'Pendentes', pendente]];
-const naAba = i => ABAS.find(a => a[0] === tipo)[2](i);
+const ABAS = [['', i => i.area !== 'pessoal' && i.tipo !== 'selado'], ['pessoal', i => i.area === 'pessoal'],
+  ['selado', i => i.area !== 'pessoal' && i.tipo === 'selado'], ['pendente', pendente]];
+const naAba = i => ABAS.find(a => a[0] === tipo)[1](i);
 /* O resumo e o gráfico seguem o filtro do topo, a coleção e a busca. */
 const doPainel = () => filtrados(true).filter(i => i.quantidade > 0);
-function abas() {
-  const noEstoque = !$('t-estoque').hidden;
-  const demanda = el('button', { onclick: abreDemanda, textContent: 'Demanda', title: 'O que as pessoas procuram nos fichários' }); if (!$('t-demanda').hidden) demanda.setAttribute('aria-current', 'page');
-  $('nav').replaceChildren(...ABAS.map(([v, t, cabe]) => {
-    const b = el('button', { onclick: () => { tipo = v; if (!carregado) return abrir(); tela('estoque'); volta(); } }, t + ' ', el('i', { textContent: inteiro(itens.filter(i => i.quantidade > 0 && cabe(i)).length) }));
-    if (noEstoque && tipo === v) b.setAttribute('aria-current', 'page'); return b;
-  }), demanda, el('a', { href: 'fichario/', textContent: 'Fichários', title: 'Área pública, onde cada pessoa monta os próprios fichários' }));
+/* Menu do topo: cada parte tem um endereço, que também fica no fim do link do site (#pessoal, #financeiro...). */
+const PARTES = ['adicionar', 'adicionar-produto', 'demanda', 'financeiro'];
+const FILTROS = { __proto__: null, cartas: '', pessoal: 'pessoal', pendentes: 'pendente', produtos: 'selado' };
+const marcaMenu = window.Menu.monta($('menu'), $('submenu'), ir);
+function onde() {
+  if (!$('t-demanda').hidden) return 'demanda'; if (!$('t-financeiro').hidden) return 'financeiro';
+  if (!$('t-adicionar').hidden) return tipo === 'selado' ? 'adicionar-produto' : 'adicionar';
+  return Object.keys(FILTROS).find(k => FILTROS[k] === tipo);
 }
-function abreDemanda() {
-  if (!carregado) return abrir();
-  tela('demanda'); scrollTo(0, 0); window.Demanda.abre({ sb, itens: () => itens, imagem: imagemDoItem, abreFicha, explica });
+function abas() {
+  if (!$('t-entrar').hidden) return;
+  marcaMenu(onde(), Object.fromEntries(Object.entries(FILTROS).map(([k, v]) => [k, itens.filter(i => i.quantidade > 0 && ABAS.find(a => a[0] === v)[1](i)).length])));
+}
+function ir(parte) {
+  if (!carregado) { alvo = parte; return abrir(); }
+  scrollTo(0, 0);
+  if (parte === 'demanda') { tela('demanda'); return window.Demanda.abre({ sb, itens: () => itens, imagem: imagemDoItem, abreFicha, explica }); }
+  if (parte === 'financeiro') { tela('financeiro'); return window.Financeiro.abre({ itens: () => itens, ref: id => refs.get(id), imagem: imagemDoItem, abreFicha }); }
+  if (parte === 'adicionar-produto') { tipo = 'selado'; return novo(); }
+  if (parte === 'adicionar') { if (tipo === 'selado') tipo = ''; return novo(); }
+  tipo = FILTROS[parte] ?? ''; tela('estoque'); volta();
 }
 function filtrados(historico = false) {
   const termos = semAcento($('q').value).split(/\s+/).filter(Boolean), col = $('q-colecao').value, sit = $('q-situacao').value;
@@ -300,7 +313,7 @@ function painel() {
   $('n-lucrot').textContent = `${plural(ambos.length, 'item', 'itens')} com preço e custo, sem taxas`;
   $('n-pct').textContent = pago ? `${lucro > 0 ? '+' : ''}${(lucro / pago * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%` : '';
   const recorte = [$('q-colecao').value, $('q').value.trim() && `busca "${$('q').value.trim()}"`].filter(Boolean).map(t => ', ' + t).join('');
-  $('n-titulo').textContent = (produtos ? 'Produtos em estoque' : 'Cartas em estoque') + recorte; $('n-ref').textContent = 'Referência estrangeira' + recorte;
+  $('n-titulo').textContent = (produtos ? 'Produtos selados em estoque' : 'Cartas em estoque') + recorte; $('n-ref').textContent = 'Referência estrangeira' + recorte;
   $('n-cartas').textContent = inteiro(soma(principais, i => i.quantidade));
   $('n-itens').textContent = plural(vivos.length, 'item diferente', 'itens diferentes') + (!produtos && selados.length ? `, com ${plural(soma(selados, i => i.quantidade), 'selado', 'selados')} à parte` : '');
   totalRef(); abas();
@@ -387,7 +400,7 @@ $('r-tudo').onclick = async () => {
   todas = false; dadosGrafico = null; $('r-tudo').textContent = 'Atualizar referências'; if (!carregado) return; desenha(); totalRef();
   recado(erro ?? (falhas ? `Referências atualizadas, mas ${plural(falhas, 'carta falhou', 'cartas falharam')}. Tente de novo mais tarde.` : 'Referências atualizadas.'));
 };
-/* Baixa o que está na tela: o estoque filtrado ou a lista da demanda. */
+/* Baixa o que está na tela: o estoque filtrado, a lista da demanda ou a do financeiro. */
 function planilhaEstoque() {
   return { nome: 'estoque-app', cabecalho: ['Pokémon', 'Quantidade', 'ID da carta', 'Coleção', 'Artista', 'Idioma', 'Acabamento', 'Estado', 'Caixa', 'Custo', 'Preço', 'Situação', 'Aba', 'Código', 'Referência estrangeira (R$)', 'Referência de'],
     linhas: filtrados().map(i => [i.nome, i.quantidade, i.id_impresso, i.colecao, i.artista, nomeDe(IDIOMAS, i.idioma), i.acabamento, i.estado, i.local, i.custo, i.preco, nomeDe(SITUACOES, i.situacao), nomeDe(areasDe(i.tipo), i.area), i.sku, refs.get(i.id)?.valor_brl, dataCurta(refs.get(i.id)?.consultado_em)]) };
@@ -395,7 +408,7 @@ function planilhaEstoque() {
 $('baixar').onclick = () => {
   /* Texto que começa com =, +, - ou @ ganha apóstrofo, para o Excel não tratar como fórmula. */
   const c = v => { const s = typeof v === 'number' ? String(v).replace('.', ',') : String(v ?? '').replace(/^(?=[=+\-@\t\r])/, "'"); return `"${s.replace(/"/g, '""')}"`; };
-  const { nome, cabecalho, linhas } = $('t-demanda').hidden ? planilhaEstoque() : window.Demanda.planilha();
+  const { nome, cabecalho, linhas } = !$('t-demanda').hidden ? window.Demanda.planilha() : !$('t-financeiro').hidden ? window.Financeiro.planilha() : planilhaEstoque();
   const u = URL.createObjectURL(new Blob(['\ufeff' + [cabecalho.join(';'), ...linhas.map(l => l.map(c).join(';'))].join('\r\n') + '\r\n'], { type: 'text/csv' }));
   el('a', { href: u, download: `${nome}_${new Date().toLocaleDateString('sv')}.csv` }).click(); setTimeout(() => URL.revokeObjectURL(u), 1e4);
 };
@@ -689,7 +702,7 @@ async function carregaColecoes() {
   opcoes($('c-colecao'), [['', 'Todas'], ...l]); opcoes(nf.elements.colecao_id, [['', 'Escolha a coleção'], ['*', 'Várias coleções'], ...l]);
 }
 function modo(m) {
-  modoAtual = m; escolhida = null;
+  modoAtual = m; escolhida = null; $('nv-modos').hidden = m === 'selado'; $('nv-titulo').textContent = m === 'selado' ? 'Adicionar produto selado' : 'Adicionar cartas';
   for (const b of document.querySelectorAll('[data-modo]')) b.setAttribute('aria-pressed', b.dataset.modo === m);
   $('m-carta').hidden = m !== 'carta'; nf.hidden = m === 'carta'; $('nv-carta').replaceChildren(); nf.querySelector('.aviso').textContent = '';
   for (const l of nf.querySelectorAll('[data-em]')) l.hidden = !l.dataset.em.split(' ').includes(m);

@@ -27,14 +27,43 @@ O `config.js` já guarda o endereço e a chave, então nenhum aparelho precisa d
 
 | Tela | Para quê |
 | --- | --- |
-| Meu estoque | Ver os totais, folhear o fichário (9×4, 6×4 ou 4×3; três colunas no celular) ou usar a lista, buscar, filtrar, ordenar por data, nome, coleção, ID, preço ou quantidade e baixar a planilha |
+| Cartas avulsas > Estoque | Ver os totais, folhear o fichário (9×4, 6×4 ou 4×3; três colunas no celular) ou usar a lista, buscar, filtrar, ordenar por data, nome, coleção, ID, preço ou quantidade e baixar a planilha |
 | Resumo (no alto da tela inicial) | Ver o total de cartas, a referência estrangeira, quanto cada um mudou no período e as dez cartas mais valiosas, com rolagem (só no computador). Embaixo de cada número, ver a quantidade em estoque e o valor da referência estrangeira ao longo do tempo, por dia, mês ou ano, com data inicial e final. Respeita o filtro do topo, a coleção e a busca |
-| Filtros do topo | **Meu estoque** tem as cartas à venda, com o bulk. **Coleção pessoal** é separada. **Produtos** tem os selados à venda. **Pendentes** repete as cartas sem o seu preço e sem preço no catálogo |
+| Menu do topo | Trocar de seção. Veja [Menu em quatro seções](#menu-em-quatro-seções) |
 | Lista | Ver uma linha por item e usar **Comprar**, **Vender** e **Editar** à direita. No celular são os botões +, − e ✎ |
 | Ficha (toque no item) | Mudar nome, ID, coleção, artista, preço, custo, caixa e situação; registrar entrada, venda, contagem ou perda; mover unidades para outra aba; ver a referência de preço e o histórico |
-| Demanda | Ver o que as pessoas marcaram como **Procuro** nos fichários, do mais ao menos procurado, e o que falta comprar. Veja [Painel de demanda](#painel-de-demanda) |
-| Ícone do topo | Voltar à página inicial. Na gestão, é o Meu estoque, sem busca nem filtros. Nos fichários, leva quem cuida da loja à gestão e as outras pessoas à lista de fichários |
-| Adicionar | Registrar carta pelo número ou nome, selado, lote ou carta fora do catálogo |
+| Demanda > Dashboard | Ver o que as pessoas marcaram como **Procuro** nos fichários, do mais ao menos procurado, e o que falta comprar. Veja [Painel de demanda](#painel-de-demanda) |
+| Demanda > Financeiro | Ver quanto cobrar e quanto sobra com +20% sobre o preço. Veja [Financeiro](#financeiro) |
+| Ícone do topo | Voltar à página inicial. Na gestão, é o Estoque de Cartas avulsas, sem busca nem filtros. Nos fichários, leva quem cuida da loja à gestão e as outras pessoas à lista de fichários |
+| Adicionar | Em Cartas avulsas, registrar carta pelo número ou nome, lote ou carta fora do catálogo. Em Produtos selados, registrar selado |
+
+## Menu em quatro seções
+
+Desde 30/12/2026, a pedido do Will. O topo tem quatro seções, cada uma com ícone e cor próprios. A faixa embaixo mostra só as partes da seção aberta.
+
+| Seção | Partes |
+| --- | --- |
+| Cartas avulsas (coral) | Estoque, com o bulk · Coleção pessoal · Pendentes, as cartas sem o seu preço e sem preço no catálogo · + Adicionar |
+| Produtos selados (dourado) | Em estoque · + Adicionar |
+| Fichário (azul) | Abre a área dos fichários |
+| Demanda (verde) | Dashboard · Financeiro |
+
+- **Ícones animados:** são desenhos próprios em SVG, e não arquivos GIF, porque ficam nítidos em qualquer tela e quase não pesam. Mexem com o mouse em cima e três vezes ao abrir a seção. No celular, mexem ao abrir. Quem pede menos movimento no aparelho vê os ícones parados.
+- **Endereço de cada parte:** o fim do link mostra onde você está, como `#financeiro`. Recarregar a página volta ao mesmo lugar.
+- **Nos fichários**, só quem cuida da loja vê este menu. Os visitantes continuam com o menu público.
+- **Selado na coleção pessoal** continua aparecendo em Cartas avulsas > Coleção pessoal.
+- **Para mudar** nomes, ordem ou partes, mexa em `SECOES`, no `menu.js`. As cores estão no começo do `menu.css`.
+
+## Financeiro
+
+Mostra quanto cobrar por item e quanto sobra com uma margem de 20% **somada ao preço**: R$ 100,00 vira R$ 120,00. O campo **Margem de lucro** troca os 20%, e o aparelho lembra a escolha. A tela só calcula: não grava nem muda preços.
+
+- **Preço base:** a referência estrangeira; sem ela, o custo; sem custo, o seu preço. O seu preço fica por último para a margem não ser somada duas vezes quando ele já a inclui.
+- **Abaixo da meta:** itens em que o seu preço é menor que o preço com a margem.
+- **O que entra:** Estoque, Bulk e Produtos selados. A coleção pessoal e os itens sem preço ficam de fora.
+- **Lucro com +20%** não desconta taxas, frete, embalagem nem impostos, nem usa o que você pagou quando há referência. O **Lucro previsto** do Estoque é outra conta: o seu preço menos o custo.
+- **Baixar planilha**, nesta tela, baixa esta lista.
+- **O que ainda não faz:** não mostra as vendas já feitas nem as receitas por mês.
 
 ## Como o aplicativo decide
 
@@ -52,7 +81,7 @@ O `config.js` já guarda o endereço e a chave, então nenhum aparelho precisa d
 - **O que não dá para achar sozinho:** cartas registradas em **Fora do catálogo**, como as chinesas, porque não têm um código nos catálogos, e um mesmo Pokémon tem dezenas de desenhos. Por isso a ficha abre logo depois do registro, para você escolher. Também ficam sem imagem automática algumas coleções japonesas antigas, como as da era e-Card. **Usar minha foto** é a última opção.
 - Guardar imagem ou foto precisa do arquivo `supabase/5-fotos.sql` rodado uma vez. Selados mostram o logo da coleção.
 - **Para manter:** a regra que liga a coleção do TCGdex à do Scrydex está em `colecaoNoScrydex`, no `comum.js`. Coleção nova que não aparecer entra na lista `SCRYDEX`. O Scrydex devolve o verso de uma carta quando não tem a imagem, e o aplicativo reconhece e descarta esse verso.
-- **Bulk** é para vender por volume e aparece em Meu estoque com a etiqueta Bulk. Para ver só ele, escolha **Só bulk** no filtro. Lotes ficam sempre em Bulk ou na coleção pessoal. Uma carta movida para Bulk vai sem preço, porque o preço avulso não vale para o volume.
+- **Bulk** é para vender por volume e aparece em Estoque com a etiqueta Bulk. Para ver só ele, escolha **Só bulk** no filtro. Lotes ficam sempre em Bulk ou na coleção pessoal. Uma carta movida para Bulk vai sem preço, porque o preço avulso não vale para o volume.
 - **Coleção pessoal** nunca entra no lucro nem na contagem da loja. A mesma carta pode ter unidades na loja e na coleção: são dois itens, e o código do segundo termina em `~pessoal`. Os números do resumo seguem o filtro do topo, a coleção e a busca.
 - **Pendentes** é uma lista de tarefas. A carta continua na aba dela e sai de Pendentes quando ganha um preço, seu ou do catálogo. As cartas chinesas não existem no catálogo, então sempre começam aqui.
 - **Cartas que nunca tiveram preço** são consultadas sozinhas quando o aplicativo abre.
@@ -66,7 +95,7 @@ O `config.js` já guarda o endereço e a chave, então nenhum aparelho precisa d
 
 ## Fichários personalizados (área pública)
 
-Cada pessoa cria uma conta e monta os próprios fichários. A aba **Fichários**, na gestão, leva até lá, e o seu login serve nas duas áreas.
+Cada pessoa cria uma conta e monta os próprios fichários. A seção **Fichário**, na gestão, leva até lá, e o seu login serve nas duas áreas.
 
 - **Folhas de 3×3, 4×3 ou 4×4** (colunas × linhas), até 40 folhas por fichário e 20 fichários por conta. Dá para mudar o tamanho depois: nenhuma carta se perde, mas algumas podem trocar de folha.
 - **Cada bolso** aceita qualquer carta do catálogo, mesmo que a loja não tenha, marcada como **Procuro** ou **Tenho**. O fichário não mostra o estoque nem preços.
@@ -103,7 +132,7 @@ Home, marketplace e playground ainda não existem. Para criar uma: copie `fichar
 
 ## Painel de demanda
 
-A aba **Demanda**, na gestão, soma as cartas marcadas como **Procuro** nos fichários e compara com o estoque. Serve para decidir o que comprar e o que já dá para vender.
+A parte **Dashboard**, na seção Demanda da gestão, soma as cartas marcadas como **Procuro** nos fichários e compara com o estoque. Serve para decidir o que comprar e o que já dá para vender.
 
 **Para somar os fichários de todas as pessoas**, rode uma vez [`supabase/7-demanda.sql`](supabase/7-demanda.sql) no [SQL Editor](https://supabase.com/dashboard/project/_/sql/new). Deve aparecer **Pronto**. Sem ele, o painel funciona só com os seus fichários e avisa isso.
 
@@ -118,7 +147,7 @@ Como as contas são feitas:
 
 - **Procura** é cada bolso marcado como Procuro. Quem põe a mesma carta em dois bolsos conta 2 procuras e 1 pessoa.
 - **Pokémon:** sai do nome da carta. "Charizard ex", "Mega Charizard X ex" e "Charizard de Blaine" contam como Charizard. Carta com dois Pokémon forma um grupo próprio. Treinador e Energia ficam com o próprio nome. A regra acertou 99,9% das cartas do catálogo em 30/12/2026. Os nomes estão no `especies.js`: Pokémon novo entra no fim da lista.
-- **Tem na loja:** a mesma carta em Meu estoque ou Bulk, em qualquer idioma, acabamento ou estado. A coleção pessoal fica de fora. Cartas japonesas, chinesas e fora do catálogo não entram na comparação, porque o fichário não as oferece.
+- **Tem na loja:** a mesma carta em Estoque ou Bulk, em qualquer idioma, acabamento ou estado. A coleção pessoal fica de fora. Cartas japonesas, chinesas e fora do catálogo não entram na comparação, porque o fichário não as oferece.
 - **Preço:** a referência estrangeira, em reais, lida ao abrir a aba, para até 800 cartas. Não é o preço do Brasil nem o seu custo de compra.
 - **Seus fichários também contam.** Quando houver clientes, o filtro **Fichários** separa os deles dos seus.
 - **Privacidade:** o painel não recebe nome, e-mail nem código de conta, só um número por pessoa. A tela de cadastro avisa que a loja soma as cartas em Procuro.
@@ -157,6 +186,8 @@ O plano grátis não faz backup. Use `7-Backup-da-nuvem.cmd`, na pasta `estoque-
 | Arquivo | O que é |
 | --- | --- |
 | `index.html`, `estilo.css`, `app.js` | Telas, cores e funcionamento |
+| `menu.js`, `menu.css` | Menu das quatro seções, com os ícones animados, e o visual do Financeiro |
+| `financeiro.js` | Contas da margem de lucro |
 | `demanda.js`, `especies.js` | Painel de demanda e os nomes dos Pokémon que ele usa para juntar as cartas |
 | `comum.js` | Peças usadas pelas duas áreas: catálogo, imagens, busca de cartas e conexão |
 | `publico/` | Base da área pública: menu, conta e visual |

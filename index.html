@@ -8,26 +8,27 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#FCE7EC">
 <title>Dieiqui TCG, estoque da loja</title>
-<link rel="icon" href="logo.svg?v=35">
+<link rel="icon" href="logo.svg?v=36">
 <link rel="manifest" href="app.webmanifest">
-<link rel="stylesheet" href="estilo.css?v=35">
-<link rel="stylesheet" href="facetas.css?v=35">
+<link rel="stylesheet" href="estilo.css?v=36">
+<link rel="stylesheet" href="facetas.css?v=36">
+<link rel="stylesheet" href="menu.css?v=36">
 </head>
 <body>
 <header>
   <div class="w">
-    <h1 class="marca"><a href="./" id="inicio" title="Página inicial" aria-label="Dieiqui TCG, página inicial"><img src="logo.svg?v=35" alt="" width="20" height="20"><span>Dieiqui <b>TCG</b></span></a></h1>
-    <button id="novo" class="ciano" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m8-8H4"/></svg>Adicionar</button>
-    <nav id="nav" hidden aria-label="O que ver"></nav>
+    <h1 class="marca"><a href="./" id="inicio" title="Página inicial" aria-label="Dieiqui TCG, página inicial"><img src="logo.svg?v=36" alt="" width="20" height="20"><span>Dieiqui <b>TCG</b></span></a></h1>
+    <div id="menu" role="navigation" aria-label="Seções" hidden></div>
     <div id="acoes" hidden>
       <button id="baixar" class="ciano"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg><span><span class="larga">Baixar planilha</span><span class="curta">Planilha</span></span></button>
       <button id="sair">Sair</button>
     </div>
   </div>
+  <div id="submenu" role="navigation" aria-label="Partes da seção" hidden><div class="w"></div></div>
 </header>
 
 <main id="t-entrar" class="w estreito" hidden>
-  <img class="logo-login" src="logo.svg?v=35" alt="" width="96" height="96">
+  <img class="logo-login" src="logo.svg?v=36" alt="" width="96" height="96">
   <form id="f-conexao" hidden>
     <h2>Conectar ao Supabase</h2>
     <p>Só na primeira vez neste aparelho. Os dois dados estão no painel do Supabase, em <a href="https://supabase.com/dashboard/project/_/settings/api-keys" target="_blank" rel="noopener">Settings, API Keys</a>, e no botão Connect.</p>
@@ -101,14 +102,27 @@
     <section class="cartao misto painel" id="dm-lista">
       <div class="p-barra"><h2 id="dm-ltitulo"></h2><span id="dm-cont"></span><button id="dm-limpar">Ver de todos</button><div class="alterna" id="dm-ver" role="group" aria-label="Quais cartas"><button data-ver="falta">Falta</button><button data-ver="loja">Na loja</button><button data-ver="todas">Todas</button></div></div>
       <div id="dm-tabela"></div>
-      <p>“Na loja” conta a mesma carta em Meu estoque e Bulk, em qualquer idioma, acabamento ou estado. A coleção pessoal fica de fora. A referência é o preço de fora do Brasil, em reais.</p>
+      <p>“Na loja” conta a mesma carta em Estoque e Bulk, em qualquer idioma, acabamento ou estado. A coleção pessoal fica de fora. A referência é o preço de fora do Brasil, em reais.</p>
     </section>
   </div>
 </main>
 
+<main id="t-financeiro" class="w" hidden>
+  <section class="cartao misto painel" aria-label="Números do financeiro">
+    <div class="p-barra"><div class="periodo"><div class="alterna rosa" id="fi-quais" role="group" aria-label="Quais itens"><button data-quais="tudo">Tudo</button><button data-quais="cartas">Cartas avulsas</button><button data-quais="selados">Produtos selados</button></div></div>
+      <label class="fi-margem">Margem de lucro sobre o preço (%)<input id="fi-margem" type="number" min="0" max="500" step="1" inputmode="decimal"></label></div>
+    <div id="fi-numeros" class="graficos"></div>
+  </section>
+  <section class="cartao misto painel" id="fi-lista">
+    <div class="p-barra"><h2>Quanto cobrar por item</h2><span id="fi-cont"></span><div class="alterna" id="fi-ver" role="group" aria-label="Quais preços"><button data-ver="todos">Todos</button><button data-ver="abaixo">Abaixo da meta</button></div></div>
+    <div id="fi-tabela"></div>
+    <p>Preço base é a referência estrangeira. Sem ela, é o seu custo e, sem custo, o seu preço. “Abaixo da meta” é quando o seu preço é menor que o preço com a margem. Esta tela só calcula: ela não muda nenhum preço. A coleção pessoal fica de fora.</p>
+  </section>
+</main>
+
 <main id="t-adicionar" class="w" hidden><div class="cartao misto">
-  <div class="barra"><h2>Adicionar ao estoque</h2>
-    <div class="alterna" role="group" aria-label="O que adicionar"><button data-modo="carta">Carta</button><button data-modo="selado">Selado</button><button data-modo="lote">Lote</button><button data-modo="mao">Fora do catálogo</button></div></div>
+  <div class="barra"><h2 id="nv-titulo">Adicionar cartas</h2>
+    <div class="alterna" id="nv-modos" role="group" aria-label="O que adicionar"><button data-modo="carta">Carta</button><button data-modo="lote">Lote</button><button data-modo="mao">Fora do catálogo</button></div></div>
 
   <section id="m-carta">
     <div class="busca-catalogo">
@@ -206,9 +220,11 @@
 <div id="recado" role="status"></div>
 <script src="config.js"></script>
 <script src="vendor/supabase.js"></script>
-<script src="comum.js?v=35"></script>
-<script src="especies.js?v=35"></script>
-<script src="demanda.js?v=35"></script>
-<script src="app.js?v=35"></script>
+<script src="comum.js?v=36"></script>
+<script src="especies.js?v=36"></script>
+<script src="menu.js?v=36"></script>
+<script src="demanda.js?v=36"></script>
+<script src="financeiro.js?v=36"></script>
+<script src="app.js?v=36"></script>
 </body>
 </html>
