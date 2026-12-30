@@ -8,15 +8,15 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#FCE7EC">
 <title>Fichários, Dieiqui TCG</title>
-<link rel="icon" href="../logo.svg?v=32">
-<link rel="stylesheet" href="../estilo.css?v=32">
-<link rel="stylesheet" href="../facetas.css?v=32">
-<link rel="stylesheet" href="../publico/publico.css?v=32">
-<link rel="stylesheet" href="fichario.css?v=32">
+<link rel="icon" href="../logo.svg?v=33">
+<link rel="stylesheet" href="../estilo.css?v=33">
+<link rel="stylesheet" href="../facetas.css?v=33">
+<link rel="stylesheet" href="../publico/publico.css?v=33">
+<link rel="stylesheet" href="fichario.css?v=33">
 </head>
 <body class="publico">
 <header><div class="w">
-  <h1 class="marca"><a href="./" id="inicio" title="Página inicial" aria-label="Dieiqui TCG, página inicial"><img src="../logo.svg?v=32" alt="" width="28" height="28"><span>Dieiqui <b>TCG</b></span></a></h1>
+  <h1 class="marca"><a href="./" id="inicio" title="Página inicial" aria-label="Dieiqui TCG, página inicial"><img src="../logo.svg?v=33" alt="" width="28" height="28"><span>Dieiqui <b>TCG</b></span></a></h1>
   <nav id="nav" aria-label="Partes do site"></nav>
   <button id="minha-conta" class="ciano" hidden>Minha conta</button>
 </div></header>
@@ -45,10 +45,16 @@
       <div id="folhas"></div>
       <button id="v-depois" class="seta" aria-label="Avançar uma folha"></button>
     </div>
+    <div id="selecao" role="group" aria-label="Cartas selecionadas" hidden>
+      <b id="s-quantas" role="status"></b>
+      <button id="s-folha" class="ciano">Marcar folha</button>
+      <label>Mover para<select id="s-destino"></select></label>
+      <button id="s-mover" class="forte">Mover</button><button id="s-cancelar">Cancelar</button>
+    </div>
     <p id="f-precos" class="suave" role="note" hidden></p>
     <div class="cartao misto virar">
       <p id="v-onde" role="status"></p>
-      <span class="folhas-acoes"><button id="mais-folha" class="ciano">Nova folha</button><button id="menos-folha">Tirar última folha</button></span>
+      <span class="folhas-acoes"><button id="selecionar" class="ciano">Selecionar cartas</button><button id="mais-folha" class="ciano">Nova folha</button><button id="menos-folha">Tirar última folha</button></span>
     </div>
   </section>
 </main>
@@ -89,6 +95,11 @@
     <div class="botoes"><button class="ciano" id="dc-mover">Mover para outro bolso</button><button class="ciano" id="dc-trocar">Trocar por outra carta</button><button id="dc-tirar">Tirar do bolso</button></div>
   </div></div>
 </dialog>
+<dialog id="d-repetida" aria-labelledby="dr-titulo" aria-describedby="dr-texto">
+  <div class="barra"><h2 id="dr-titulo">Carta repetida</h2></div>
+  <p id="dr-texto"></p>
+  <div class="botoes"><button class="forte" id="dr-sim">Colocar mesmo assim</button><button class="ciano" data-fecha>Não colocar</button></div>
+</dialog>
 <dialog id="d-lupa" aria-labelledby="dl-nome">
   <div id="dl-img"></div>
   <div class="legenda"><p><b id="dl-nome"></b><span id="dl-info"></span></p><button class="forte" data-fecha>Fechar</button></div>
@@ -97,8 +108,8 @@
 <div id="recado" role="status"></div>
 <script src="../config.js"></script>
 <script src="../vendor/supabase.js"></script>
-<script src="../comum.js?v=32"></script>
-<script src="../publico/base.js?v=32"></script>
-<script src="fichario.js?v=32"></script>
+<script src="../comum.js?v=33"></script>
+<script src="../publico/base.js?v=33"></script>
+<script src="fichario.js?v=33"></script>
 </body>
 </html>

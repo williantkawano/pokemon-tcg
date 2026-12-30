@@ -1,6 +1,6 @@
 /* Fichários personalizados, no desenho Facetas: mosaico de triângulos, cantos direitos cortados, etiquetas inclinadas e letra Oxanium.
    A cor escolhida vira --capa (forte, tinge o mosaico) e --plastico (folha). */
-.capa,#folhas,.cores i{background:url(facetas-cinza.svg?v=32) 0 0/100% 100% var(--capa);background-blend-mode:multiply}
+.capa,#folhas,.cores i{background:url(facetas-cinza.svg?v=33) 0 0/100% 100% var(--capa);background-blend-mode:multiply}
 [data-cor]{--capa:#cb4562;--plastico:#fce7ec}[data-cor=ciano]{--capa:#2d7ba2;--plastico:#dff2fa}[data-cor=ouro]{--capa:#a87b0c;--plastico:#fbf1cf}
 [data-cor=verde]{--capa:#2f7d56;--plastico:#ddf3e6}[data-cor=roxo]{--capa:#7552b8;--plastico:#ebe4f8}[data-cor=grafite]{--capa:#334155;--plastico:#dde3ea}
 #t-parte{padding-block:20px 48px}
@@ -10,7 +10,7 @@
 /* Lista */
 #capas{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px}
 .capa{width:100%;height:100%;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;text-align:left;padding:0;border:0;border-radius:0;color:var(--tinta);font-family:Oxanium,Figtree,sans-serif;clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%);transition:transform .15s}
-.capa:hover{background:url(facetas-cinza.svg?v=32) 0 0/100% 100% var(--capa);transform:translateY(-3px)}.capa:focus-visible{outline-offset:-4px}
+.capa:hover{background:url(facetas-cinza.svg?v=33) 0 0/100% 100% var(--capa);transform:translateY(-3px)}.capa:focus-visible{outline-offset:-4px}
 .capa .texto{flex:1;display:block;padding:10px 24px 12px 12px;background:linear-gradient(142deg,#fff 62%,var(--plastico) 62.3%)}.capa .texto>*{display:block}
 .capa b{font-size:17px;font-weight:800;line-height:1.2;overflow-wrap:anywhere}.capa small{font-size:13px;font-weight:500;color:#334155;margin-top:2px}
 .miolo{display:grid;gap:5px;padding:14px 16px 14px 14px;align-content:center}.miolo .img{border:0;font-size:0}.vago{aspect-ratio:63/88;border-radius:3px;background:#ffffff4d}
@@ -19,9 +19,9 @@
 /* Folhas de plástico com bolsos */
 /* Abrir em pares: capa e folha 1, depois 2 e 3. As setas usam os tons do mosaico. */
 .livro{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px}
-.publico .seta{width:44px;height:80px;padding:0;clip-path:none;background:url(seta-coral.svg?v=32) 50%/contain no-repeat;transition:transform .15s}.publico #v-depois{background-image:url(seta-azul.svg?v=32)}
+.publico .seta{width:44px;height:80px;padding:0;clip-path:none;background:url(seta-coral.svg?v=33) 50%/contain no-repeat;transition:transform .15s}.publico #v-depois{background-image:url(seta-azul.svg?v=33)}
 .seta:not(:disabled):hover{transform:scale(1.08)}.publico .seta:disabled{opacity:.25;filter:grayscale(1)}.publico .seta:focus-visible{outline-offset:3px}
-.papelao{flex:0 1 620px;display:grid;place-items:center;padding:24px;background:url(facetas-cinza.svg?v=32) 0 0/100% 100% color-mix(in srgb,var(--capa) 84%,#fff);background-blend-mode:multiply;box-shadow:inset 0 0 0 5px #ffffff59}
+.papelao{flex:0 1 620px;display:grid;place-items:center;padding:24px;background:url(facetas-cinza.svg?v=33) 0 0/100% 100% color-mix(in srgb,var(--capa) 84%,#fff);background-blend-mode:multiply;box-shadow:inset 0 0 0 5px #ffffff59}
 .papelao>div{max-width:100%;padding:16px 34px 16px 18px;background:linear-gradient(142deg,#fff 72%,var(--plastico) 72.3%);clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%)}.papelao b{display:block;font:800 26px/1.2 Oxanium,Figtree,sans-serif;overflow-wrap:anywhere}.papelao small{font-size:15px;font-weight:500;color:#334155}
 #folhas>*+*{border-left:3px solid var(--capa)}
 #folhas{display:flex;justify-content:center;padding:20px;clip-path:polygon(0 0,calc(100% - 30px) 0,100% 30px,100% calc(100% - 30px),calc(100% - 30px) 100%,0 100%)}
@@ -35,10 +35,22 @@
 .furo.procuro::after{content:"";position:absolute;inset:0;border:2px dashed var(--coral-botao);border-radius:inherit;pointer-events:none}
 .mais{display:grid;place-items:center;height:100%;font-size:26px;font-weight:400;color:var(--capa)}
 .rotulos{position:absolute;left:0;bottom:4%;display:grid;justify-items:start;gap:2px;pointer-events:none}
-.preco{font:600 10px/1 Oxanium,Figtree,sans-serif;padding:3px 10px 3px 6px;color:var(--tinta);background:#fffffff0;clip-path:polygon(0 0,100% 0,calc(100% - 6px) 100%,0 100%)}#f-precos{margin:8px 0 0;font-size:12px;text-align:center}
-.marca-carta{font:700 11px/1 Oxanium,Figtree,sans-serif;padding:4px 13px 4px 7px;color:#fff;background:linear-gradient(90deg,var(--ciano-botao) calc(100% - 9px),#8fd0e8 0);clip-path:polygon(0 0,100% 0,calc(100% - 7px) 100%,0 100%)}.procuro .marca-carta{background:linear-gradient(90deg,var(--coral-botao) calc(100% - 9px),#f3a9b7 0)}
+.preco{font:700 8px/1 Oxanium,Figtree,sans-serif;padding:2px 8px 2px 5px;color:#7d5a00;background:linear-gradient(90deg,#fff6d8 calc(100% - 7px),#efcf73 0);clip-path:polygon(0 0,100% 0,calc(100% - 5px) 100%,0 100%)}#f-precos{margin:8px 0 0;font-size:12px;text-align:center}
+.marca-carta{font:700 8.5px/1 Oxanium,Figtree,sans-serif;padding:3px 10px 3px 5px;color:#0f4a68;background:linear-gradient(90deg,#d9f0fa calc(100% - 7px),var(--ciano-botao) 0);clip-path:polygon(0 0,100% 0,calc(100% - 5px) 100%,0 100%)}.procuro .marca-carta{color:#96223c;background:linear-gradient(90deg,#fde3e9 calc(100% - 7px),var(--coral-botao) 0)}
 .furo.sobre,.movendo .furo:hover{outline:3px solid var(--ciano-botao);outline-offset:1px}.furo.saindo{opacity:.45}
-.virar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 12px;margin-top:12px;padding:8px 12px}.virar p{margin:0;min-width:130px;text-align:center;font-weight:600}.folhas-acoes{display:flex;gap:8px}
+.virar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 12px;margin-top:12px;padding:8px 12px}.virar p{margin:0;min-width:130px;text-align:center;font-weight:600}.folhas-acoes{display:flex;flex-wrap:wrap;gap:8px}
+/* Arrastar com o dedo e carta repetida */
+.furo.erguida{z-index:3;transform:scale(1.07);box-shadow:0 10px 22px -6px #1e293b99;transition:transform .12s}
+#voando{position:fixed;z-index:9;pointer-events:none;border:0;transform:translate(-50%,-62%) rotate(-3deg) scale(1.08);box-shadow:0 14px 28px -8px #1e293bb3}
+.repetida .pe::before{content:"No fichário";display:block;width:fit-content;margin:0 0 3px -9px;padding:2px 10px 2px 9px;font:700 9px/1.2 Oxanium,Figtree,sans-serif;color:#0f4a68;background:linear-gradient(90deg,#d9f0fa calc(100% - 7px),var(--ciano-botao) 0);clip-path:polygon(0 0,100% 0,calc(100% - 5px) 100%,0 100%)}
+#d-repetida{width:min(420px,calc(100vw - 20px))}#d-repetida p{margin:0 0 16px}
+
+/* Seleção de várias cartas */
+#selecao{position:sticky;bottom:8px;z-index:4;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 12px;margin-top:12px;padding:10px 22px 10px 16px;color:#fff;background:var(--tinta);font-family:Oxanium,Figtree,sans-serif;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}#selecao[hidden]{display:none}#selecao[inert]{opacity:.7}
+#selecao label{display:flex;align-items:center;gap:8px;font-weight:500}#selecao select{width:auto;color:var(--tinta)}#s-quantas{min-width:130px}
+.selecionando .furo{cursor:pointer;touch-action:manipulation}.selecionando .furo:is(.tenho,.procuro):not(.marcada) .img{opacity:.6}.furo.marcada{outline:4px solid var(--ciano-botao);outline-offset:-1px}
+.furo.marcada::before{content:"✓";position:absolute;z-index:2;right:0;top:0;width:30px;height:26px;padding-left:5px;color:#fff;background:var(--ciano-botao);font:800 17px/26px Oxanium,Figtree,sans-serif;clip-path:polygon(0 0,100% 0,100% 100%,9px 100%)}
+#laco{position:fixed;z-index:8;pointer-events:none;border:2px solid var(--ciano-botao);background:#2d7ba233}#folhas{user-select:none;-webkit-user-select:none}
 #movendo{position:sticky;top:8px;z-index:4;margin-bottom:12px}
 
 /* Janelas */
@@ -67,5 +79,5 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;margin-bottom:6px;font-wei
 
 @media(max-width:999px){.livro{grid-template:"f f" auto "a d" auto/1fr 1fr;gap:10px 28px}#folhas{grid-area:f}#v-antes{grid-area:a;justify-self:end}#v-depois{grid-area:d}.publico .seta{width:44px;height:60px}}
 @media(max-width:760px){#capas{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.miolo{padding:9px 10px 9px 9px;gap:3px}.capa .texto{padding:8px 16px 10px 9px}
-#folhas{padding:8px;margin-inline:-8px;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%)}.plastico{max-width:none}.plastico{padding:8px 8px 8px 20px;gap:6px;background:radial-gradient(circle at 10px 50%,var(--capa) 4px,#0000 4.5px) 0 0/100% 33.33%,var(--plastico)}.marca-carta{font-size:9px;padding:3px 12px 3px 5px}.c4 .marca-carta{font-size:8px}.preco{font-size:8.5px;padding:2px 8px 2px 5px}.c4 .preco{font-size:7.5px;padding-left:4px}
-.topo-parte{gap:8px 12px}#fichario .topo-parte h2{order:3;flex:1 0 100%}#fichario .topo-parte p{order:4}#folhas{margin-top:0}.folhas-acoes{flex:1 0 100%;justify-content:center}.busca-cartas{grid-template-columns:1fr 1fr}#db-achados{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.carta-aberta{grid-template-columns:120px minmax(0,1fr)}}
+#folhas{padding:8px;margin-inline:-8px;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%)}.plastico{max-width:none}.plastico{padding:8px 8px 8px 20px;gap:6px;background:radial-gradient(circle at 10px 50%,var(--capa) 4px,#0000 4.5px) 0 0/100% 33.33%,var(--plastico)}.marca-carta{font-size:7.5px;padding:2px 9px 2px 4px}.preco{font-size:7.5px;padding:2px 8px 2px 4px}.c4 :is(.marca-carta,.preco){font-size:6.5px}
+.topo-parte{gap:8px 12px}#fichario .topo-parte h2{order:3;flex:1 0 100%}#fichario .topo-parte p{order:4}#folhas{margin-top:0}#selecao{padding:10px 14px;gap:8px}#s-quantas{flex:1 1 40%}#selecao label{flex:1 0 100%}#selecao select{flex:1;min-width:0}#s-mover{flex:1}.folhas-acoes{flex:1 0 100%;justify-content:center}.busca-cartas{grid-template-columns:1fr 1fr}#db-achados{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.carta-aberta{grid-template-columns:120px minmax(0,1fr)}}
