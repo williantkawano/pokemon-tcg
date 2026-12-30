@@ -2,7 +2,7 @@
    Um bolso é um número contado desde o começo do fichário: em folhas 3×3, a folha 2 começa no bolso 9. */
 (() => {
 'use strict';
-const { $, el, inteiro, plural, tira, aoEnviar, soltaRecado, guarda, opcoes, tcgdex, colecaoDaCarta, noScrydex, noTamanho, quadro, doCatalogo, doTcgdex, listaColecoes, listaArtistas, opcaoColecao, achaCartas, ordenaCartas, lePrecos, precoLido, reais, idImpresso, explicaCatalogo } = window.Comum;
+const { $, el, numeros, inteiro, plural, tira, aoEnviar, soltaRecado, guarda, opcoes, tcgdex, colecaoDaCarta, noScrydex, noTamanho, quadro, doCatalogo, doTcgdex, listaColecoes, listaArtistas, opcaoColecao, achaCartas, ordenaCartas, lePrecos, precoLido, reais, idImpresso, explicaCatalogo } = window.Comum;
 const { recado, explica, banco } = window.Publico;
 const CORES = [['coral', 'Coral'], ['ciano', 'Azul'], ['ouro', 'Dourado'], ['verde', 'Verde'], ['roxo', 'Roxo'], ['grafite', 'Grafite']];
 const MAX_FOLHAS = 40, SITUACAO = { tenho: 'Tenho', procuro: 'Procuro' };
@@ -119,6 +119,7 @@ function desenha() {
   $('folhas').replaceChildren(...larga.matches && !folha ? [frente()] : [], ...mostra.map(p => el('ul', { className: `plastico c${fichario.colunas} ${formato}${larga.matches && p % 2 ? ' esquerda' : ''}`, ariaLabel: `Folha ${p + 1}` }, ...Array.from({ length: cabe() }, (_, k) => bolso(p * cabe() + k)))), ...larga.matches && folha && mostra.length === 1 ? [papelao()] : []);
   precosAVista(); pintaSelecao();
   $('v-onde').textContent = `${mostra.length > 1 ? 'Folhas' : 'Folha'} ${mostra.map(p => p + 1).join(' e ')} de ${total}`;
+  numeros($('v-numeros'), total, mostra.map(p => p + 1), p => { folha = p - 1; desenha(); }, 'Folha');
   $('v-antes').disabled = !folha; $('v-depois').disabled = mostra.at(-1) >= total - 1;
   $('mais-folha').disabled = total >= MAX_FOLHAS; $('menos-folha').disabled = total === 1 || Math.max(-1, ...cartas.keys()) >= (total - 1) * cabe();
 }

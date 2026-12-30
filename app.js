@@ -4,7 +4,7 @@
 (() => {
 'use strict';
 
-const { $, el, semAcento, reais, inteiro, texto, guarda, dinheiro, mostraValor, opcoes, plural, tira, recado, soltaRecado, conexao, validaConexao, API, tcgdex, colecaoDaCarta, imagens, colecaoNoScrydex, noScrydex, noTamanho, quadro, doCatalogo, doTcgdex, listaColecoes, opcaoColecao, achaCartas, idImpresso, explicaCatalogo, DIA, buscaCotacoes, precoDeFora, emReais } = window.Comum;
+const { $, el, numeros, semAcento, reais, inteiro, texto, guarda, dinheiro, mostraValor, opcoes, plural, tira, recado, soltaRecado, conexao, validaConexao, API, tcgdex, colecaoDaCarta, imagens, colecaoNoScrydex, noScrydex, noTamanho, quadro, doCatalogo, doTcgdex, listaColecoes, opcaoColecao, achaCartas, idImpresso, explicaCatalogo, DIA, buscaCotacoes, precoDeFora, emReais } = window.Comum;
 
 /* ---------- 1. Utilidades ---------- */
 const IDIOMAS = [['PT', 'Português'], ['EN', 'Inglês'], ['JP', 'Japonês'], ['ZH', 'Chinês'], ['ES', 'Espanhol'], ['XX', 'Outro']];
@@ -322,6 +322,7 @@ function desenha() {
   const mostra = r.slice((pagina - 1) * por, pagina * por);
   $('pagina').textContent = `Página ${inteiro(pagina)} de ${inteiro(total)}`;
   $('resumo').textContent = `${plural(r.length, 'item', 'itens')}, ${plural(soma(r, i => i.quantidade), 'unidade', 'unidades')}`;
+  numeros($('p-numeros'), total, [pagina], p => vira(p - pagina));
   $('p-antes').disabled = pagina === 1; $('p-depois').disabled = pagina === total;
   $('v-fotos').setAttribute('aria-pressed', fichario); $('v-tabela').setAttribute('aria-pressed', visao === 'tabela');
   $('tamanhos').hidden = !fichario; for (const b of $('tamanhos').children) b.setAttribute('aria-pressed', Number(b.dataset.folha) === folha);

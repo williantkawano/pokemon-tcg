@@ -4,7 +4,7 @@
 :root{--f-letra:Oxanium,Figtree,system-ui,sans-serif;
   --f-coral:var(--coral-botao);--f-coral-claro:#f3a9b7;--f-azul:var(--ciano-botao);--f-azul-claro:#8fd0e8;--f-tinta:var(--tinta);
   --f-base:#edf8fd;--f-base-sombra:#d3edf8;--f-borda:#9ccfe4}
-body{background:#fbf6f9 url(facetas-fundo.svg?v=34) 50% 50%/cover fixed}
+body{background:#fbf6f9 url(facetas-fundo.svg?v=35) 50% 50%/cover fixed}
 h1,h2,h3,button,th,.numero strong,.qtd strong,#n-topo b,#n-topo strong,td.num,.paginas p{font-family:var(--f-letra)}h1,h2,h3{letter-spacing:0}
 
 /* Painel: a borda e o fundo são desenhados atrás, então nada do conteúdo é cortado. */
@@ -16,7 +16,7 @@ h1,h2,h3,button,th,.numero strong,.qtd strong,#n-topo b,#n-topo strong,td.num,.p
 .tabela{border-radius:0;border-color:var(--f-borda);clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%)}
 
 /* Peças reutilizáveis */
-.f-mosaico{background:url(facetas-faixa.svg?v=34) 50% 0/100% 100%}
+.f-mosaico{background:url(facetas-faixa.svg?v=35) 50% 0/100% 100%}
 .f-faixa,button.forte{font-family:var(--f-letra);font-weight:700;color:#fff;border:0;border-radius:0;box-shadow:none;padding-right:34px;background:linear-gradient(90deg,var(--f-coral) calc(100% - 15px),var(--f-coral-claro) 0);clip-path:polygon(0 0,calc(100% - 14px) 0,calc(100% - 24px) 100%,calc(100% - 15px) 100%,calc(100% - 5px) 0,100% 0,calc(100% - 10px) 100%,0 100%)}
 .f-faixa{display:block;width:fit-content;padding-left:12px}button.forte:hover{background:linear-gradient(90deg,var(--coral-texto) calc(100% - 15px),var(--f-coral-claro) 0)}
 .f-etiqueta{display:inline-block;font:700 11px/1.5 var(--f-letra);padding:0 9px;color:#fff;background:var(--f-coral);clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}
@@ -36,7 +36,7 @@ nav i{border-radius:0;clip-path:polygon(3px 0,100% 0,calc(100% - 3px) 100%,0 100
 .acoes button:not(.x){--k:5px}
 
 /* Cabeçalho */
-header{border:0;background:#fffffff2}header::after{content:"";display:block;height:5px;background:url(facetas-faixa.svg?v=34) 0 0/100% 100%}
+header{border:0;background:#fffffff2}header::after{content:"";display:block;height:5px;background:url(facetas-faixa.svg?v=35) 0 0/100% 100%}
 .marca{font-weight:800}
 
 /* Títulos com um triângulo */
@@ -49,16 +49,22 @@ thead{background:linear-gradient(115deg,#f9d3dc 48%,#e6dcee 48.1% 62%,#c5e6f4 62
 #n-topo button{border-radius:0}
 
 /* Adicionar: a carta achada usa o mesmo mosaico do fichário. */
-.carta{display:flex;align-items:stretch;justify-content:flex-start;gap:0;flex-direction:column;padding:0;border:0;border-radius:0;background:url(facetas.svg?v=34) 0 0/100% 100%;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%);font-family:var(--f-letra)}
-.carta:hover{background:url(facetas.svg?v=34) 0 0/100% 100%;filter:saturate(1.2)}.carta .img{width:auto;margin:8px 8px 7px;border:0;flex:none}
+.carta{display:flex;align-items:stretch;justify-content:flex-start;gap:0;flex-direction:column;padding:0;border:0;border-radius:0;background:url(facetas.svg?v=35) 0 0/100% 100%;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%);font-family:var(--f-letra)}
+.carta:hover{background:url(facetas.svg?v=35) 0 0/100% 100%;filter:saturate(1.2)}.carta .img{width:auto;margin:8px 8px 7px;border:0;flex:none}
 .carta b{margin:0;padding:7px 9px 0;background:var(--f-base);font-weight:800}.carta small{flex:1;padding:1px 9px 9px;background:linear-gradient(142deg,var(--f-base) 62%,var(--f-base-sombra) 62.3%);font-size:11px;line-height:1.35}
 
 /* Janelas */
-dialog,#rapido{border:0;border-radius:0;background:#f7fbfd url(facetas-fundo.svg?v=34) 50% 0/cover;clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%)}
-dialog .barra{border:0;padding-right:30px;background:url(facetas-faixa.svg?v=34) 0 0/100% 100%}dialog .barra h2::before{background:var(--f-tinta)}
+dialog,#rapido{border:0;border-radius:0;background:#f7fbfd url(facetas-fundo.svg?v=35) 50% 0/cover;clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%)}
+dialog .barra{border:0;padding-right:30px;background:url(facetas-faixa.svg?v=35) 0 0/100% 100%}dialog .barra h2::before{background:var(--f-tinta)}
 #recado{border-radius:0;font-family:var(--f-letra);clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
 
 /* Entrar */
 .estreito form,.estreito>div{--c:22px;padding:24px}
 @media(prefers-reduced-motion:no-preference){button{transition:background-color .15s,filter .15s,transform .2s}}
 @media(max-width:760px){.f-painel,.cartao:not(.tabela),.folha,.busca-catalogo{--c:10px}nav{row-gap:3px}nav button:not(.x){padding-inline:7px}dialog .barra{padding-right:24px}}
+/* Números das páginas */
+.cartao.paginas{flex-wrap:wrap}.paginas>p{flex:1;min-width:0}
+.numeros{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;flex:1 0 100%}.numeros[hidden]{display:none}
+.numeros :is(button,select){min-width:36px;min-height:32px;width:auto;margin:0;border:0;border-radius:0;padding:0 9px!important;font:600 14px/1 Oxanium,Figtree,sans-serif;text-align:center;color:#0f4a68;background:#d3edf8;clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)!important}
+.numeros select{appearance:none;width:40px;cursor:pointer;text-align-last:center}.numeros [aria-current]{background:var(--f-coral)!important;color:#fff!important}.numeros :focus-visible{outline-offset:-3px}
+@media(pointer:coarse){.numeros{gap:6px}.numeros :is(button,select){min-width:42px;min-height:42px;font-size:16px}}
