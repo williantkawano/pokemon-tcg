@@ -452,18 +452,6 @@ $('r-tudo').onclick = async () => {
   todas = false; dadosGrafico = null; $('r-tudo').textContent = 'Atualizar referências'; if (!carregado) return; desenha(); totalRef();
   recado(erro ?? (falhas ? `Referências atualizadas, mas ${plural(falhas, 'carta falhou', 'cartas falharam')}. Tente de novo mais tarde.` : 'Referências atualizadas.'));
 };
-/* Baixa o que está na tela: o estoque filtrado, a lista da demanda ou a do financeiro. */
-function planilhaEstoque() {
-  return { nome: 'estoque-app', cabecalho: ['Pokémon', 'Quantidade', 'ID da carta', 'Coleção', 'Artista', 'Idioma', 'Acabamento', 'Estado', 'Caixa', 'Custo', 'Preço', 'Situação', 'Aba', 'Código', 'Referência estrangeira (R$)', 'Referência de', 'Preço visto no Brasil (R$)'],
-    linhas: filtrados().map(i => [i.nome, i.quantidade, i.id_impresso, i.colecao, i.artista, nomeDe(IDIOMAS, i.idioma), i.acabamento, i.estado, i.local, i.custo, i.preco, nomeDe(SITUACOES, i.situacao), nomeDe(areasDe(i.tipo), i.area), i.sku, estrangeira(i)?.valor_brl, dataCurta(estrangeira(i)?.consultado_em), noBrasil.get(i.id)?.valor_brl]) };
-}
-$('baixar').onclick = () => {
-  /* Texto que começa com =, +, - ou @ ganha apóstrofo, para o Excel não tratar como fórmula. */
-  const c = v => { const s = typeof v === 'number' ? String(v).replace('.', ',') : String(v ?? '').replace(/^(?=[=+\-@\t\r])/, "'"); return `"${s.replace(/"/g, '""')}"`; };
-  const { nome, cabecalho, linhas } = !$('t-demanda').hidden ? window.Demanda.planilha() : !$('t-financeiro').hidden ? window.Financeiro.planilha() : planilhaEstoque();
-  const u = URL.createObjectURL(new Blob(['\ufeff' + [cabecalho.join(';'), ...linhas.map(l => l.map(c).join(';'))].join('\r\n') + '\r\n'], { type: 'text/csv' }));
-  el('a', { href: u, download: `${nome}_${new Date().toLocaleDateString('sv')}.csv` }).click(); setTimeout(() => URL.revokeObjectURL(u), 1e4);
-};
 
 /* ---------- Gráfico: quantidade e referência estrangeira ao longo do tempo ----------
    Quantidade: soma das movimentações. Preço: última referência conhecida de cada item naquele dia, vezes a quantidade.

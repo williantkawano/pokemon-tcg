@@ -53,8 +53,5 @@ $('fi-margem').onblur = () => { $('fi-margem').value = margem; };
 for (const b of $('fi-quais').children) b.onclick = () => { quais = b.dataset.quais; linhas = LINHAS; desenha(); };
 for (const b of $('fi-ver').children) b.onclick = () => { ver = b.dataset.ver; linhas = LINHAS; tabela(); };
 
-/* Para o botão Baixar planilha: a mesma lista que está na tela, inteira. */
-const planilha = () => ({ nome: 'financeiro', cabecalho: ['Item', 'ID da carta', 'Coleção', 'Quantidade', 'Preço base', 'Origem do preço base', 'Margem (%)', 'Preço com a margem', 'Lucro por unidade', 'Lucro total', 'Seu preço', 'Meta'],
-  linhas: naLista().map(c => [c.i.nome, c.i.id_impresso, c.i.colecao, c.i.quantidade, c.base, c.de, margem, c.venda, c.lucro, c.total, c.i.preco, c.compara ? c.abaixo ? 'abaixo' : 'ok' : '']) });
-return { abre, desenha, limpaTudo, planilha };
+return { abre, desenha, limpaTudo };
 })();

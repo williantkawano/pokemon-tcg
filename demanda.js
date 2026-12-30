@@ -164,8 +164,5 @@ $('dm-quem').onchange = () => { deQuem = $('dm-quem').value; foco = null; vez++;
 $('dm-mais').onclick = () => { todasBarras = !todasBarras; barras(); };
 $('dm-limpar').onclick = () => { foco = null; barras(); tabela(); };
 
-/* Para o botão Baixar planilha: a mesma lista que está na tela, inteira. */
-const planilha = () => ({ nome: 'demanda', cabecalho: ['Pokémon', 'Carta', 'ID da carta', 'Coleção', 'Procuras', 'Pessoas', 'Na loja', 'Falta', 'Referência estrangeira (R$)', 'Total do que falta (R$)'],
-  linhas: naLista().map(c => { const v = precoLido(c.carta_id); return [c.pokemon, c.nome, c.id_impresso, c.colecao, c.procuras, c.quem.size, c.estoque, c.falta, v, v == null ? null : Math.round(v * c.falta * 100) / 100]; }) });
-return { abre, desenha, limpaTudo, planilha };
+return { abre, desenha, limpaTudo };
 })();

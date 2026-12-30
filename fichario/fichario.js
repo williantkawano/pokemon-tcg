@@ -120,6 +120,7 @@ function desenha() {
   precosAVista(); pintaSelecao();
   $('v-onde').textContent = `${mostra.length > 1 ? 'Folhas' : 'Folha'} ${mostra.map(p => p + 1).join(' e ')} de ${total}`;
   numeros($('v-numeros'), total, mostra.map(p => p + 1), p => { folha = p - 1; desenha(); }, 'Folha');
+  $('f-exportar').disabled = !cartas.size;
   $('v-antes').disabled = !folha; $('v-depois').disabled = mostra.at(-1) >= total - 1;
   $('mais-folha').disabled = total >= MAX_FOLHAS; $('menos-folha').disabled = total === 1 || Math.max(-1, ...cartas.keys()) >= (total - 1) * cabe();
 }
@@ -261,6 +262,7 @@ $('df-apagar').onclick = () => {
   tenta(async () => { tira(await banco().from('ficharios').delete().eq('id', fichario.id)); $('d-ficha').close(); recado('Fichário apagado.'); location.hash = ''; });
 };
 $('novo').onclick = () => abreEdicao(false); $('f-editar').onclick = () => abreEdicao(true);
+$('f-exportar').onclick = () => window.Exporta.abre(fichario, [...cartas.values()].sort((a, b) => a.bolso - b.bolso));
 
 /* ---------- Colocar uma carta ---------- */
 let situacao = guarda.ler('fichario.situacao') === 'tenho' ? 'tenho' : 'procuro', busca = 0, espera;
