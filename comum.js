@@ -273,8 +273,9 @@ async function leTipos(ids) {
 }
 /* O preço só vem na ficha de cada carta, uma por uma. Por isso há um limite de cartas por vez. */
 const MAX_PRECOS = 800;
-async function lePrecos(ids, aoAndar, parar) {
-  const c = await buscaCotacoes(), fila = ids.filter(id => !precos.has(id)), total = fila.length; let feitas = 0, falhas = 0;
+async function lePrecos(ids, aoAndar = () => {}, parar = () => false) {
+  const fila = [...new Set(ids)].filter(id => !precos.has(id)), total = fila.length; if (!total) return 0;
+  const c = await buscaCotacoes(); let feitas = 0, falhas = 0;
   await Promise.all(Array.from({ length: 8 }, async () => {
     for (let id; !parar() && (id = fila.shift());) {
       try { const p = precoDeFora(await tcgdex(`en/cards/${encodeURIComponent(id)}`)); precos.set(id, p ? emReais(p, c) : null); } catch { falhas++; }
@@ -284,6 +285,8 @@ async function lePrecos(ids, aoAndar, parar) {
   if (total && falhas === total) throw new Error('O catálogo TCGdex não informou os preços. Tente de novo.');
   return falhas;
 }
+/* Preço já lido, em reais. Sem preço no catálogo é null, e ainda não lido é undefined. */
+const precoLido = id => precos.get(id);
 const porNome = (a, b) => a.name.localeCompare(b.name, 'pt') || a.colecao.localeCompare(b.colecao, 'pt') || a.localId.localeCompare(b.localId, 'pt', { numeric: true });
 /* Devolve as cartas em ordem, com "extra" (o tipo ou o preço, para mostrar), e "nota", quando há algo a avisar. */
 async function ordenaCartas(l, ordem, aoAndar = () => {}, parar = () => false) {
@@ -308,5 +311,5 @@ function idImpresso(numero, colecao) {
 }
 const explicaCatalogo = e => /fetch|network|load failed/i.test(e.message) ? 'Não consegui abrir o catálogo TCGdex. Confira a internet e tente de novo.' : e.message;
 
-return { $, el, semAcento, reais, inteiro, texto, guarda, dinheiro, mostraValor, opcoes, plural, tira, explica, aoEnviar, recado, soltaRecado, conexao, validaConexao, API, tcgdex, colecaoDaCarta, imagens, colecaoNoScrydex, noScrydex, noTamanho, quadro, doCatalogo, doTcgdex, listaColecoes, listaArtistas, opcaoColecao, achaCartas, idImpresso, explicaCatalogo, DIA, buscaCotacoes, precoDeFora, emReais, ordenaCartas };
+return { $, el, semAcento, reais, inteiro, texto, guarda, dinheiro, mostraValor, opcoes, plural, tira, explica, aoEnviar, recado, soltaRecado, conexao, validaConexao, API, tcgdex, colecaoDaCarta, imagens, colecaoNoScrydex, noScrydex, noTamanho, quadro, doCatalogo, doTcgdex, listaColecoes, listaArtistas, opcaoColecao, achaCartas, idImpresso, explicaCatalogo, DIA, buscaCotacoes, precoDeFora, emReais, ordenaCartas, lePrecos, precoLido };
 })();

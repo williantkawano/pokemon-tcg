@@ -2,7 +2,7 @@
    Um bolso é um número contado desde o começo do fichário: em folhas 3×3, a folha 2 começa no bolso 9. */
 (() => {
 'use strict';
-const { $, el, inteiro, plural, tira, aoEnviar, soltaRecado, guarda, opcoes, tcgdex, colecaoDaCarta, noScrydex, noTamanho, quadro, doCatalogo, doTcgdex, listaColecoes, listaArtistas, opcaoColecao, achaCartas, ordenaCartas, idImpresso, explicaCatalogo } = window.Comum;
+const { $, el, inteiro, plural, tira, aoEnviar, soltaRecado, guarda, opcoes, tcgdex, colecaoDaCarta, noScrydex, noTamanho, quadro, doCatalogo, doTcgdex, listaColecoes, listaArtistas, opcaoColecao, achaCartas, ordenaCartas, lePrecos, precoLido, reais, idImpresso, explicaCatalogo } = window.Comum;
 const { recado, explica, banco } = window.Publico;
 const CORES = [['coral', 'Coral'], ['ciano', 'Azul'], ['ouro', 'Dourado'], ['verde', 'Verde'], ['roxo', 'Roxo'], ['grafite', 'Grafite']];
 const MAX_FOLHAS = 40, SITUACAO = { tenho: 'Tenho', procuro: 'Procuro' };
@@ -77,14 +77,28 @@ function desenha() {
   const formato = `f${fichario.colunas}x${fichario.linhas}`, papelao = (...dentro) => el('div', { className: `papelao ${formato}` }, ...dentro);
   const frente = () => papelao(el('div', {}, el('b', { textContent: fichario.nome }), el('small', { textContent: `${fichario.colunas}×${fichario.linhas} · ${plural(total, 'folha', 'folhas')}` })));
   $('folhas').replaceChildren(...larga.matches && !folha ? [frente()] : [], ...mostra.map(p => el('ul', { className: `plastico c${fichario.colunas} ${formato}${larga.matches && p % 2 ? ' esquerda' : ''}`, ariaLabel: `Folha ${p + 1}` }, ...Array.from({ length: cabe() }, (_, k) => bolso(p * cabe() + k)))), ...larga.matches && folha && mostra.length === 1 ? [papelao()] : []);
+  precosAVista();
   $('v-onde').textContent = `${mostra.length > 1 ? 'Folhas' : 'Folha'} ${mostra.map(p => p + 1).join(' e ')} de ${total}`;
   $('v-antes').disabled = !folha; $('v-depois').disabled = mostra.at(-1) >= total - 1;
   $('mais-folha').disabled = total >= MAX_FOLHAS; $('menos-folha').disabled = total === 1 || Math.max(-1, ...cartas.keys()) >= (total - 1) * cabe();
 }
+/* Preços das cartas à vista. Chegam depois da folha e entram sem redesenhar. Carta sem preço no catálogo fica sem etiqueta. */
+let vezPrecos = 0;
+function pintaPrecos() {
+  for (const p of $('folhas').querySelectorAll('.preco')) { const v = precoLido(p.dataset.carta); p.textContent = v == null ? '' : reais(v); p.hidden = v == null; }
+}
+async function precosAVista() {
+  const v = ++vezPrecos, ids = [...$('folhas').querySelectorAll('.preco')].map(p => p.dataset.carta); pintaPrecos(); $('f-precos').hidden = !ids.length; $('f-precos').textContent = NOTA_PRECO; if (!ids.length) return;
+  try { const falhas = await lePrecos(ids, pintaPrecos, () => v !== vezPrecos); if (v === vezPrecos && falhas) $('f-precos').textContent = `${NOTA_PRECO} Alguns não carregaram agora.`; }
+  catch { if (v === vezPrecos) $('f-precos').textContent = 'Não consegui carregar os preços agora.'; }
+}
+const NOTA_PRECO = 'Preços de fora do Brasil, convertidos em reais. São só uma referência.';
+const comPreco = (id, ...partes) => [...partes, precoLido(id) != null && reais(precoLido(id))].filter(Boolean).join(' · ');
 function bolso(b) {
   const c = cartas.get(b), bt = el('button', { className: 'furo' + (c ? ' ' + c.situacao : '') + (b === movendo ? ' saindo' : ''), onclick: () => movendo != null ? move(movendo, b) : c ? abreCarta(b) : abreBusca(b) });
   bt.setAttribute('aria-label', c ? `${c.nome}, ${SITUACAO[c.situacao]}, ${ondeFica(b)}` : `Bolso vazio, ${ondeFica(b)}. Colocar carta`);
-  if (c) { lupa(bt, () => ({ nome: c.nome, info: [c.id_impresso, c.colecao].filter(Boolean).join(' · '), fontes: fontesDe(c, 'high') })); bt.append(imagem(c, 'high'), el('span', { className: 'marca-carta', textContent: SITUACAO[c.situacao] })); bt.title = [c.nome, c.id_impresso, c.colecao].filter(Boolean).join(', '); bt.draggable = true; bt.ondragstart = ev => { ev.dataTransfer.setData('text/plain', String(b)); ev.dataTransfer.effectAllowed = 'move'; arrastando = b; }; bt.ondragend = () => { arrastando = null; }; }
+  if (c) { lupa(bt, () => ({ nome: c.nome, info: comPreco(c.carta_id, c.id_impresso, c.colecao), fontes: fontesDe(c, 'high') })); const preco = el('span', { className: 'preco', hidden: true }); preco.dataset.carta = c.carta_id;
+    bt.append(imagem(c, 'high'), el('span', { className: 'rotulos' }, el('span', { className: 'marca-carta', textContent: SITUACAO[c.situacao] }), preco)); bt.title = [c.nome, c.id_impresso, c.colecao].filter(Boolean).join(', '); bt.draggable = true; bt.ondragstart = ev => { ev.dataTransfer.setData('text/plain', String(b)); ev.dataTransfer.effectAllowed = 'move'; arrastando = b; }; bt.ondragend = () => { arrastando = null; }; }
   else bt.append(el('span', { className: 'mais', textContent: '+' }));
   bt.ondragover = ev => { if (arrastando != null) { ev.preventDefault(); bt.classList.add('sobre'); } }; bt.ondragleave = () => bt.classList.remove('sobre');
   bt.ondrop = ev => { ev.preventDefault(); bt.classList.remove('sobre'); if (arrastando != null) move(arrastando, b); };
@@ -189,7 +203,7 @@ async function coloca(c, botao) {
 
 /* ---------- Carta que já está no bolso ---------- */
 function abreCarta(b) {
-  const c = cartas.get(b); alvo = b; $('dc-nome').textContent = c.nome; $('dc-info').textContent = [c.id_impresso, c.colecao, ondeFica(b)].filter(Boolean).join(' · ');
+  const c = cartas.get(b); alvo = b; $('dc-nome').textContent = c.nome; $('dc-info').textContent = comPreco(c.carta_id, c.id_impresso, c.colecao, ondeFica(b));
   $('dc-img').replaceChildren(imagem(c, 'high')); marca('dc-situacao', c.situacao); if (!$('d-carta').open) $('d-carta').showModal();
 }
 for (const bt of $('dc-situacao').children) bt.onclick = async () => {
