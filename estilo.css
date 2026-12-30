@@ -52,7 +52,7 @@ nav i{font-style:normal;font-size:12px;border-radius:6px;padding:1px 7px;backgro
 .alterna button:not([aria-pressed=true]){color:var(--ciano-texto)}.alterna.rosa button:not([aria-pressed=true]){color:var(--coral-texto)}.alterna button{border:0;background:none;padding-inline:10px;min-height:30px;border-radius:8px}
 .paginas{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 10px;scroll-margin-top:60px}.paginas p{margin:0;text-align:center}.paginas p span{color:var(--suave);font-size:13px;margin-left:6px}.curta{display:none}
 
-.fora{display:flex;align-items:center;gap:14px;margin:0 0 14px;padding:12px 14px;border-radius:12px;border:1px dashed var(--linha-ciano);background:#fff9}.fora p{margin:0;flex:1;font-size:13px}.fora button{flex:none}#ps-qual{margin-bottom:14px}
+.fora{display:flex;align-items:center;gap:14px;margin:0 0 14px;padding:12px 14px;border-radius:12px;border:1px dashed var(--linha-ciano);background:#fff9}.fora p{margin:0;flex:1;font-size:13px}.fora button{flex:none}#ps-br{margin-top:14px}
 
 /* Fichário: folha, argolas e bolsos */
 .folha{border:1px solid var(--linha-ciano);border-radius:16px;padding:12px;background:#ffffff80}
