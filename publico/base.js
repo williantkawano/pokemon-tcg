@@ -36,7 +36,7 @@ const FORMAS = {
   entrar: { titulo: 'Entrar', botao: 'Entrar', campos: () => [campo('E-mail', EMAIL), campo('Senha', SENHA)], outras: [['criar', 'Criar conta'], ['esqueci', 'Esqueci a senha']],
     async envia(f) { tira(await sb.auth.signInWithPassword({ email: f.email.value.trim(), password: f.senha.value })); } },
   criar: { titulo: 'Criar conta', botao: 'Criar conta', campos: () => [campo('E-mail', EMAIL), campo('Senha, com 8 caracteres ou mais', NOVA)], outras: [['entrar', 'Já tenho conta']],
-    nota: 'Guardamos o seu e-mail e os seus fichários, só para você entrar e encontrá-los de novo. Ninguém mais que usa o site vê os seus fichários. Você pode apagar a conta e tudo o que há nela quando quiser, em Minha conta.',
+    nota: 'Guardamos o seu e-mail e os seus fichários, só para você entrar e encontrá-los de novo. Ninguém mais que usa o site vê os seus fichários. A loja soma as cartas marcadas como Procuro, sem mostrar de quem são, para saber o que trazer. Você pode apagar a conta e tudo o que há nela quando quiser, em Minha conta.',
     async envia(f) {
       const email = f.email.value.trim(), d = tira(await sb.auth.signUp({ email, password: f.senha.value, options: { emailRedirectTo: location.origin + location.pathname } }));
       if (!d.session) conta('entrar', `Enviamos um link para ${email}. Abra o e-mail e toque no link para confirmar a conta. Se você já tinha conta, entre com a sua senha.`);

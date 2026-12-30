@@ -8,15 +8,15 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#FCE7EC">
 <title>Dieiqui TCG, estoque da loja</title>
-<link rel="icon" href="logo.svg?v=33">
+<link rel="icon" href="logo.svg?v=34">
 <link rel="manifest" href="app.webmanifest">
-<link rel="stylesheet" href="estilo.css?v=33">
-<link rel="stylesheet" href="facetas.css?v=33">
+<link rel="stylesheet" href="estilo.css?v=34">
+<link rel="stylesheet" href="facetas.css?v=34">
 </head>
 <body>
 <header>
   <div class="w">
-    <h1 class="marca"><a href="./" id="inicio" title="Página inicial" aria-label="Dieiqui TCG, página inicial"><img src="logo.svg?v=33" alt="" width="20" height="20"><span>Dieiqui <b>TCG</b></span></a></h1>
+    <h1 class="marca"><a href="./" id="inicio" title="Página inicial" aria-label="Dieiqui TCG, página inicial"><img src="logo.svg?v=34" alt="" width="20" height="20"><span>Dieiqui <b>TCG</b></span></a></h1>
     <button id="novo" class="ciano" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m8-8H4"/></svg>Adicionar</button>
     <nav id="nav" hidden aria-label="O que ver"></nav>
     <div id="acoes" hidden>
@@ -27,7 +27,7 @@
 </header>
 
 <main id="t-entrar" class="w estreito" hidden>
-  <img class="logo-login" src="logo.svg?v=33" alt="" width="96" height="96">
+  <img class="logo-login" src="logo.svg?v=34" alt="" width="96" height="96">
   <form id="f-conexao" hidden>
     <h2>Conectar ao Supabase</h2>
     <p>Só na primeira vez neste aparelho. Os dois dados estão no painel do Supabase, em <a href="https://supabase.com/dashboard/project/_/settings/api-keys" target="_blank" rel="noopener">Settings, API Keys</a>, e no botão Connect.</p>
@@ -79,6 +79,30 @@
   <div class="cartao misto paginas"><button id="p-antes"><span aria-hidden="true">‹</span><span><span class="larga">Página </span>anterior</span></button>
     <p><strong id="pagina">Página 1 de 1</strong> <span id="resumo" role="status">Carregando…</span></p>
     <button id="p-depois" class="ciano"><span class="larga">Próxima página</span><span class="curta">próxima</span><span aria-hidden="true">›</span></button></div>
+</main>
+
+<main id="t-demanda" class="w" hidden>
+  <p id="dm-aviso" class="cartao misto" role="status"></p>
+  <div id="dm-corpo" hidden>
+    <section class="cartao misto painel" aria-label="Números da demanda">
+      <div class="p-barra"><div class="periodo"><div class="alterna rosa" id="dm-por" role="group" aria-label="Juntar por"><button data-por="pokemon">Pokémon</button><button data-por="carta">Carta</button><button data-por="colecao">Coleção</button></div></div>
+        <label class="dm-quem">Fichários<select id="dm-quem"><option value="todos">Todos</option><option value="clientes">Só de clientes</option><option value="meus">Só os meus</option></select></label></div>
+      <div id="dm-numeros" class="graficos"></div>
+    </section>
+    <div class="dm-meio">
+      <section class="cartao misto painel" id="dm-quadro"><h2 id="dm-titulo"></h2>
+        <p class="dm-legenda"><span class="k-tem">Tem na loja</span><span class="k-falta">Falta</span><span class="dm-acum">Acumulado</span></p>
+        <ol id="dm-barras"></ol><button id="dm-mais" class="ciano"></button>
+        <p>Toque em uma barra para ver as cartas dela. A barra é a quantidade de cartas em Procuro. O acumulado soma do primeiro até aquela linha.</p>
+        <div class="g-dica" id="dm-dica" hidden></div></section>
+      <section class="cartao misto painel"><h2>O que os números dizem</h2><ul id="dm-dicas"></ul></section>
+    </div>
+    <section class="cartao misto painel" id="dm-lista">
+      <div class="p-barra"><h2 id="dm-ltitulo"></h2><span id="dm-cont"></span><button id="dm-limpar">Ver de todos</button><div class="alterna" id="dm-ver" role="group" aria-label="Quais cartas"><button data-ver="falta">Falta</button><button data-ver="loja">Na loja</button><button data-ver="todas">Todas</button></div></div>
+      <div id="dm-tabela"></div>
+      <p>“Na loja” conta a mesma carta em Meu estoque e Bulk, em qualquer idioma, acabamento ou estado. A coleção pessoal fica de fora. A referência é o preço de fora do Brasil, em reais.</p>
+    </section>
+  </div>
 </main>
 
 <main id="t-adicionar" class="w" hidden><div class="cartao misto">
@@ -181,7 +205,9 @@
 <div id="recado" role="status"></div>
 <script src="config.js"></script>
 <script src="vendor/supabase.js"></script>
-<script src="comum.js?v=33"></script>
-<script src="app.js?v=33"></script>
+<script src="comum.js?v=34"></script>
+<script src="especies.js?v=34"></script>
+<script src="demanda.js?v=34"></script>
+<script src="app.js?v=34"></script>
 </body>
 </html>
