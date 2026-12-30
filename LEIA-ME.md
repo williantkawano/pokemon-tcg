@@ -48,7 +48,8 @@ Desde 29/12/2026, a pedido do Will. O topo tem quatro seções, cada uma com íc
 | Fichário (azul) | Abre a área dos fichários |
 | Demanda (verde) | Dashboard · Financeiro |
 
-- **Ícones animados:** são desenhos próprios em SVG, e não arquivos GIF, porque ficam nítidos em qualquer tela e quase não pesam. Mexem com o mouse em cima e três vezes ao abrir a seção. No celular, mexem ao abrir. Quem pede menos movimento no aparelho vê os ícones parados.
+- **Ícones animados:** escolhidos pelo Will em 29/12/2026, entre quatro estilos. A pokébola abre e solta as cartas; a mochila abre e mostra um pacote; o aparelho tipo Pokédex abre o fichário; o navegador tipo PokéNav mostra as barras em vermelho, azul e verde, de Ruby, Sapphire e Emerald. São desenhos nossos em SVG, e não a arte dos jogos nem arquivos GIF. Mexem com o mouse em cima e duas vezes ao abrir a seção. No celular, mexem ao abrir. Quem pede menos movimento no aparelho vê os ícones parados.
+- **Só na gestão:** esses itens são da marca Pokémon. Este menu só aparece para quem entra com o login da loja. Nas páginas públicas, use desenhos próprios, como os mascotes da proposta Criaturas.
 - **Endereço de cada parte:** o fim do link mostra onde você está, como `#financeiro`. Recarregar a página volta ao mesmo lugar.
 - **Nos fichários**, só quem cuida da loja vê este menu. Os visitantes continuam com o menu público.
 - **Selado na coleção pessoal** continua aparecendo em Cartas avulsas > Coleção pessoal.
