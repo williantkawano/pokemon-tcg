@@ -9,6 +9,9 @@ const SECOES = [['inicio', 'Início'], ['fichario', 'Fichários']];
 const RAIZ = new URL('../', document.currentScript.src).href;
 /* Com o cadastro fechado, a tela só oferece entrar. Quem impede contas novas de verdade é o Supabase. */
 const CADASTRO = window.ESTOQUE_CONFIG?.cadastro === true, FECHADO = 'O cadastro de visitantes ainda não está aberto. Volte em breve.';
+/* A mesma página serve a dois lados. Sem nada no endereço, é a do cliente, e não mostra nenhum caminho para a gestão, nem para o dono.
+   A gestão abre com ?gestao, e o menu dela só aparece se o banco confirmar que a conta é de dono. Isto é só navegação: quem protege os dados é o Supabase. */
+let naGestao = new URLSearchParams(location.search).has('gestao');
 let sb = null, aberto = null;
 
 /* Mensagens para quem visita: sem falar de Supabase nem de configuração. */
@@ -70,15 +73,16 @@ async function minhaConta() {
   d.replaceChildren(el('div', { className: 'barra' }, el('h2', { textContent: 'Minha conta' }), el('button', { className: 'ciano', textContent: 'Fechar', onclick: () => d.close() })),
     el('p', { textContent: data.session?.user.email ?? '' }),
     el('div', { className: 'botoes' }, el('button', { className: 'ciano', textContent: 'Sair', onclick: async () => { d.close(); await sb.auth.signOut({ scope: 'local' }); } }),
-      dono ? el('a', { href: RAIZ, textContent: 'Ir para a gestão da loja' }) : apagar), erro);
+      dono ? (naGestao ? el('a', { href: RAIZ, textContent: 'Ir para a gestão da loja' }) : null) : apagar), erro);
   d.showModal();
 }
 
 /* ---------- Sessão ---------- */
 let parte = null, usuario = null;
-/* O ícone do topo volta à página inicial: a gestão, para quem cuida da loja, e a home do cliente, para as outras pessoas. */
-/* Quem cuida da loja também vê aqui o menu das quatro seções. */
+/* O ícone do topo volta à página inicial: a gestão, para o dono que veio de lá, e a home do cliente, para todos os outros casos. */
+/* O dono que veio da gestão também vê aqui o menu das quatro seções. */
 function inicio(dono) {
+  dono &&= naGestao;
   $('inicio').href = dono ? RAIZ : `${RAIZ}inicio/`; if (!$('menu')) return;
   $('nav').hidden = dono; $('menu').hidden = !dono; if (dono) window.Menu.monta($('menu'))('ficharios');
 }
@@ -87,19 +91,19 @@ async function mostra(sessao) {
   if (!sessao) { usuario = null; inicio(false); parte.fechar(); return conta('entrar'); }
   if (usuario === sessao.user.id) return;
   usuario = sessao.user.id; telas(true); inicio(false);
-  sb.rpc('app_sou_dono').then(({ data }) => { if (usuario === sessao.user.id) inicio(data === true); }, () => {});
+  if (naGestao) sb.rpc('app_sou_dono').then(({ data }) => { if (usuario === sessao.user.id) inicio(data === true); }, () => {});
   try { await parte.abrir(); } catch (e) { usuario = null; aviso('Não foi possível abrir', explica(e), () => mostra(sessao)); }
 }
-/* "p" é a parte do site: { id, abrir, fechar }. */
+/* "p" é a parte do site: { id, abrir, fechar }. "gestao: true" marca uma página que é só do dono. */
 function iniciar(p) {
-  parte = p;
+  parte = p; naGestao ||= p.gestao === true;
   $('nav').replaceChildren(...SECOES.map(([id, nome]) => { const a = el('a', { href: `${RAIZ}${id}/`, textContent: nome }); if (id === p.id) a.setAttribute('aria-current', 'page'); return a; }));
   $('minha-conta').onclick = minhaConta;
   let c = conexao(); const volta = new URLSearchParams(location.hash.slice(1)), falha = volta.get('error_description');
   if (!c) return aviso('Em breve', 'O site está sendo preparado. Volte em alguns dias.');
   try { c = validaConexao(c.url, c.chave); sb = window.supabase.createClient(c.url, c.chave); } catch { return aviso('Em breve', 'O site está sendo preparado. Volte em alguns dias.'); }
   aberto = sb;
-  if (falha) history.replaceState(null, '', location.pathname);
+  if (falha) history.replaceState(null, '', location.pathname + location.search);
   /* O setTimeout evita chamar o Supabase de dentro do aviso dele, o que trava a sessão. */
   sb.auth.onAuthStateChange((ev, s) => { if (ev === 'PASSWORD_RECOVERY') trocando = true; if (ev === 'TOKEN_REFRESHED' || ev === 'USER_UPDATED') return;
     setTimeout(async () => { await mostra(s); if (ev === 'INITIAL_SESSION' && falha && !s) conta('entrar', 'Este link venceu ou já foi usado. Se a conta já foi confirmada, é só entrar.'); }, 0); });

@@ -42,6 +42,9 @@ header .w:has(#menu){gap:4px 14px;padding-block:3px}header .w:has(#menu) .marca{
 #fi-tabela{overflow-x:auto;margin:0 0 6px}#fi-tabela td:first-child,#fi-tabela th:first-child{width:34px;padding-right:0}#fi-tabela .img{width:24px;border-radius:3px;font-size:0}#fi-tabela .img span{padding:0}#fi-tabela small{display:block;font-size:10px;font-weight:400;color:var(--suave)}#fi-tabela small.queda{color:var(--queda);font-weight:600}#fi-tabela>button{margin-top:8px}#fi-tabela .so-celular{display:none}#fi-tabela .fi-lucro{font-weight:700;color:var(--alta)}
 @media(max-width:900px){.graficos#fi-numeros{grid-template-columns:1fr 1fr}}
 @media(max-width:760px){#fi-tabela .so-celular{display:block}#fi-tabela th,#fi-tabela td{padding:4px 5px}#fi-lista .p-barra>:is(h2,span){width:auto}.fi-margem input{flex:none}}
-/* Atalho da gestão para o app do cliente: um link com a forma dos botões do topo. */
-#ver-loja{display:inline-flex;align-items:center;gap:5px;min-height:22px;padding:1px 11px;font:700 11px/1.3 Oxanium,sans-serif;color:#fff;background:#2d7ba2;text-decoration:none;white-space:nowrap;clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}#ver-loja:hover{background:#25678a}
-@media(pointer:coarse){#ver-loja{min-height:32px}}
+/* Atalhos da gestão para as notícias e para o app do cliente: links com a forma dos botões do topo. */
+#ver-loja,#ver-noticias{display:inline-flex;align-items:center;gap:5px;min-height:22px;padding:1px 11px;font:700 11px/1.3 Oxanium,sans-serif;color:#fff;background:#2d7ba2;text-decoration:none;white-space:nowrap;clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}#ver-loja:hover{background:#25678a}
+#ver-noticias{color:#7d2a3d;background:#f9dbe2}#ver-noticias:hover{background:#f3c6d0}
+@media(pointer:coarse){#ver-loja,#ver-noticias{min-height:32px}}
+@media(max-width:400px){header .w:has(#ver-noticias) .marca span{display:none}}
+@media(min-width:901px) and (max-width:1150px){#acoes .larga{display:none}#acoes .curta{display:inline}}

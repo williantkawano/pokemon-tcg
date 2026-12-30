@@ -45,7 +45,7 @@ $('n-apagar').onclick = async () => {
   $('n-apagar').disabled = true;
   try { tira(await banco().from('noticias').delete().eq('id', atual.id)); $('d-noticia').close(); recado('Notícia apagada.'); await le(); } catch (e) { $('f-noticia').querySelector('.aviso').textContent = explica(e); } finally { $('n-apagar').disabled = false; }
 };
-window.Publico.iniciar({ id: 'noticias',
+window.Publico.iniciar({ id: 'noticias', gestao: true,
   async abrir() { const dono = tira(await banco().rpc('app_sou_dono')) === true; $('so-dono').hidden = dono; $('editor').hidden = !dono; if (dono) await le(); },
   fechar() { noticias = []; itens = []; $('lista').replaceChildren(); $('editor').hidden = true; for (const d of document.querySelectorAll('dialog[open]')) d.close(); } });
 })();
