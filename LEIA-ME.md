@@ -58,7 +58,7 @@ Desde 29/12/2026, a pedido do Will. O topo tem quatro seções, cada uma com íc
 
 ## Imagens dos produtos selados
 
-Desde 30/12/2026, a pedido do Will. Cada selado mostra a foto do próprio produto, e não mais só o logo da coleção. É grátis.
+Desde 29/12/2026, a pedido do Will. Cada selado mostra a foto do próprio produto, e não mais só o logo da coleção. É grátis.
 
 - **De onde vem:** do Scrydex, o mesmo segundo catálogo das cartas. O site dele permite usar as imagens em aplicativos e lembra que os direitos são dos donos das artes. Antes de abrir a loja pública, reveja esse uso e prefira fotos suas nos anúncios.
 - **Ordem:** a sua foto; a imagem que você escolheu; a imagem padrão do produto; o logo da coleção.

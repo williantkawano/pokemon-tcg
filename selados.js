@@ -1,5 +1,5 @@
 /* Imagens dos produtos selados. Vêm do Scrydex, o mesmo segundo catálogo das cartas, que permite usar o endereço das imagens direto.
-   Lá, cada produto é "coleção-s" e um número, sem dizer aqui qual número é qual produto. Por isso esta lista foi conferida a olho, em 30/12/2026.
+   Lá, cada produto é "coleção-s" e um número, sem dizer aqui qual número é qual produto. Por isso esta lista foi conferida a olho, em 29/12/2026.
    Quando a coleção tem mais de um ETB ou blister, vale o primeiro da lista, e a ficha deixa trocar. Lata, box e baralho mudam muito: só escolhendo na ficha.
    Coleção nova: acrescente uma linha. BO booster avulso, CX caixa de boosters, ETB, BT blister triplo, B1 blister unitário. */
 window.Selados = (() => {
