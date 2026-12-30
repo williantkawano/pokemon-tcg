@@ -160,7 +160,80 @@ Antes de divulgar para muita gente: troque o logo (veja no fim), ligue a proteç
 
 ### Criar outra parte pública
 
-Home, marketplace e playground ainda não existem. Para criar uma: copie `fichario/index.html` para uma pasta nova, escreva o script dela e acrescente uma linha em `SECOES`, no `publico/base.js`. Menu, conta e desenho já vêm prontos. Tabela nova precisa de regra de acesso própria, como no `6-ficharios.sql`. O marketplace não deve ler as tabelas do estoque, que têm custo: ele precisa de uma lista separada, só com o que pode ser mostrado.
+Copie `fichario/index.html` para uma pasta nova, escreva o script dela e acrescente uma linha em `SECOES`, no `publico/base.js`. Menu, conta e desenho já vêm prontos. Tabela nova precisa de regra de acesso própria, como no `6-ficharios.sql`. Nenhuma parte pública deve ler as tabelas do estoque, que têm custo: use a lista da loja, explicada abaixo.
+
+## Aplicação do cliente
+
+Desde 30/12/2026, a pedido do Will, há duas aplicações: a **gestão**, na raiz do site, e a **do cliente**, em `inicio/` (`https://williantkawano.github.io/pokemon-tcg/inicio/`). O endereço ainda não aparece no Google.
+
+| Parte | O que faz |
+| --- | --- |
+| Notícias | Até quatro lançamentos, promoções, eventos ou avisos. Sem nenhuma no ar, mostra sozinha os cards que acabaram de chegar |
+| Cards avulsos e Produtos selados | Busca, coleção, ordem, ficha com estado e idioma, e carrinho |
+| Carrinho | Fica guardado só no aparelho e não reserva o produto. **Finalizar pedido está desligado** até o pagamento ser decidido |
+| Fichário | Leva para `fichario/`, com a mesma conta |
+| Sorteios | "Em breve", só com a explicação. Não gera token ainda |
+
+**Para ligar:**
+
+1. Rode uma vez [`supabase/10-loja.sql`](supabase/10-loja.sql) no [SQL Editor](https://supabase.com/dashboard/project/_/sql/new), depois do 3, do 5 e do 8. Deve aparecer **Pronto**. Se aparecer **PARE**, nada foi mudado: mande a mensagem para o Claude. Sem ele, a home diz "Estamos preparando a loja".
+2. Escolha o que vender: na ficha do item, na gestão, ponha o seu preço e mude a situação para **À venda**. Todo item começa como **Guardado**, que não aparece.
+3. Escreva as notícias em `noticias/`. O link aparece no alto da home quando você está com o seu login.
+4. Se quiser os botões do YouTube e do WhatsApp no rodapé, preencha `canal` e `whatsapp` no `config.js`.
+
+**Para pôr à venda, de uma vez, tudo que está Guardado e já tem preço**, cole isto no SQL Editor. Confira antes se não há nada que você prefira guardar:
+
+```sql
+UPDATE public.itens_estoque SET situacao = 'a_venda'
+WHERE area = 'loja' AND tipo IN ('carta', 'selado') AND situacao = 'rascunho' AND preco > 0 AND quantidade > 0;
+```
+
+**O que o cliente vê e o que não vê:** só item da loja, À venda, com preço e em estoque. Custo, caixa, histórico, coleção pessoal, bulk e a quantidade exata acima de 10 não saem do banco. O arquivo testa isso sozinho toda vez que é rodado.
+
+**Antes de divulgar o endereço:**
+
+- **Hospedagem:** o GitHub Pages não permite usar o site como loja virtual. Antes de vender, a aplicação do cliente precisa ir para outra hospedagem.
+- **Marca:** troque o logo do Jake. A pokébola e o aparelho dos ícones também são ideias de outra empresa. Os desenhos ficam em `publico/icones.js`.
+- **Conta de cliente:** siga "Abrir os fichários ao público", acima.
+- **Sorteios:** mesmo grátis, precisam de autorização do Ministério da Fazenda, que só uma empresa pode pedir.
+
+**Custo:** nenhum. Usa o mesmo Supabase grátis.
+
+## Quem pode ver e mudar o quê
+
+As regras ficam no banco, não só na tela. Mesmo quem mexer no endereço ou no código da página não passa por elas.
+
+| Quem | Vê | Pode mudar |
+| --- | --- | --- |
+| Visitante sem conta | Notícias no ar e itens À venda, sem custo | Nada. O carrinho fica só no aparelho |
+| Cliente com conta | O mesmo, mais os próprios fichários | Só os próprios fichários e a própria conta |
+| Dono | Tudo da loja, com custo, e a soma da demanda | Tudo da loja |
+
+Toda conta nova é de cliente. Vira dono só quem entra na lista de donos, pelo SQL Editor. Quem acessa o painel do Supabase ou a chave secreta passa por cima dessas regras: não compartilhe.
+
+**Ver quem é dono:**
+
+```sql
+SELECT u.email FROM privado.donos d JOIN auth.users u ON u.id = d.usuario_id;
+```
+
+**Dar acesso de dono** (a pessoa precisa ter conta; ela verá o custo e poderá mudar tudo):
+
+```sql
+INSERT INTO privado.donos (usuario_id)
+SELECT id FROM auth.users WHERE lower(email) = lower('email@da-pessoa.com')
+ON CONFLICT DO NOTHING RETURNING 'Acesso dado';
+```
+
+**Tirar o acesso** (a conta continua, como cliente). Não tire o seu:
+
+```sql
+DELETE FROM privado.donos WHERE usuario_id =
+  (SELECT id FROM auth.users WHERE lower(email) = lower('email@da-pessoa.com'))
+RETURNING 'Acesso tirado';
+```
+
+Se não aparecer "Acesso dado" ou "Acesso tirado", o e-mail não foi achado ou já estava assim. Para bloquear ou apagar a conta de um cliente, use [Authentication > Users](https://supabase.com/dashboard/project/_/auth/users). Ainda não existe um acesso de ajudante, que cuide do estoque sem ver o custo.
 
 ## Painel de demanda
 
@@ -226,6 +299,9 @@ O plano grátis não faz backup. Use `7-Backup-da-nuvem.cmd`, na pasta `estoque-
 | `comum.js` | Peças usadas pelas duas áreas: catálogo, imagens, busca de cartas e conexão |
 | `publico/` | Base da área pública: menu, conta e visual |
 | `fichario/` | Página dos fichários |
+| `inicio/` | Aplicação do cliente: home, catálogo, carrinho e sorteios |
+| `noticias/` | Página em que o dono escreve as notícias da home |
+| `publico/icones.js` | Ícones da aplicação do cliente |
 | `selados.js` | Qual imagem do Scrydex é de cada produto selado |
 | `config.js` | Endereço e chave pública. Opcional para a gestão, obrigatório para a área pública |
 | `facetas.css` | Desenho Facetas de todas as abas: formas cortadas, letra e peças prontas |
@@ -237,6 +313,7 @@ O plano grátis não faz backup. Use `7-Backup-da-nuvem.cmd`, na pasta `estoque-
 | `supabase/7-demanda.sql` | Soma a procura de todos os fichários para o painel de demanda, com teste de segurança. Rode uma vez no SQL Editor, depois do 6 |
 | `supabase/8-imagens-selados.sql` | Guarda a imagem escolhida ou a sua foto de cada selado. Rode uma vez no SQL Editor, depois do 3 |
 | `supabase/9-precos-selados.sql` | Busca todo dia o preço dos selados nos EUA. Rode uma vez no SQL Editor, depois do 3 e do 4 |
+| `supabase/10-loja.sql` | Lista pública do que está à venda e as notícias, com teste de segurança. Rode uma vez no SQL Editor, depois do 3, do 5 e do 8 |
 | `facetas.svg`, `facetas-fundo.svg`, `facetas-faixa.svg` | Triângulos dos cartões, do fundo da página e das faixas do topo e das janelas |
 | `vendor/` | Biblioteca do Supabase 2.121.0 e fontes Figtree e Oxanium, com as licenças |
 
