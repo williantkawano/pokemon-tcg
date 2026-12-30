@@ -199,6 +199,42 @@ WHERE area = 'loja' AND tipo IN ('carta', 'selado') AND situacao = 'rascunho' AN
 
 **Custo:** nenhum. Usa o mesmo Supabase grátis.
 
+## Quem pode ver e mudar o quê
+
+As regras ficam no banco, não só na tela. Mesmo quem mexer no endereço ou no código da página não passa por elas.
+
+| Quem | Vê | Pode mudar |
+| --- | --- | --- |
+| Visitante sem conta | Notícias no ar e itens À venda, sem custo | Nada. O carrinho fica só no aparelho |
+| Cliente com conta | O mesmo, mais os próprios fichários | Só os próprios fichários e a própria conta |
+| Dono | Tudo da loja, com custo, e a soma da demanda | Tudo da loja |
+
+Toda conta nova é de cliente. Vira dono só quem entra na lista de donos, pelo SQL Editor. Quem acessa o painel do Supabase ou a chave secreta passa por cima dessas regras: não compartilhe.
+
+**Ver quem é dono:**
+
+```sql
+SELECT u.email FROM privado.donos d JOIN auth.users u ON u.id = d.usuario_id;
+```
+
+**Dar acesso de dono** (a pessoa precisa ter conta; ela verá o custo e poderá mudar tudo):
+
+```sql
+INSERT INTO privado.donos (usuario_id)
+SELECT id FROM auth.users WHERE lower(email) = lower('email@da-pessoa.com')
+ON CONFLICT DO NOTHING RETURNING 'Acesso dado';
+```
+
+**Tirar o acesso** (a conta continua, como cliente). Não tire o seu:
+
+```sql
+DELETE FROM privado.donos WHERE usuario_id =
+  (SELECT id FROM auth.users WHERE lower(email) = lower('email@da-pessoa.com'))
+RETURNING 'Acesso tirado';
+```
+
+Se não aparecer "Acesso dado" ou "Acesso tirado", o e-mail não foi achado ou já estava assim. Para bloquear ou apagar a conta de um cliente, use [Authentication > Users](https://supabase.com/dashboard/project/_/auth/users). Ainda não existe um acesso de ajudante, que cuide do estoque sem ver o custo.
+
 ## Painel de demanda
 
 A parte **Dashboard**, na seção Demanda da gestão, soma as cartas marcadas como **Procuro** nos fichários e compara com o estoque. Serve para decidir o que comprar e o que já dá para vender.
