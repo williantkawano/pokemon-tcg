@@ -56,6 +56,20 @@ Desde 29/12/2026, a pedido do Will. O topo tem quatro seções, cada uma com íc
 - **Selado na coleção pessoal** continua aparecendo em Cartas avulsas > Coleção pessoal.
 - **Para mudar** nomes, ordem ou partes, mexa em `SECOES`, no `menu.js`. As cores estão no começo do `menu.css`.
 
+## Imagens dos produtos selados
+
+Desde 30/12/2026, a pedido do Will. Cada selado mostra a foto do próprio produto, e não mais só o logo da coleção. É grátis.
+
+- **De onde vem:** do Scrydex, o mesmo segundo catálogo das cartas. O site dele permite usar as imagens em aplicativos e lembra que os direitos são dos donos das artes. Antes de abrir a loja pública, reveja esse uso e prefira fotos suas nos anúncios.
+- **Ordem:** a sua foto; a imagem que você escolheu; a imagem padrão do produto; o logo da coleção.
+- **Automático:** booster avulso, caixa de boosters, ETB, blister triplo e blister unitário de 41 coleções, de Espada e Escudo (2020) a Reinado Delta (2026), quando o produto existe no catálogo. A embalagem da imagem é a americana, em inglês.
+- **Mais de uma versão:** algumas coleções têm dois ETBs ou vários blisters. O aplicativo mostra um deles. Para mudar, abra a ficha e toque em **Trocar imagem**.
+- **Lata, box e baralho** variam demais para adivinhar. A ficha abre logo depois do cadastro, com todos os produtos da coleção, para você tocar no certo. O mesmo vale para coleções fora da lista.
+- **Usar minha foto** funciona também nos selados, sem cortar a imagem.
+- **Para escolher ou usar foto**, rode uma vez [`supabase/8-imagens-selados.sql`](supabase/8-imagens-selados.sql) no [SQL Editor](https://supabase.com/dashboard/project/_/sql/new). A imagem automática não precisa dele.
+- **Uma imagem por produto:** o estoque junta dois ETBs diferentes da mesma coleção e idioma em um item só, então eles dividem a mesma imagem.
+- **Coleção nova:** acrescente uma linha em `PRODUTOS`, no `selados.js`. O Scrydex não mostra de graça qual número é qual produto, por isso a lista foi conferida a olho. Se ele mudar a numeração, uma imagem pode ficar errada: use **Trocar imagem** e corrija a lista.
+
 ## Financeiro
 
 Mostra quanto cobrar por item e quanto sobra com uma margem de 20% **somada ao preço**: R$ 100,00 vira R$ 120,00. O campo **Margem de lucro** troca os 20%, e o aparelho lembra a escolha. A tela só calcula: não grava nem muda preços.
@@ -81,7 +95,7 @@ Mostra quanto cobrar por item e quanto sobra com uma margem de 20% **somada ao p
   4. o Scrydex, um segundo catálogo público, em todas as coleções que ele tem. O texto pode estar em inglês ou japonês, com a mesma arte;
   5. se nada servir, mostra o nome, e a ficha lista cartas com o mesmo nome em **Escolher a imagem**. Toque na que tem o mesmo desenho e ela fica guardada. **Trocar imagem** refaz a escolha.
 - **O que não dá para achar sozinho:** cartas registradas em **Fora do catálogo**, como as chinesas, porque não têm um código nos catálogos, e um mesmo Pokémon tem dezenas de desenhos. Por isso a ficha abre logo depois do registro, para você escolher. Também ficam sem imagem automática algumas coleções japonesas antigas, como as da era e-Card. **Usar minha foto** é a última opção.
-- Guardar imagem ou foto precisa do arquivo `supabase/5-fotos.sql` rodado uma vez. Selados mostram o logo da coleção.
+- Guardar imagem ou foto de carta precisa do arquivo `supabase/5-fotos.sql` rodado uma vez. Os selados têm regra própria: veja [Imagens dos produtos selados](#imagens-dos-produtos-selados).
 - **Para manter:** a regra que liga a coleção do TCGdex à do Scrydex está em `colecaoNoScrydex`, no `comum.js`. Coleção nova que não aparecer entra na lista `SCRYDEX`. O Scrydex devolve o verso de uma carta quando não tem a imagem, e o aplicativo reconhece e descarta esse verso.
 - **Bulk** é para vender por volume e aparece em Estoque com a etiqueta Bulk. Para ver só ele, escolha **Só bulk** no filtro. Lotes ficam sempre em Bulk ou na coleção pessoal. Uma carta movida para Bulk vai sem preço, porque o preço avulso não vale para o volume.
 - **Coleção pessoal** nunca entra no lucro nem na contagem da loja. A mesma carta pode ter unidades na loja e na coleção: são dois itens, e o código do segundo termina em `~pessoal`. No resumo do Dashboard, cada uma tem a sua visão.
@@ -178,6 +192,7 @@ Em Settings > Pages do repositório, escolha **Deploy from a branch**, `main` e 
 | Em breve (nos fichários) | Preencha o `config.js` |
 | Esta parte do site ainda está sendo preparada | Rode o `supabase/6-ficharios.sql` |
 | Mostrando só os seus fichários (na Demanda) | Rode o `supabase/7-demanda.sql` |
+| Falta preparar as fotos | Rode o arquivo que a mensagem indica: `5-fotos.sql` para cartas ou `8-imagens-selados.sql` para selados |
 | Sem conexão com o Supabase | O projeto grátis pausa após cerca de uma semana com pouco uso. Reative no painel |
 | Esqueci a senha | No Supabase, crie outro usuário e rode o passo 3 com o novo e-mail em `v_email` |
 
@@ -194,6 +209,7 @@ O plano grátis não faz backup. Use `7-Backup-da-nuvem.cmd`, na pasta `estoque-
 | `comum.js` | Peças usadas pelas duas áreas: catálogo, imagens, busca de cartas e conexão |
 | `publico/` | Base da área pública: menu, conta e visual |
 | `fichario/` | Página dos fichários |
+| `selados.js` | Qual imagem do Scrydex é de cada produto selado |
 | `config.js` | Endereço e chave pública. Opcional para a gestão, obrigatório para a área pública |
 | `facetas.css` | Desenho Facetas de todas as abas: formas cortadas, letra e peças prontas |
 | `supabase/1-estrutura.sql`, `2-acesso.sql` | Tabelas e regras já aplicadas pelo atalho 6. Estão aqui como registro |
@@ -202,6 +218,7 @@ O plano grátis não faz backup. Use `7-Backup-da-nuvem.cmd`, na pasta `estoque-
 | `supabase/5-fotos.sql` | Imagens de outros catálogos e fotos suas, para cartas sem imagem no TCGdex. Rode uma vez no SQL Editor, depois do 3 |
 | `supabase/6-ficharios.sql` | Tabelas dos fichários, regras de acesso e teste de segurança. Rode uma vez no SQL Editor, depois do 3 |
 | `supabase/7-demanda.sql` | Soma a procura de todos os fichários para o painel de demanda, com teste de segurança. Rode uma vez no SQL Editor, depois do 6 |
+| `supabase/8-imagens-selados.sql` | Guarda a imagem escolhida ou a sua foto de cada selado. Rode uma vez no SQL Editor, depois do 3 |
 | `facetas.svg`, `facetas-fundo.svg`, `facetas-faixa.svg` | Triângulos dos cartões, do fundo da página e das faixas do topo e das janelas |
 | `vendor/` | Biblioteca do Supabase 2.121.0 e fontes Figtree e Oxanium, com as licenças |
 
