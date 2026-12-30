@@ -69,7 +69,7 @@ Cada pessoa cria uma conta e monta os próprios fichários. A aba **Fichários**
 
 - **Folhas de 3×3, 4×3 ou 4×4** (colunas × linhas), até 40 folhas por fichário e 20 fichários por conta. Dá para mudar o tamanho depois: nenhuma carta se perde, mas algumas podem trocar de folha.
 - **Cada bolso** aceita qualquer carta do catálogo, mesmo que a loja não tenha, marcada como **Procuro** ou **Tenho**. O fichário não mostra o estoque nem preços.
-- **Mudar de lugar:** arraste no computador, ou abra a carta e toque em **Mover para outro bolso**. Se o bolso tiver outra carta, as duas trocam.
+- **Mudar de lugar:** arraste com o mouse ou com o dedo, ou abra a carta e toque em **Mover para outro bolso**. Se o bolso tiver outra carta, as duas trocam.
 - **Abrir como um fichário de verdade.** No computador, a capa fica à esquerda e a folha 1 à direita. Depois vêm 2 e 3, 4 e 5. No celular aparece uma folha por vez, sem a capa.
 - **Personalizar:** nome e seis cores.
 - **Quem vê:** só a própria pessoa. Outro visitante não abre o fichário nem com o endereço dele. Pelo painel do Supabase, o dono do projeto consegue ver todos.
@@ -77,6 +77,8 @@ Cada pessoa cria uma conta e monta os próprios fichários. A aba **Fichários**
 - **Ver uma coleção inteira.** Na busca, basta escolher a coleção. As próximas cartas aparecem ao rolar. O catálogo em português não tem as cartas de algumas coleções, como Coleção Básica e Destinos Ocultos: nesses casos elas vêm em inglês.
 - **Busca por artista.** Ao colocar uma carta no fichário, preencha **Artista** com o nome ou parte dele. Dá para juntar com nome, número e coleção. No estoque, digite o artista na busca do topo. Cartas sem artista cadastrado no catálogo não aparecem.
 - **Ordenar a busca** por nome, tipo, maior ou menor preço. O preço é a mesma referência estrangeira da gestão (média do Cardmarket ou, sem ela, TCGplayer), em reais. Não é o preço do Brasil nem o da loja. Como o catálogo informa o preço carta por carta, essa ordem funciona em buscas de até 800 cartas.
+- **Arrastar com o dedo.** Segure a carta até ela levantar e puxe para outro bolso. Se ele tiver uma carta, as duas trocam. Para ir a outra folha, pare na beirada da tela ou em cima de uma seta. Segurar sem puxar abre a carta grande.
+- **Carta repetida.** A busca marca com **No fichário** as cartas que já estão nele. Ao tocar em uma delas, o site avisa onde ela está e pergunta se é para colocar mesmo assim.
 - **Mover várias cartas de uma vez.** Toque em **Selecionar cartas**, marque as cartas, em uma ou mais folhas, escolha a folha e toque em **Mover**. Elas ocupam os primeiros bolsos livres, na mesma ordem. No computador, também dá para puxar uma área com o mouse a partir de um espaço sem carta, ou usar Ctrl e clique.
 - **Preço em cada carta da folha.** Etiqueta pequena embaixo de Procuro ou Tenho, com a mesma referência estrangeira, em reais. Carta sem preço no catálogo fica sem etiqueta. O preço não é gravado: o site o lê ao abrir a folha.
 - **Ver a carta grande.** Segure o dedo na carta, na busca ou na folha. Ela fica aberta até tocar em **Fechar** ou fora da carta, e não entra no bolso. No computador, segure o botão do mouse na busca.
