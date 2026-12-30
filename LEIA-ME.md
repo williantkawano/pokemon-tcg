@@ -39,7 +39,7 @@ O `config.js` já guarda o endereço e a chave, então nenhum aparelho precisa d
 
 ## Menu em quatro seções
 
-Desde 30/12/2026, a pedido do Will. O topo tem quatro seções, cada uma com ícone e cor próprios. A faixa embaixo mostra só as partes da seção aberta.
+Desde 29/12/2026, a pedido do Will. O topo tem quatro seções, cada uma com ícone e cor próprios. A faixa embaixo mostra só as partes da seção aberta.
 
 | Seção | Partes |
 | --- | --- |
