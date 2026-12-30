@@ -119,7 +119,7 @@ function pintaPreco(e, i) {
 }
 function mostraRef(i) { for (const e of document.querySelectorAll(`[data-preco="${i.id}"]`)) pintaPreco(e, i); }
 function totalRef() {
-  if ($('painel').hidden) return;
+  if (!noDashboard()) return;
   const l = doPainel().filter(i => refs.has(i.id)), t = l.reduce((s, i) => s + i.quantidade * refs.get(i.id).valor_brl, 0);
   const eur = l.map(i => refs.get(i.id)).filter(r => r.moeda === 'EUR').sort((a, b) => a.consultado_em < b.consultado_em ? 1 : -1)[0];
   const ultima = l.map(i => refs.get(i.id).consultado_em).sort((a, b) => Date.parse(a) - Date.parse(b)).at(-1);
@@ -139,7 +139,7 @@ async function atualizaVisiveis(lista) {
     if (carregado) { dadosGrafico = null; desenhaGrafico(); }
     /* Chegou preço novo e a folha depende dele: arruma, se ninguém estiver com uma ficha aberta. */
     if (vez === vezRef && (ordem.por === 'preco' || tipo === 'pendente') && !$('d').open && !$('rapido').open) desenha(); }
-  catch (e) { for (const i of l) { semRef.add(i.id); semResposta.add(i.id); mostraRef(i); } if ($('painel').hidden) recado(e.message); else $('r-nota').textContent = e.message; }
+  catch (e) { for (const i of l) { semRef.add(i.id); semResposta.add(i.id); mostraRef(i); } if (!noDashboard()) recado(e.message); else $('r-nota').textContent = e.message; }
 }
 
 /* ---------- 3. Conexão e login ---------- */
@@ -249,11 +249,11 @@ const pendente = i => i.tipo === 'carta' && precoVisto(i) == null && !velha(i) &
 const ABAS = [['', i => i.area !== 'pessoal' && i.tipo !== 'selado'], ['pessoal', i => i.area === 'pessoal'],
   ['selado', i => i.area !== 'pessoal' && i.tipo === 'selado'], ['pendente', pendente]];
 const naAba = i => ABAS.find(a => a[0] === tipo)[1](i);
-/* O resumo com o gráfico fica no Dashboard, com escolha própria de estoque ou coleção pessoal e de coleção. Em Produtos selados ele segue os filtros da tela. */
+/* O resumo com o gráfico fica no Dashboard, com escolha própria: estoque, coleção pessoal ou produtos selados, e a coleção. */
 let resumoDe = '';
-const noDashboard = () => !$('t-demanda').hidden, abaDoPainel = () => noDashboard() ? resumoDe : tipo;
+const noDashboard = () => !$('t-demanda').hidden;
 const noResumo = i => ABAS.find(a => a[0] === resumoDe)[1](i);
-const historicoDoPainel = () => noDashboard() ? itens.filter(i => noResumo(i) && (!$('r-colecao').value || i.colecao === $('r-colecao').value)) : filtrados(true);
+const historicoDoPainel = () => itens.filter(i => noResumo(i) && (!$('r-colecao').value || i.colecao === $('r-colecao').value));
 const doPainel = () => historicoDoPainel().filter(i => i.quantidade > 0);
 /* Menu do topo: cada parte tem um endereço, que também fica no fim do link do site (#pessoal, #financeiro...). */
 const PARTES = ['adicionar', 'adicionar-produto', 'demanda', 'financeiro'];
@@ -277,12 +277,10 @@ function ir(parte) {
   if (parte === 'adicionar') { if (tipo === 'selado') tipo = ''; return novo(); }
   tipo = FILTROS[parte] ?? ''; tela('estoque'); volta();
 }
-function filtrados(historico = false) {
+function filtrados() {
   const termos = semAcento($('q').value).split(/\s+/).filter(Boolean), col = $('q-colecao').value, sit = $('q-situacao').value;
-  /* O gráfico olha o passado, então inclui o que já saiu e só respeita filtro do topo, coleção e busca. */
   const r = itens.filter(i => {
     if (col && i.colecao !== col || !naAba(i) || !termos.every(t => i.chave.includes(t))) return false;
-    if (historico) return true;
     if (sit === 'zero' ? i.quantidade > 0 : i.quantidade === 0) return false;
     if (sit === 'sempreco' && i.preco != null) return false;
     if (sit === 'bulk' && i.area !== 'bulk') return false;
@@ -306,25 +304,20 @@ function esperaPendentes() {
   $('pd-espera').textContent = [buscando && `Procurando o preço de mais ${plural(buscando, 'carta', 'cartas')}…`, mudas && `O catálogo não respondeu sobre ${plural(mudas, 'carta', 'cartas')}. Recarregue a página para tentar de novo.`].filter(Boolean).join(' ');
 }
 function painel() {
-  const dash = noDashboard(), aba = abaDoPainel(); $('pendentes').hidden = tipo !== 'pendente'; if (tipo === 'pendente') esperaPendentes();
-  $('painel').hidden = !dash && tipo !== 'selado'; if ($('painel').hidden) return abas();
-  /* É o mesmo quadro nas duas telas: vai para a que está aberta. */
-  const casa = $(dash ? 't-demanda' : 't-estoque'); if ($('painel').parentNode !== casa) casa.prepend($('painel'));
-  $('r-escolha').hidden = !dash;
-  if (dash) {
-    for (const b of $('r-de').children) b.setAttribute('aria-pressed', b.dataset.de === resumoDe);
-    const s = $('r-colecao'), v = s.value, nomes = [...new Set(itens.filter(noResumo).map(i => i.colecao).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt'));
-    opcoes(s, [['', 'Todas as coleções'], ...nomes.map(n => [n])]); s.value = nomes.includes(v) ? v : '';
-  }
-  const vivos = doPainel(), produtos = aba === 'selado', selados = vivos.filter(i => i.tipo === 'selado'), principais = produtos ? selados : vivos.filter(i => i.tipo !== 'selado'), ambos = vivos.filter(i => i.preco != null && i.custo != null);
+  $('pendentes').hidden = tipo !== 'pendente'; if (tipo === 'pendente') esperaPendentes();
+  if (!noDashboard()) return abas();
+  for (const b of $('r-de').children) b.setAttribute('aria-pressed', b.dataset.de === resumoDe);
+  const s = $('r-colecao'), v = s.value, nomes = [...new Set(itens.filter(noResumo).map(i => i.colecao).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt'));
+  opcoes(s, [['', 'Todas as coleções'], ...nomes.map(n => [n])]); s.value = nomes.includes(v) ? v : '';
+  const vivos = doPainel(), produtos = resumoDe === 'selado', selados = vivos.filter(i => i.tipo === 'selado'), principais = produtos ? selados : vivos.filter(i => i.tipo !== 'selado'), ambos = vivos.filter(i => i.preco != null && i.custo != null);
   /* O lucro só aparece quando há item com preço e custo, e só conta esses. */
   const lucro = soma(ambos, i => i.quantidade * (i.preco - i.custo)), pago = soma(ambos, i => i.quantidade * i.custo), sinal = lucro < 0 ? 'queda' : 'alta';
-  $('b-lucro').hidden = aba === 'pessoal' || !ambos.length;
+  $('b-lucro').hidden = resumoDe === 'pessoal' || !ambos.length;
   $('n-lucro').textContent = (lucro > 0 ? '+' : '') + reais(lucro); $('n-lucro').className = $('n-pct').className = sinal;
   $('n-lucrot').textContent = `${plural(ambos.length, 'item', 'itens')} com preço e custo, sem taxas`;
   $('n-pct').textContent = pago ? `${lucro > 0 ? '+' : ''}${(lucro / pago * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%` : '';
-  const recorte = dash ? $('r-colecao').value && ', ' + $('r-colecao').value : [$('q-colecao').value, $('q').value.trim() && `busca "${$('q').value.trim()}"`].filter(Boolean).map(t => ', ' + t).join('');
-  $('n-titulo').textContent = (produtos ? 'Produtos selados em estoque' : aba === 'pessoal' ? 'Cartas na coleção pessoal' : 'Cartas em estoque') + recorte; $('n-ref').textContent = 'Referência estrangeira' + recorte;
+  const recorte = s.value && ', ' + s.value;
+  $('n-titulo').textContent = (produtos ? 'Produtos selados em estoque' : resumoDe === 'pessoal' ? 'Cartas na coleção pessoal' : 'Cartas em estoque') + recorte; $('n-ref').textContent = 'Referência estrangeira' + recorte;
   $('n-cartas').textContent = inteiro(soma(principais, i => i.quantidade));
   $('n-itens').textContent = plural(vivos.length, 'item diferente', 'itens diferentes') + (!produtos && selados.length ? `, com ${plural(soma(selados, i => i.quantidade), 'selado', 'selados')} à parte` : '');
   totalRef(); abas();
@@ -501,7 +494,7 @@ function plota(l, campo, largura) {
   return { s, x, faixa, esq };
 }
 async function desenhaGrafico() {
-  if ($('painel').hidden) return;
+  if (!noDashboard()) return;
   const vez = ++vezGrafico, caixa = $('grafico'), dica = $('g-dica'), casa = { qtd: $('g-qtd'), preco: $('g-preco') };
   const avisa = t => { dica.hidden = true; casa.qtd.replaceChildren(el('p', { className: 'g-vazio', textContent: t })); casa.preco.replaceChildren(); $('g-dif-qtd').textContent = $('g-dif-preco').textContent = ''; $('g-numeros').hidden = true; };
   for (const b of $('g-por').children) b.setAttribute('aria-pressed', b.dataset.por === periodo.por);
@@ -548,7 +541,7 @@ for (const b of $('r-de').children) b.onclick = () => { resumoDe = b.dataset.de;
 $('r-colecao').onchange = () => { painel(); desenhaGrafico(); };
 for (const b of $('g-por').children) b.onclick = () => { periodo.por = b.dataset.por; guarda.por('periodo', periodo.por); desenhaGrafico(); };
 for (const k of ['de', 'ate']) $('g-' + k).onchange = () => { periodo[k] = $('g-' + k).value || null; if (periodo.de && periodo.ate && periodo.de > periodo.ate) return recado('A data inicial precisa vir antes da final.'); desenhaGrafico(); };
-let esperaTela; addEventListener('resize', () => { if (!carregado || $('painel').hidden || $('t-estoque').hidden && !noDashboard()) return; clearTimeout(esperaTela); esperaTela = setTimeout(desenhaGrafico, 200); });
+let esperaTela; addEventListener('resize', () => { if (!carregado || !noDashboard()) return; clearTimeout(esperaTela); esperaTela = setTimeout(desenhaGrafico, 200); });
 
 /* ---------- 5. Ficha do item ---------- */
 let atual = null;
