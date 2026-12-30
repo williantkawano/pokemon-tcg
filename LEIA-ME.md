@@ -178,7 +178,7 @@ Desde 30/12/2026, a pedido do Will, há duas aplicações: a **gestão**, na rai
 
 1. Rode uma vez [`supabase/10-loja.sql`](supabase/10-loja.sql) no [SQL Editor](https://supabase.com/dashboard/project/_/sql/new), depois do 3, do 5 e do 8. Deve aparecer **Pronto**. Se aparecer **PARE**, nada foi mudado: mande a mensagem para o Claude. Sem ele, a home diz "Estamos preparando a loja".
 2. Escolha o que vender: na ficha do item, na gestão, ponha o seu preço e mude a situação para **À venda**. Todo item começa como **Guardado**, que não aparece.
-3. Escreva as notícias em `noticias/`. O link aparece no alto da home quando você está com o seu login.
+3. Escreva as notícias em `noticias/`. O botão **Notícias** fica no alto da gestão.
 4. Se quiser os botões do YouTube e do WhatsApp no rodapé, preencha `canal` e `whatsapp` no `config.js`.
 
 **Para pôr à venda, de uma vez, tudo que está Guardado e já tem preço**, cole isto no SQL Editor. Confira antes se não há nada que você prefira guardar:
@@ -187,6 +187,8 @@ Desde 30/12/2026, a pedido do Will, há duas aplicações: a **gestão**, na rai
 UPDATE public.itens_estoque SET situacao = 'a_venda'
 WHERE area = 'loja' AND tipo IN ('carta', 'selado') AND situacao = 'rascunho' AND preco > 0 AND quantidade > 0;
 ```
+
+**Separação das duas aplicações:** desde 30/12/2026, a pedido do Will, o app do cliente não tem nenhum link para a gestão, nem quando o dono está com o login dele. O fichário é a mesma página nos dois lados: `fichario/` é o do cliente e `fichario/?gestao`, aberto pelo menu da gestão, mostra o menu das quatro seções só para o dono. A conta também é a mesma: quem entra em um lado já está dentro do outro, no mesmo navegador. Para ver o app como um cliente sem conta, use uma janela anônima.
 
 **O que o cliente vê e o que não vê:** só item da loja, À venda, com preço e em estoque. Custo, caixa, histórico, coleção pessoal, bulk e a quantidade exata acima de 10 não saem do banco. O arquivo testa isso sozinho toda vez que é rodado.
 

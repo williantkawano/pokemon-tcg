@@ -191,6 +191,5 @@ const c = conexao();
 try { const v = validaConexao(c.url, c.chave); sb = window.supabase.createClient(v.url, v.chave); } catch { estado = 'preparando'; }
 if (!sb) return pinta();
 pinta(); carrega();
-sb.auth.onAuthStateChange((ev, s) => { $('entrar').textContent = s ? 'Minha conta' : 'Entrar'; if (!s) return $('dono').hidden = true;
-  setTimeout(() => sb.rpc('app_sou_dono').then(({ data }) => { $('dono').hidden = data !== true; }, () => {}), 0); });
+sb.auth.onAuthStateChange((ev, s) => { $('entrar').textContent = s ? 'Minha conta' : 'Entrar'; });
 })();

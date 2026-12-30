@@ -103,7 +103,7 @@ function capa(f) {
 async function abreFichario(id) {
   const v = ++vez, [f, c] = await Promise.all([banco().from('ficharios').select('id,nome,colunas,linhas,cor,paginas').eq('id', id).maybeSingle(), banco().from('fichario_cartas').select('*').eq('fichario_id', id).order('bolso').limit(1000)]);
   const dados = tira(f), l = tira(c); if (v !== vez) return;
-  if (!dados) { recado('Este fichário não existe ou não é seu.'); history.replaceState(null, '', location.pathname); return abreLista(); }
+  if (!dados) { recado('Este fichário não existe ou não é seu.'); history.replaceState(null, '', location.pathname + location.search); return abreLista(); }
   if (fichario?.id !== id) { folha = 0; movendo = null; sel = null; }
   fichario = dados; cartas = new Map(l.map(x => [x.bolso, x]));
   $('lista-ficharios').hidden = true; $('fichario').hidden = false; desenha();
