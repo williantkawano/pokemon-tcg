@@ -57,8 +57,8 @@ nav i{font-style:normal;font-size:12px;border-radius:6px;padding:1px 7px;backgro
 /* Fichário: folha, argolas e bolsos */
 .folha{border:1px solid var(--linha-ciano);border-radius:16px;padding:12px;background:#ffffff80}
 .grade{list-style:none;margin:0;padding:0;display:grid;gap:12px}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.g6{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}.g9{grid-template-columns:repeat(9,minmax(0,1fr));gap:8px}
-.bolso{width:100%;height:100%;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;padding:0;border:0;border-radius:0;text-align:left;font-family:Oxanium,Figtree,sans-serif;font-weight:500;color:var(--tinta);background:url(facetas.svg?v=38) 0 0/100% 100%;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%);transition:transform .2s,filter .2s}
-.bolso:hover{transform:translateY(-2px);filter:saturate(1.2);background:url(facetas.svg?v=38) 0 0/100% 100%}.bolso:focus-visible{outline-offset:-3px}
+.bolso{width:100%;height:100%;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;padding:0;border:0;border-radius:0;text-align:left;font-family:Oxanium,Figtree,sans-serif;font-weight:500;color:var(--tinta);background:url(facetas.svg?v=39) 0 0/100% 100%;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%);transition:transform .2s,filter .2s}
+.bolso:hover{transform:translateY(-2px);filter:saturate(1.2);background:url(facetas.svg?v=39) 0 0/100% 100%}.bolso:focus-visible{outline-offset:-3px}
 .bolso .img{width:auto;margin:9px 9px 8px;border:0;flex:none}
 .grade>li:has(.bolso){display:flex;flex-direction:column;gap:3px;min-width:0}.grade .bolso{flex:1;height:auto}.livre{padding-top:16px}
 .folha .grade{row-gap:16px}
@@ -73,8 +73,8 @@ nav i{font-style:normal;font-size:12px;border-radius:6px;padding:1px 7px;backgro
 .pe strong{--letras:7.8;--maximo:11.5px;width:fit-content;max-width:calc(100% + 9px);margin:3px 0 4px -9px;padding:0 20px 0 9px;font-size:min(var(--maximo),calc((100cqw - 11px)/var(--letras)));font-weight:700;line-height:1.45;color:#fff;background:linear-gradient(90deg,var(--coral-botao) calc(100% - 11.5px),#f3a9b7 0);clip-path:polygon(0 0,calc(100% - 11px) 0,calc(100% - 19px) 100%,calc(100% - 12px) 100%,calc(100% - 4px) 0,100% 0,calc(100% - 8px) 100%,0 100%)}
 .pe .estimado::after{content:" ref.";font-size:.68em;font-weight:600}.pe .vazio{color:var(--suave);background:linear-gradient(90deg,#dbe4ec calc(100% - 11.5px),#e6edf3 0)}
 .g4 .pe b{font-size:16px}.pe .longo{--letras:9}.g4 .pe strong{--maximo:13.5px}.g4 .pe small{font-size:9px}
-/* Acabamento em azul e raridade em azul-escuro, entre o preço e o código. */
-.pe .tipos{display:flex;flex-wrap:wrap;gap:2px 1px;margin:0 0 3px -1px}.etiqueta.raro{background:var(--tinta)}.g4 .tipos .etiqueta{font-size:9.5px;line-height:14px;padding:0 7px}
+/* Acabamento em azul e raridade só em letra azul-escura, sem fundo, entre o preço e o código. */
+.pe .tipos{display:flex;flex-wrap:wrap;gap:2px 1px;margin:0 0 3px -1px}.etiqueta.raro{background:none;color:var(--tinta);font-weight:800;clip-path:none;padding-inline:4px}.g4 .tipos .etiqueta{font-size:9.5px;line-height:14px;padding:0 7px}
 .estimado{color:var(--ciano-texto)}.pe .estimado{color:#fff}td[data-preco]{font-weight:700}td.vazio{color:var(--suave);font-weight:400}
 .livre .bolso{align-items:center;justify-content:center;gap:2px;border:1px dashed #df587466;clip-path:none;min-height:110px;background:#fdf0f380}.livre small{color:var(--coral-texto);font-size:13px}
 .img{position:relative;aspect-ratio:63/88;width:100%;border-radius:5%/3.6%;overflow:hidden;border:1px solid var(--linha-ciano);background:linear-gradient(125deg,var(--rosa),#eee4ef 45%,var(--azul));display:grid;place-items:center;text-align:center;font-weight:600;font-size:13px;line-height:1.25}
