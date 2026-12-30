@@ -150,12 +150,15 @@ async function consulta(lista, aoAndar, parar = () => false) {
 }
 /* Um preço só: o seu; sem ele, a referência de fora, com "ref." no cartão e em azul na lista, para não confundir na venda. */
 function pintaPreco(e, i) {
+  if (e.dataset.custo) { e.dataset.preco = i.id; e.textContent = i.custo != null ? reais(i.custo) : 'Sem custo'; e.classList.toggle('longo', e.textContent.length > 11); e.classList.toggle('vazio', i.custo == null); e.title = i.custo != null ? 'Custo por unidade' : 'Informe o custo por unidade na ficha'; return e; }
   const r = refs.get(i.id), meu = i.preco != null; e.dataset.preco = i.id;
   e.textContent = meu ? reais(i.preco) : r ? reais(r.valor_brl) : 'Sem preço';
   e.classList.toggle('longo', e.textContent.length > 11); e.classList.toggle('estimado', !meu && !!r); e.classList.toggle('vazio', !meu && !r);
   e.title = meu ? 'Seu preço' : r ? `${doBrasil(r) ? 'Preço que você viu no Brasil' : 'Referência estrangeira'}. Você ainda não definiu o preço.` : '';
   return e;
 }
+/* Na aba Produtos selados, o cartão e a lista mostram o custo por unidade, a pedido do Will. O Dashboard e o Financeiro seguem com o preço. */
+function pintaNaLista(e, i) { if (tipo === 'selado') e.dataset.custo = '1'; return pintaPreco(e, i); }
 function mostraRef(i) { for (const e of document.querySelectorAll(`[data-preco="${i.id}"]`)) pintaPreco(e, i); }
 function totalRef() {
   if (!noDashboard()) return;
@@ -279,7 +282,7 @@ const ORDENS = {
   nome: { valor: i => i.nome, sentidos: ['A a Z', 'Z a A'] },
   colecao: { valor: i => i.colecao, sentidos: ['A a Z', 'Z a A'] },
   id: { valor: i => i.id_impresso, sentidos: ['A a Z', 'Z a A'] },
-  preco: { valor: precoVisto, numero: true, sentidos: ['Menor', 'Maior'], inverte: true },
+  preco: { valor: i => tipo === 'selado' ? i.custo : precoVisto(i), numero: true, sentidos: ['Menor', 'Maior'], inverte: true },
   qtd: { valor: i => i.quantidade, numero: true, sentidos: ['Menor', 'Maior'], inverte: true },
 };
 let ordem = guarda.ler('ordem');
@@ -381,6 +384,7 @@ function desenha() {
   $('pagina').textContent = `Página ${inteiro(pagina)} de ${inteiro(total)}`;
   $('resumo').textContent = `${plural(r.length, 'item', 'itens')}, ${plural(soma(r, i => i.quantidade), 'unidade', 'unidades')}`;
   numeros($('p-numeros'), total, [pagina], p => vira(p - pagina));
+  $('q-ordem').querySelector('[value=preco]').textContent = tipo === 'selado' ? 'Custo' : 'Preço';
   $('p-antes').disabled = pagina === 1; $('p-depois').disabled = pagina === total;
   $('v-fotos').setAttribute('aria-pressed', fichario); $('v-tabela').setAttribute('aria-pressed', visao === 'tabela');
   $('tamanhos').hidden = !fichario; for (const b of $('tamanhos').children) b.setAttribute('aria-pressed', Number(b.dataset.folha) === folha);
@@ -405,7 +409,7 @@ const tipos = i => i.tipo !== 'carta' ? null : el('span', { className: 'tipos' }
 function bolso(i) {
   const b = el('button', { className: 'bolso', onclick: () => abreFicha(i.id) },
     imagemDoItem(i, folha === 4 ? 'high' : 'low'),
-    el('span', { className: 'pe' }, el('b', { textContent: i.nome, title: i.nome }), pintaPreco(el('strong'), i), tipos(i), i.id_impresso && el('small', { textContent: i.id_impresso }), i.colecao && el('small', { textContent: i.colecao, title: i.colecao }), i.artista && el('small', { textContent: i.artista, title: i.artista })));
+    el('span', { className: 'pe' }, el('b', { textContent: i.nome, title: i.nome }), pintaNaLista(el('strong'), i), tipos(i), i.id_impresso && el('small', { textContent: i.id_impresso }), i.colecao && el('small', { textContent: i.colecao, title: i.colecao }), i.artista && el('small', { textContent: i.artista, title: i.artista })));
   b.setAttribute('aria-label', `${[i.nome, i.tipo === 'carta' && i.acabamento, i.tipo === 'carta' && raridadeCurta(i), i.id_impresso ?? i.colecao].filter(Boolean).join(', ')}, ${i.quantidade} no estoque. Abrir ficha`);
   /* As etiquetas ficam fora do cartão, acima dele, sempre em uma linha. */
   return el('li', {}, el('div', { className: 'topo' }, etiqueta(i.idioma, 'rosa'), etiqueta(i.estado, 'ciano'), etiquetaBulk(i), el('span', { className: 'selo' + (i.quantidade ? '' : ' zero'), textContent: inteiro(i.quantidade) + '×' })), b);
@@ -413,14 +417,14 @@ function bolso(i) {
 /* Lista: uma linha baixa por item, com as ações à direita. A caixa só aparece se algum item da página tiver uma. */
 function tabela(l) {
   const comCaixa = l.some(i => i.local);
-  const cab = [['', ''], ['Carta', ''], ['Coleção', 'so-larga'], ...comCaixa ? [['Caixa', 'so-larga']] : [], ['Qtd.', 'num'], ['Preço', 'num'], ['Ações', 'num']];
+  const cab = [['', ''], ['Carta', ''], ['Coleção', 'so-larga'], ...comCaixa ? [['Caixa', 'so-larga']] : [], ['Qtd.', 'num'], [tipo === 'selado' ? 'Custo' : 'Preço', 'num'], ['Ações', 'num']];
   const acao = (texto, curto, cor, fazer, i, inativo) => el('button', { className: cor, onclick: fazer, disabled: !!inativo, title: texto, ariaLabel: `${texto} ${i.nome}` }, el('span', { className: 'larga', textContent: texto }), el('span', { className: 'curta', textContent: curto }));
   return el('div', { className: 'tabela cartao misto' }, el('table', {}, el('thead', {}, el('tr', {}, ...cab.map(([t, c]) => el('th', { textContent: t, className: c })))),
     el('tbody', {}, ...l.map(i => el('tr', {}, el('td', {}, imagemDoItem(i)),
       el('td', { className: 'quem' }, el('button', { textContent: i.nome, title: i.nome, onclick: () => abreFicha(i.id) }), el('span', { className: 'topo' }, i.id_impresso && el('small', { textContent: i.id_impresso }), ...etiquetas(i))),
       el('td', { className: 'so-larga' }, el('span', { textContent: i.colecao ?? '' }), i.artista && el('small', { textContent: i.artista })),
       comCaixa ? el('td', { className: 'so-larga', textContent: i.local ?? '' }) : null,
-      el('td', { className: 'num', textContent: inteiro(i.quantidade) }), pintaPreco(el('td', { className: 'num' }), i),
+      el('td', { className: 'num', textContent: inteiro(i.quantidade) }), pintaNaLista(el('td', { className: 'num' }), i),
       el('td', { className: 'acoes' }, el('div', {}, acao('Comprar', '+', 'ciano', () => abreRapido(i.id, 'entrada'), i), acao('Vender', '−', 'coral', () => abreRapido(i.id, 'venda'), i, !i.quantidade), acao('Editar', '✎', '', () => abreFicha(i.id), i))))))));
 }
 let espera;
@@ -428,7 +432,7 @@ $('q').oninput = () => { clearTimeout(espera); espera = setTimeout(volta, 150); 
 for (const id of ['q-colecao', 'q-situacao']) $(id).onchange = volta;
 function ordena(por, inverte) {
   ordem = { por, inverte }; guarda.por('ordem', ordem); mostraOrdem(); volta();
-  if (por === 'preco' && itens.some(i => i.quantidade > 0 && precoVisto(i) == null && temCatalogo(i) && !semRef.has(i.id))) recado('Algumas cartas ainda não têm preço e ficam no fim. Para buscar, abra Demanda > Dashboard e toque em Atualizar referências.');
+  if (por === 'preco' && tipo !== 'selado' && itens.some(i => i.quantidade > 0 && precoVisto(i) == null && temCatalogo(i) && !semRef.has(i.id))) recado('Algumas cartas ainda não têm preço e ficam no fim. Para buscar, abra Demanda > Dashboard e toque em Atualizar referências.');
 }
 function mostraOrdem() {
   const t = ORDENS[ordem.por].sentidos[+ordem.inverte]; $('q-ordem').value = ordem.por;
