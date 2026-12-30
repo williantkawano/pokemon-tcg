@@ -349,14 +349,21 @@ function desenha() {
 /* Volta à primeira página sempre que um filtro muda. */
 function volta() { pagina = 1; desenha(); }
 const etiqueta = (t, cor) => t && el('span', { className: 'etiqueta ' + cor, textContent: t });
-const etiquetas = i => [etiqueta(i.idioma, 'rosa'), etiqueta(i.estado, 'ciano'), i.tipo === 'carta' && i.acabamento !== 'Normal' ? etiqueta(i.acabamento, 'ciano acab') : null, i.area === 'bulk' ? etiqueta('Bulk', 'rosa') : null];
+const etiquetaBulk = i => i.area === 'bulk' ? etiqueta('Bulk', 'rosa') : null;
+const etiquetas = i => [etiqueta(i.idioma, 'rosa'), etiqueta(i.estado, 'ciano'), i.tipo === 'carta' && i.acabamento !== 'Normal' ? etiqueta(i.acabamento, 'ciano acab') : null, etiquetaBulk(i)];
+/* Nome curto da raridade do catálogo, para caber inteiro no cartão. Comum, Incomum, Rara e o que não está aqui ficam sem etiqueta. */
+const RARIDADES = [[/ilustração rara especial|special illustration/i, 'SAR'], [/ilustração rara|illustration rare/i, 'AR'], [/secret/i, 'Secreta'], [/hiper|hyper/i, 'Hiper'], [/shiny|brilhante/i, 'Shiny'], [/ace spec/i, 'ACE SPEC'],
+  [/promo/i, 'Promo'], [/arte completa|full art/i, 'Full Art'], [/vstar/i, 'VSTAR'], [/vmax/i, 'VMAX'], [/holo( rare)? v$/i, 'V'], [/ultra/i, 'Ultra'], [/radia/i, 'Radiante']];
+const raridadeCurta = i => RARIDADES.find(([r]) => r.test(i.raridade ?? ''))?.[1] ?? /\b(ex|EX)\b/.exec(i.nome)?.[1];
+/* Acabamento e raridade ficam dentro do cartão, acima do código. Se não couberem lado a lado, descem de linha em vez de cortar. */
+const tipos = i => i.tipo !== 'carta' ? null : el('span', { className: 'tipos' }, etiqueta(i.acabamento, 'acab'), etiqueta(raridadeCurta(i), 'raro'));
 function bolso(i) {
   const b = el('button', { className: 'bolso', onclick: () => abreFicha(i.id) },
     imagemDoItem(i, folha === 4 ? 'high' : 'low'),
-    el('span', { className: 'pe' }, el('b', { textContent: i.nome, title: i.nome }), pintaPreco(el('strong'), i), i.id_impresso && el('small', { textContent: i.id_impresso }), i.colecao && el('small', { textContent: i.colecao, title: i.colecao }), i.artista && el('small', { textContent: i.artista, title: i.artista })));
-  b.setAttribute('aria-label', `${i.nome}, ${i.id_impresso ?? i.colecao ?? ''}, ${i.quantidade} no estoque. Abrir ficha`);
+    el('span', { className: 'pe' }, el('b', { textContent: i.nome, title: i.nome }), pintaPreco(el('strong'), i), tipos(i), i.id_impresso && el('small', { textContent: i.id_impresso }), i.colecao && el('small', { textContent: i.colecao, title: i.colecao }), i.artista && el('small', { textContent: i.artista, title: i.artista })));
+  b.setAttribute('aria-label', `${[i.nome, i.tipo === 'carta' && i.acabamento, i.tipo === 'carta' && raridadeCurta(i), i.id_impresso ?? i.colecao].filter(Boolean).join(', ')}, ${i.quantidade} no estoque. Abrir ficha`);
   /* As etiquetas ficam fora do cartão, acima dele, sempre em uma linha. */
-  return el('li', {}, el('div', { className: 'topo' }, ...etiquetas(i), el('span', { className: 'selo' + (i.quantidade ? '' : ' zero'), textContent: inteiro(i.quantidade) + '×' })), b);
+  return el('li', {}, el('div', { className: 'topo' }, etiqueta(i.idioma, 'rosa'), etiqueta(i.estado, 'ciano'), etiquetaBulk(i), el('span', { className: 'selo' + (i.quantidade ? '' : ' zero'), textContent: inteiro(i.quantidade) + '×' })), b);
 }
 /* Lista: uma linha baixa por item, com as ações à direita. A caixa só aparece se algum item da página tiver uma. */
 function tabela(l) {
