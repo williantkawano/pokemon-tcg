@@ -27,7 +27,7 @@ O `config.js` já guarda o endereço e a chave, então nenhum aparelho precisa d
 
 | Tela | Para quê |
 | --- | --- |
-| Cartas avulsas > Estoque | Folhear o fichário (9×4, 6×4 ou 4×3; três colunas no celular) ou usar a lista, buscar, filtrar, ordenar por data, nome, coleção, ID, preço ou quantidade e baixar a planilha |
+| Cartas avulsas > Estoque | Folhear o fichário (9×4, 6×4 ou 4×3; três colunas no celular) ou usar a lista, buscar, filtrar, ordenar por data, nome, coleção, ID, preço ou quantidade |
 | Resumo (no alto de Demanda > Dashboard) | Escolher **Estoque**, **Coleção pessoal** ou **Produtos selados** e ver o total de cartas, a referência estrangeira, quanto cada um mudou no período e as dez cartas mais valiosas, com rolagem (só no computador). Embaixo de cada número, ver a quantidade em estoque e o valor da referência estrangeira ao longo do tempo, por dia, mês ou ano, com data inicial e final. Dá para filtrar por coleção. Até 29/12/2026 ficava no alto de cada tela: mudou a pedido do Will |
 | Menu do topo | Trocar de seção. Veja [Menu em quatro seções](#menu-em-quatro-seções) |
 | Lista | Ver uma linha por item e usar **Comprar**, **Vender** e **Editar** à direita. No celular são os botões +, − e ✎ |
@@ -94,7 +94,6 @@ Mostra quanto cobrar por item e quanto sobra com uma margem de 20% **somada ao p
 - **Abaixo da meta:** itens em que o seu preço é menor que o preço com a margem.
 - **O que entra:** Estoque, Bulk e Produtos selados. A coleção pessoal e os itens sem preço ficam de fora.
 - **Lucro com +20%** não desconta taxas, frete, embalagem nem impostos, nem usa o que você pagou quando há referência. O **Lucro previsto** do Estoque é outra conta: o seu preço menos o custo.
-- **Baixar planilha**, nesta tela, baixa esta lista.
 - **O que ainda não faz:** não mostra as vendas já feitas nem as receitas por mês.
 
 ## Como o aplicativo decide
@@ -141,6 +140,8 @@ Cada pessoa cria uma conta e monta os próprios fichários. A seção **Fichári
 - **Ordenar a busca** por nome, tipo, maior ou menor preço. O preço é a mesma referência estrangeira da gestão (média do Cardmarket ou, sem ela, TCGplayer), em reais. Não é o preço do Brasil nem o da loja. Como o catálogo informa o preço carta por carta, essa ordem funciona em buscas de até 800 cartas.
 - **Arrastar com o dedo.** Segure a carta até ela levantar e puxe para outro bolso. Se ele tiver uma carta, as duas trocam. Para ir a outra folha, pare na beirada da tela ou em cima de uma seta. Segurar sem puxar abre a carta grande.
 - **Ir direto a uma folha.** Embaixo do fichário ficam os números das folhas. Com mais de 12, as que não cabem ficam na listinha **…**. Os mesmos números aparecem embaixo do estoque e da coleção pessoal, na gestão.
+- **Compartilhar o fichário.** O botão **Compartilhar**, no alto do fichário, prepara as cartas para grupos de troca. Dá para enviar tudo, só **Tenho** ou só **Procuro**, com ou sem o preço de referência. As saídas são: mensagem pronta para o **WhatsApp**, que pode ser editada antes, ou **Copiar texto**; **Imagens JPG**, com até 20 cartas cada; **PDF** em folha A4, bom para imprimir; e **Planilha**. No celular, imagens e PDF abrem a janela de compartilhar do aparelho. No computador, são baixados. O PDF é montado no próprio navegador, sem serviço de fora. Só sai o que está nos bolsos: nunca custo, estoque ou dados da conta. Se a lista for longa demais para abrir direto no WhatsApp, o texto é copiado para colar no grupo.
+- **A gestão não tem mais botão de planilha.** Saiu em 30/12/2026, a pedido do Will. Para uma cópia do estoque, use o **Table Editor** do Supabase, com **Export to CSV** na tabela `itens_estoque`.
 - **Carta repetida.** A busca marca com **No fichário** as cartas que já estão nele. Ao tocar em uma delas, o site avisa onde ela está e pergunta se é para colocar mesmo assim.
 - **Mover várias cartas de uma vez.** Toque em **Selecionar cartas**, marque as cartas, em uma ou mais folhas, escolha a folha e toque em **Mover**. Elas ocupam os primeiros bolsos livres, na mesma ordem. No computador, também dá para puxar uma área com o mouse a partir de um espaço sem carta, ou usar Ctrl e clique.
 - **Preço em cada carta da folha.** Etiqueta pequena embaixo de Procuro ou Tenho, com a mesma referência estrangeira, em reais. Carta sem preço no catálogo fica sem etiqueta. O preço não é gravado: o site o lê ao abrir a folha.
@@ -248,7 +249,7 @@ A parte **Dashboard**, na seção Demanda da gestão, soma as cartas marcadas co
 | Números da demanda | Cartas procuradas, pessoas procurando, quanto da procura você atende hoje e quanto custaria comprar o que falta |
 | Barras | Do mais ao menos procurado, por Pokémon, carta ou coleção. Azul é o que tem na loja, coral é o que falta. **Acumulado** é a ideia do Pareto: quanto da procura você cobre do primeiro até aquela linha. A linha tracejada marca onde passa de 80% |
 | O que os números dizem | Onde focar, o que comprar primeiro, o que já dá para vender e um aviso quando há menos de 10 pessoas |
-| Lista de cartas | O que comprar, o que já está na loja ou tudo. Toque em uma barra para ver só as cartas dela. **Baixar planilha**, nesta aba, baixa esta lista |
+| Lista de cartas | O que comprar, o que já está na loja ou tudo. Toque em uma barra para ver só as cartas dela. |
 
 Como as contas são feitas:
 
@@ -268,7 +269,7 @@ A leitura por foto continua na tela antiga, dentro do Claude. Depois de ler as f
 2. Ponha o arquivo em `T:\pokemon-tcg\estoque-local\importar`.
 3. Abra `6-Enviar-para-nuvem.cmd`.
 
-O atalho soma só o que entrou desde a última planilha e não desfaz o que você mudou aqui. Não registre a mesma carta nos dois lugares, porque ela contaria em dobro. Não ponha na pasta a planilha baixada deste aplicativo.
+O atalho soma só o que entrou desde a última planilha e não desfaz o que você mudou aqui. Não registre a mesma carta nos dois lugares, porque ela contaria em dobro.
 
 ## Publicar na internet
 
@@ -300,7 +301,7 @@ O plano grátis não faz backup. Use `7-Backup-da-nuvem.cmd`, na pasta `estoque-
 | `demanda.js`, `especies.js` | Painel de demanda e os nomes dos Pokémon que ele usa para juntar as cartas |
 | `comum.js` | Peças usadas pelas duas áreas: catálogo, imagens, busca de cartas e conexão |
 | `publico/` | Base da área pública: menu, conta e visual |
-| `fichario/` | Página dos fichários |
+| `fichario/` | Página dos fichários. O `exporta.js` cuida do botão Compartilhar |
 | `inicio/` | Aplicação do cliente: home, catálogo, carrinho e sorteios |
 | `noticias/` | Página em que o dono escreve as notícias da home |
 | `publico/icones.js` | Ícones da aplicação do cliente |

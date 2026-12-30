@@ -8,16 +8,16 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#FCE7EC">
 <title>Fichários, Dieiqui TCG</title>
-<link rel="icon" href="../logo.svg?v=50">
-<link rel="stylesheet" href="../estilo.css?v=50">
-<link rel="stylesheet" href="../facetas.css?v=50">
-<link rel="stylesheet" href="../publico/publico.css?v=50">
-<link rel="stylesheet" href="fichario.css?v=50">
-<link rel="stylesheet" href="../menu.css?v=50">
+<link rel="icon" href="../logo.svg?v=51">
+<link rel="stylesheet" href="../estilo.css?v=51">
+<link rel="stylesheet" href="../facetas.css?v=51">
+<link rel="stylesheet" href="../publico/publico.css?v=51">
+<link rel="stylesheet" href="fichario.css?v=51">
+<link rel="stylesheet" href="../menu.css?v=51">
 </head>
 <body class="publico">
 <header><div class="w">
-  <h1 class="marca"><a href="./" id="inicio" title="Página inicial" aria-label="Dieiqui TCG, página inicial"><img src="../logo.svg?v=50" alt="" width="28" height="28"><span>Dieiqui <b>TCG</b></span></a></h1>
+  <h1 class="marca"><a href="./" id="inicio" title="Página inicial" aria-label="Dieiqui TCG, página inicial"><img src="../logo.svg?v=51" alt="" width="28" height="28"><span>Dieiqui <b>TCG</b></span></a></h1>
   <nav id="nav" aria-label="Partes do site"></nav>
   <div id="menu" role="navigation" aria-label="Seções da loja" hidden></div>
   <button id="minha-conta" class="ciano" hidden>Minha conta</button>
@@ -39,7 +39,7 @@
     <div class="topo-parte">
       <button id="voltar" class="ciano"><span aria-hidden="true">‹</span>Meus fichários</button>
       <h2 id="f-nome"></h2><p id="f-totais"></p>
-      <button id="f-editar" class="ciano">Editar</button>
+      <span class="topo-acoes"><button id="f-exportar" class="forte">Compartilhar</button><button id="f-editar" class="ciano">Editar</button></span>
     </div>
     <p id="movendo" class="informe" hidden><span></span><button id="m-cancelar" class="link">Cancelar</button></p>
     <div class="livro">
@@ -107,13 +107,23 @@
   <div id="dl-img"></div>
   <div class="legenda"><p><b id="dl-nome"></b><span id="dl-info"></span></p><button class="forte" data-fecha>Fechar</button></div>
 </dialog>
+<dialog id="d-exporta" aria-labelledby="de-titulo">
+  <div class="barra"><h2 id="de-titulo">Compartilhar fichário</h2><button class="ciano" data-fecha>Fechar</button></div>
+  <div class="situacao alterna rosa" id="de-ver" role="group" aria-label="Quais cartas enviar"><button data-v="tudo">Tudo <i></i></button><button data-v="tenho">Tenho <i></i></button><button data-v="procuro">Procuro <i></i></button></div>
+  <label class="marcar"><input type="checkbox" id="de-preco">Mostrar o preço de referência</label>
+  <label>Mensagem<textarea id="de-texto" rows="10" spellcheck="false"></textarea></label>
+  <div class="botoes"><button class="forte" id="de-zap">Enviar no WhatsApp</button><button class="ciano" id="de-copiar">Copiar texto</button></div>
+  <div class="botoes"><button class="ciano" id="de-imagens">Imagens JPG</button><button class="ciano" id="de-pdf">PDF</button><button class="ciano" id="de-planilha">Planilha</button></div>
+  <p id="de-msg" class="suave" role="status"></p>
+</dialog>
 <dialog id="d-conta" aria-label="Minha conta"></dialog>
 <div id="recado" role="status"></div>
 <script src="../config.js"></script>
 <script src="../vendor/supabase.js"></script>
-<script src="../comum.js?v=50"></script>
-<script src="../menu.js?v=50"></script>
-<script src="../publico/base.js?v=50"></script>
-<script src="fichario.js?v=50"></script>
+<script src="../comum.js?v=51"></script>
+<script src="../menu.js?v=51"></script>
+<script src="../publico/base.js?v=51"></script>
+<script src="exporta.js?v=51"></script>
+<script src="fichario.js?v=51"></script>
 </body>
 </html>
