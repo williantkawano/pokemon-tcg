@@ -309,7 +309,20 @@ function idImpresso(numero, colecao) {
   const of = colecao?.cardCount?.official;
   return [colecao?.abbreviation?.official, numero + (of && /^\d+$/.test(numero) ? '/' + String(of).padStart(3, '0') : '')].filter(Boolean).join(' ');
 }
+/* Números para ir direto a uma página. Até 12 aparecem todos. Acima disso, os que não cabem ficam em uma listinha, no lugar das reticências. */
+function numeros(caixa, total, atuais, ir, nome = 'Página') {
+  const tinhaFoco = caixa.contains(document.activeElement), a = atuais[0], z = atuais.at(-1), perto = p => total <= 12 || p === 1 || p === total || p >= a - 2 && p <= z + 2, f = []; let fora = [];
+  const lista = () => {
+    if (fora.length === 1) f.push(botao(fora[0]));
+    else if (fora.length) { const s = el('select', { ariaLabel: `Outras páginas, de ${fora[0]} a ${fora.at(-1)}` }, el('option', { value: '', textContent: '…' }), ...fora.map(p => el('option', { value: p, textContent: p }))); s.onchange = () => ir(Number(s.value)); f.push(s); }
+    fora = [];
+  };
+  const botao = p => { const b = el('button', { type: 'button', textContent: p, ariaLabel: `${nome} ${p}`, onclick: () => ir(p) }); if (atuais.includes(p)) b.setAttribute('aria-current', 'page'); return b; };
+  for (let p = 1; p <= total; p++) if (perto(p)) { lista(); f.push(botao(p)); } else fora.push(p);
+  caixa.replaceChildren(...f); caixa.hidden = total < 2;
+  if (tinhaFoco) caixa.querySelector('[aria-current]')?.focus({ preventScroll: true });
+}
 const explicaCatalogo = e => /fetch|network|load failed/i.test(e.message) ? 'Não consegui abrir o catálogo TCGdex. Confira a internet e tente de novo.' : e.message;
 
-return { $, el, semAcento, reais, inteiro, texto, guarda, dinheiro, mostraValor, opcoes, plural, tira, explica, aoEnviar, recado, soltaRecado, conexao, validaConexao, API, tcgdex, colecaoDaCarta, imagens, colecaoNoScrydex, noScrydex, noTamanho, quadro, doCatalogo, doTcgdex, listaColecoes, listaArtistas, opcaoColecao, achaCartas, idImpresso, explicaCatalogo, DIA, buscaCotacoes, precoDeFora, emReais, ordenaCartas, lePrecos, precoLido };
+return { $, el, numeros, semAcento, reais, inteiro, texto, guarda, dinheiro, mostraValor, opcoes, plural, tira, explica, aoEnviar, recado, soltaRecado, conexao, validaConexao, API, tcgdex, colecaoDaCarta, imagens, colecaoNoScrydex, noScrydex, noTamanho, quadro, doCatalogo, doTcgdex, listaColecoes, listaArtistas, opcaoColecao, achaCartas, idImpresso, explicaCatalogo, DIA, buscaCotacoes, precoDeFora, emReais, ordenaCartas, lePrecos, precoLido };
 })();
