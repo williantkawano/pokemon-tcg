@@ -17,7 +17,7 @@ header .w:has(#menu){gap:4px 14px;padding-block:3px}header .w:has(#menu) .marca{
 /* Ícones em pixel art. O menu-icones.png tem uma linha por seção e 12 quadros de 24x24 pontos, mostrados no tamanho natural.
    O primeiro quadro é o desenho parado. Mexem enquanto o mouse está em cima e duas vezes ao abrir a seção.
    mi-anda2 é cópia: trocar de nome faz o ícone aberto voltar a mexer quando o mouse passa. */
-.mi{flex:none;width:24px;height:24px;background:url(menu-icones.png?v=39) 0 0/288px 96px;image-rendering:pixelated}
+.mi{flex:none;width:24px;height:24px;background:url(menu-icones.png?v=40) 0 0/288px 96px;image-rendering:pixelated}
 .s-produtos .mi{background-position-y:-24px}.s-ficharios .mi{background-position-y:-48px}.s-demanda .mi{background-position-y:-72px}
 @media(prefers-reduced-motion:no-preference){.secao[aria-current] .mi{animation:mi-anda 1.8s steps(12) 2}}
 @media(prefers-reduced-motion:no-preference) and (hover:hover){.secao:hover .mi{animation:mi-anda2 1.8s steps(12) infinite}}
