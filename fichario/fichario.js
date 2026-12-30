@@ -6,7 +6,7 @@ const { $, el, inteiro, plural, tira, aoEnviar, soltaRecado, guarda, opcoes, tcg
 const { recado, explica, banco } = window.Publico;
 const CORES = [['coral', 'Coral'], ['ciano', 'Azul'], ['ouro', 'Dourado'], ['verde', 'Verde'], ['roxo', 'Roxo'], ['grafite', 'Grafite']];
 const MAX_FOLHAS = 40, SITUACAO = { tenho: 'Tenho', procuro: 'Procuro' };
-let fichario = null, cartas = new Map(), folha = 0, movendo = null, alvo = null, vez = 0;
+let fichario = null, cartas = new Map(), folha = 0, movendo = null, alvo = null, vez = 0, sel = null;
 const cabe = () => fichario.colunas * fichario.linhas;
 /* Em tela larga o fichário abre como um de verdade: a capa à esquerda e a folha 1 à direita, depois 2 e 3, 4 e 5.
    Em tela estreita aparece uma folha por vez, sem a capa. "folha" é a primeira folha à vista, contada a partir de zero. */
@@ -32,7 +32,7 @@ function abreLupa(b) {
 }
 function largaToque() { if (!toque) return; clearTimeout(toque.espera); if (toque.aberta) soltou = Date.now(); toque = null; }
 document.addEventListener('pointerdown', ev => {
-  largaToque(); const b = ev.target.closest?.('button'); if (!grandes.has(b) || ev.button || !ev.isPrimary || movendo != null || ev.pointerType === 'mouse' && b.draggable) return;
+  largaToque(); const b = ev.target.closest?.('button'); if (!grandes.has(b) || ev.button || !ev.isPrimary || movendo != null || ev.pointerType === 'mouse' && b.classList.contains('furo')) return;
   toque = { x: ev.clientX, y: ev.clientY, id: ev.pointerId, aberta: false, tipo: ev.pointerType, espera: setTimeout(() => { if (b.isConnected) abreLupa(b); }, SEGURAR) };
 });
 document.addEventListener('pointermove', ev => { if (toque && !toque.aberta && ev.pointerId === toque.id && Math.hypot(ev.clientX - toque.x, ev.clientY - toque.y) > 10) largaToque(); });
@@ -46,7 +46,7 @@ $('d-lupa').onclick = ev => { if (!ev.target.closest('.img,.legenda')) $('d-lupa
 
 /* ---------- Meus fichários ---------- */
 async function abreLista() {
-  const v = ++vez; fichario = null; movendo = null; $('fichario').hidden = true; $('lista-ficharios').hidden = false;
+  const v = ++vez; fichario = null; movendo = null; sel = null; $('fichario').hidden = true; $('lista-ficharios').hidden = false;
   const l = tira(await banco().from('ficharios_resumo').select('*').order('criado_em')); if (v !== vez) return;
   $('capas').replaceChildren(...l.map(capa), ...l.length ? [] : [el('li', { className: 'nenhum' }, el('p', { textContent: 'Você ainda não tem fichários. Crie o primeiro e escolha o tamanho da folha.' }))]);
 }
@@ -64,7 +64,7 @@ async function abreFichario(id) {
   const v = ++vez, [f, c] = await Promise.all([banco().from('ficharios').select('id,nome,colunas,linhas,cor,paginas').eq('id', id).maybeSingle(), banco().from('fichario_cartas').select('*').eq('fichario_id', id).order('bolso').limit(1000)]);
   const dados = tira(f), l = tira(c); if (v !== vez) return;
   if (!dados) { recado('Este fichário não existe ou não é seu.'); history.replaceState(null, '', location.pathname); return abreLista(); }
-  if (fichario?.id !== id) { folha = 0; movendo = null; }
+  if (fichario?.id !== id) { folha = 0; movendo = null; sel = null; }
   fichario = dados; cartas = new Map(l.map(x => [x.bolso, x]));
   $('lista-ficharios').hidden = true; $('fichario').hidden = false; desenha();
 }
@@ -77,7 +77,7 @@ function desenha() {
   const formato = `f${fichario.colunas}x${fichario.linhas}`, papelao = (...dentro) => el('div', { className: `papelao ${formato}` }, ...dentro);
   const frente = () => papelao(el('div', {}, el('b', { textContent: fichario.nome }), el('small', { textContent: `${fichario.colunas}×${fichario.linhas} · ${plural(total, 'folha', 'folhas')}` })));
   $('folhas').replaceChildren(...larga.matches && !folha ? [frente()] : [], ...mostra.map(p => el('ul', { className: `plastico c${fichario.colunas} ${formato}${larga.matches && p % 2 ? ' esquerda' : ''}`, ariaLabel: `Folha ${p + 1}` }, ...Array.from({ length: cabe() }, (_, k) => bolso(p * cabe() + k)))), ...larga.matches && folha && mostra.length === 1 ? [papelao()] : []);
-  precosAVista();
+  precosAVista(); pintaSelecao();
   $('v-onde').textContent = `${mostra.length > 1 ? 'Folhas' : 'Folha'} ${mostra.map(p => p + 1).join(' e ')} de ${total}`;
   $('v-antes').disabled = !folha; $('v-depois').disabled = mostra.at(-1) >= total - 1;
   $('mais-folha').disabled = total >= MAX_FOLHAS; $('menos-folha').disabled = total === 1 || Math.max(-1, ...cartas.keys()) >= (total - 1) * cabe();
@@ -95,10 +95,10 @@ async function precosAVista() {
 const NOTA_PRECO = 'Preços de fora do Brasil, convertidos em reais. São só uma referência.';
 const comPreco = (id, ...partes) => [...partes, precoLido(id) != null && reais(precoLido(id))].filter(Boolean).join(' · ');
 function bolso(b) {
-  const c = cartas.get(b), bt = el('button', { className: 'furo' + (c ? ' ' + c.situacao : '') + (b === movendo ? ' saindo' : ''), onclick: () => movendo != null ? move(movendo, b) : c ? abreCarta(b) : abreBusca(b) });
-  bt.setAttribute('aria-label', c ? `${c.nome}, ${SITUACAO[c.situacao]}, ${ondeFica(b)}` : `Bolso vazio, ${ondeFica(b)}. Colocar carta`);
+  const c = cartas.get(b), bt = el('button', { className: 'furo' + (c ? ' ' + c.situacao : '') + (b === movendo ? ' saindo' : ''), onclick: () => sel ? c && marcaCarta(b) : movendo != null ? move(movendo, b) : c ? abreCarta(b) : abreBusca(b) });
+  bt.dataset.bolso = b; bt.setAttribute('aria-label', c ? `${c.nome}, ${SITUACAO[c.situacao]}, ${ondeFica(b)}` : `Bolso vazio, ${ondeFica(b)}. Colocar carta`);
   if (c) { lupa(bt, () => ({ nome: c.nome, info: comPreco(c.carta_id, c.id_impresso, c.colecao), fontes: fontesDe(c, 'high') })); const preco = el('span', { className: 'preco', hidden: true }); preco.dataset.carta = c.carta_id;
-    bt.append(imagem(c, 'high'), el('span', { className: 'rotulos' }, el('span', { className: 'marca-carta', textContent: SITUACAO[c.situacao] }), preco)); bt.title = [c.nome, c.id_impresso, c.colecao].filter(Boolean).join(', '); bt.draggable = true; bt.ondragstart = ev => { ev.dataTransfer.setData('text/plain', String(b)); ev.dataTransfer.effectAllowed = 'move'; arrastando = b; }; bt.ondragend = () => { arrastando = null; }; }
+    bt.append(imagem(c, 'high'), el('span', { className: 'rotulos' }, el('span', { className: 'marca-carta', textContent: SITUACAO[c.situacao] }), preco)); bt.title = [c.nome, c.id_impresso, c.colecao].filter(Boolean).join(', '); bt.draggable = !sel; bt.ondragstart = ev => { ev.dataTransfer.setData('text/plain', String(b)); ev.dataTransfer.effectAllowed = 'move'; arrastando = b; }; bt.ondragend = () => { arrastando = null; }; }
   else bt.append(el('span', { className: 'mais', textContent: '+' }));
   bt.ondragover = ev => { if (arrastando != null) { ev.preventDefault(); bt.classList.add('sobre'); } }; bt.ondragleave = () => bt.classList.remove('sobre');
   bt.ondrop = ev => { ev.preventDefault(); bt.classList.remove('sobre'); if (arrastando != null) move(arrastando, b); };
@@ -120,6 +120,69 @@ async function move(de, para) {
     cartas.set(para, linha(a, para)); if (z) cartas.set(de, linha(z, de)); else cartas.delete(de);
   });
 }
+
+/* ---------- Selecionar várias cartas ---------- */
+/* "sel" guarda os bolsos marcados, em qualquer folha, ou null fora da seleção.
+   Mouse: puxar uma área a partir de um espaço sem carta, ou Ctrl e clique. Celular: botão Selecionar cartas e um toque em cada uma. */
+let laco = null;
+const cheios = p => Array.from({ length: cabe() }, (_, k) => p * cabe() + k).filter(b => cartas.has(b));
+const naTela = () => [...$('folhas').querySelectorAll('.furo')].map(f => Number(f.dataset.bolso)).filter(b => cartas.has(b));
+/* Quantos bolsos livres a folha precisa ter: as marcadas que já estão nela ficam onde estão. */
+const vaoPara = p => [...sel].filter(b => Math.floor(b / cabe()) !== p).sort((a, b) => a - b);
+function pintaSelecao() {
+  if (sel) sel = new Set([...sel].filter(b => cartas.has(b)));
+  $('selecao').hidden = !sel; $('folhas').classList.toggle('selecionando', !!sel); $('selecionar').disabled = !!sel || !cartas.size;
+  for (const f of $('folhas').querySelectorAll('.furo')) {
+    const b = Number(f.dataset.bolso), tem = cartas.has(b); f.classList.toggle('marcada', !!sel?.has(b)); if (tem) f.draggable = !sel;
+    if (sel && tem) f.setAttribute('aria-pressed', sel.has(b)); else f.removeAttribute('aria-pressed');
+  }
+  if (!sel) return;
+  const n = sel.size, d = $('s-destino'), antes = d.value, vista = naTela(), novas = Math.ceil(n / cabe());
+  $('s-quantas').textContent = n ? plural(n, 'carta marcada', 'cartas marcadas') : 'Toque nas cartas para marcar';
+  $('s-folha').disabled = !vista.length; $('s-folha').textContent = vista.length && vista.every(b => sel.has(b)) ? 'Desmarcar folha' : 'Marcar folha';
+  d.replaceChildren(el('option', { value: '', textContent: 'Escolha a folha' }), ...Array.from({ length: fichario.paginas }, (_, p) => { const livres = cabe() - cheios(p).length, vao = vaoPara(p).length;
+    return el('option', { value: p, textContent: `Folha ${p + 1} (${plural(livres, 'livre', 'livres')})`, disabled: !n || !vao || vao > livres }); }),
+    el('option', { value: 'nova', textContent: novas > 1 ? `${novas} folhas novas, no fim` : 'Folha nova, no fim', disabled: !n || fichario.paginas + novas > MAX_FOLHAS }));
+  const o = [...d.options].find(x => x.value === antes && !x.disabled); d.value = o ? antes : ''; $('s-mover').disabled = !n || !d.value;
+}
+function marcaCarta(b) { if (!sel.delete(b)) sel.add(b); pintaSelecao(); }
+function selecao(liga) { sel = liga ? sel ?? new Set() : null; if (liga && movendo != null) { movendo = null; desenha(); } else pintaSelecao(); }
+$('selecionar').onclick = () => selecao(true); $('s-cancelar').onclick = () => selecao(false); $('s-destino').onchange = pintaSelecao;
+$('s-folha').onclick = () => { const l = naTela(), todas = l.every(b => sel.has(b)); for (const b of l) if (todas) sel.delete(b); else sel.add(b); pintaSelecao(); };
+$('s-mover').onclick = async () => {
+  const nova = $('s-destino').value === 'nova', antes = fichario.paginas, destino = nova ? antes : Number($('s-destino').value), de = nova ? [...sel].sort((a, b) => a - b) : vaoPara(destino); if (!de.length) return;
+  const n = de.length, livres = []; for (let b = destino * cabe(); livres.length < n; b++) if (!cartas.has(b)) livres.push(b);
+  const novas = de.map((b, k) => linha(cartas.get(b), livres[k])); $('selecao').inert = true;
+  try {
+    const foi = await grava(async id => {
+      const t = () => banco().from('fichario_cartas');
+      if (nova) { const paginas = antes + Math.ceil(n / cabe()); tira(await banco().from('ficharios').update({ paginas }).eq('id', id)); fichario.paginas = paginas; }
+      /* Primeiro grava nos bolsos novos e só depois esvazia os antigos: se a conexão cair no meio, nenhuma carta se perde. */
+      const r = await t().insert(novas); if (r.error?.code === '23505') throw new Error('Este fichário mudou em outro aparelho. Atualizei a tela.'); tira(r);
+      const { error } = await t().delete().eq('fichario_id', id).in('bolso', de);
+      if (error) { await t().delete().eq('fichario_id', id).in('bolso', livres); throw error; }
+      for (const b of de) cartas.delete(b); for (const c of novas) cartas.set(c.bolso, c); sel = null; folha = destino;
+    });
+    if (foi) recado(`${plural(n, 'carta foi', 'cartas foram')} para a folha ${destino + 1}${nova && n > cabe() ? ' e seguintes' : ''}.`);
+  } finally { $('selecao').inert = false; }
+};
+/* Área puxada com o mouse. */
+$('folhas').addEventListener('pointerdown', ev => {
+  if (ev.pointerType !== 'mouse' || ev.button || movendo != null || !fichario) return; const f = ev.target.closest('.furo'), c = f && cartas.has(Number(f.dataset.bolso));
+  if (c && !sel) { if (ev.ctrlKey || ev.metaKey) { ev.preventDefault(); f.draggable = false; } return; }
+  laco = { x: ev.clientX, y: ev.clientY, base: new Set(sel ?? []), caixa: null };
+});
+document.addEventListener('pointermove', ev => {
+  if (!laco) return; const { x, y } = laco; if (!laco.caixa) { if (Math.hypot(ev.clientX - x, ev.clientY - y) < 6) return; laco.caixa = el('div', { id: 'laco' }); document.body.append(laco.caixa); getSelection()?.removeAllRanges(); }
+  const e = Math.min(x, ev.clientX), t = Math.min(y, ev.clientY), d = Math.max(x, ev.clientX), b = Math.max(y, ev.clientY); Object.assign(laco.caixa.style, { left: e + 'px', top: t + 'px', width: d - e + 'px', height: b - t + 'px' });
+  const dentro = [...$('folhas').querySelectorAll('.furo')].filter(f => { const r = f.getBoundingClientRect(); return cartas.has(Number(f.dataset.bolso)) && r.left < d && r.right > e && r.top < b && r.bottom > t; }).map(f => Number(f.dataset.bolso));
+  if (sel || dentro.length) { sel = new Set([...laco.base, ...dentro]); pintaSelecao(); }
+});
+function largaLaco() { if (laco?.caixa) { laco.caixa.remove(); soltou = Date.now(); } laco = null; }
+for (const e of ['pointerup', 'pointercancel']) document.addEventListener(e, largaLaco);
+$('folhas').addEventListener('click', ev => { const f = ev.target.closest('.furo'); if (!sel && f && (ev.ctrlKey || ev.metaKey) && cartas.has(Number(f.dataset.bolso))) { ev.preventDefault(); ev.stopPropagation(); selecao(true); marcaCarta(Number(f.dataset.bolso)); } }, true);
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && sel && !document.querySelector('dialog[open]')) selecao(false); });
+
 const vira = n => { folha = n < 0 ? folha - (larga.matches ? 2 : 1) : aVista(folha).at(-1) + 1; desenha(); };
 $('v-antes').onclick = () => vira(-1); $('v-depois').onclick = () => vira(1);
 larga.addEventListener('change', () => fichario && desenha());
@@ -139,7 +202,7 @@ let editando = false;
 function abreEdicao(edita) {
   editando = edita; const e = ff.elements; ff.reset(); ff.querySelector('.aviso').textContent = '';
   e.cor.value = edita ? fichario.cor : 'coral'; if (edita) { e.nome.value = fichario.nome; e.formato.value = `${fichario.colunas}x${fichario.linhas}`; }
-  $('df-titulo').textContent = edita ? 'Editar fichário' : 'Novo fichário'; $('df-ok').textContent = edita ? 'Salvar' : 'Criar fichário'; $('df-nota').hidden = !edita;
+  if (sel) selecao(false); $('df-titulo').textContent = edita ? 'Editar fichário' : 'Novo fichário'; $('df-ok').textContent = edita ? 'Salvar' : 'Criar fichário'; $('df-nota').hidden = !edita;
   certeza = false; $('df-apagar').hidden = !edita; $('df-apagar').textContent = 'Apagar fichário'; $('d-ficha').showModal();
 }
 aoEnviar(ff, async e => {
@@ -222,5 +285,5 @@ let ativo = false;
 addEventListener('hashchange', () => { if (ativo) { for (const d of document.querySelectorAll('dialog[open]')) d.close(); tenta(segue); } });
 window.Publico.iniciar({ id: 'fichario',
   async abrir() { ativo = true; await segue(); },
-  fechar() { ativo = false; vez++; fichario = null; cartas = new Map(); movendo = null; $('capas').replaceChildren(); $('folhas').replaceChildren(); for (const d of document.querySelectorAll('dialog[open]')) d.close(); } });
+  fechar() { ativo = false; vez++; fichario = null; cartas = new Map(); movendo = null; sel = null; $('capas').replaceChildren(); $('folhas').replaceChildren(); for (const d of document.querySelectorAll('dialog[open]')) d.close(); } });
 })();
