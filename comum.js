@@ -202,19 +202,25 @@ async function doArtista(artista, s, col, n) {
     return n ? semZeros(c.localId) === semZeros(n[1]) && (!n[2] || col || x.cardCount?.official === Number(n[2])) : semAcento(c.name).includes(semAcento(s));
   });
 }
-/* Procura por número (63/165, ou 63 com a coleção escolhida), por nome ou por artista. "falta" diz o que ainda precisa ser digitado. */
+/* Todas as cartas de uma coleção. Em português, o catálogo lista várias coleções sem nenhuma carta ou com cartas faltando: as que faltam vêm do inglês. */
+async function cartasDaColecao(c) {
+  const le = l => tcgdex(`${l}/sets/${encodeURIComponent(c.id)}`), x = await le(c.lingua), l = (x?.cards ?? []).map(k => ({ ...k, colecao: x.name, lingua: c.lingua }));
+  if (c.lingua === 'en') return l;
+  const tem = new Set(l.map(k => k.id)), en = ((await le('en').catch(e => { if (l.length) return null; throw e; }))?.cards ?? []).filter(k => !tem.has(k.id)).map(k => ({ ...k, colecao: c.name, lingua: 'en' }));
+  return en.length ? [...l, ...en].sort((a, b) => a.localId.localeCompare(b.localId, 'pt', { numeric: true })) : l;
+}
+/* Procura por número (63/165, ou 63 com a coleção escolhida), por nome ou por artista. Só com a coleção, devolve todas as cartas dela. "falta" diz o que ainda precisa ser digitado. */
 async function achaCartas(s, col, artista = '') {
   const NUMERO = /^([a-z]{0,4}\d{1,3}[a-z]?)(?:\s*\/\s*[a-z]{0,3}(\d{1,3}))?$/i;
   if (artista) return artista.length < 3 ? { falta: 'Continue digitando o nome do artista.' } : { cartas: await doArtista(artista, s, col, NUMERO.exec(s)) };
-  if (!s) return { falta: col ? 'Digite o número ou o nome.' : 'Escolha a coleção e digite o número, ou digite número e total, como 63/165.' };
+  if (!s && !col) return { falta: 'Escolha a coleção, ou digite número e total, como 63/165.' };
   const n = NUMERO.exec(s);
-  if (!n && s.length < 3) return { falta: 'Continue digitando.' };
+  if (!n && !col && s.length < 3) return { falta: 'Continue digitando.' };
   if (n && !n[2] && !col) return { falta: 'Escolha a coleção, ou digite também o total, como 63/165.' };
   const colecoes = await listaColecoes();
   if (n || col) {
     const alvo = col ? colecoes.filter(c => c.id === col) : colecoes.filter(c => c.cardCount?.official === Number(n[2]));
-    const sets = await Promise.all(alvo.map(c => tcgdex(`${c.lingua}/sets/${encodeURIComponent(c.id)}`)));
-    return { cartas: sets.flatMap((x, k) => (x?.cards ?? []).filter(c => n ? semZeros(c.localId) === semZeros(n[1]) : semAcento(c.name).includes(semAcento(s))).map(c => ({ ...c, colecao: x.name, lingua: alvo[k].lingua }))) };
+    return { cartas: (await Promise.all(alvo.map(cartasDaColecao))).flat().filter(c => n ? semZeros(c.localId) === semZeros(n[1]) : semAcento(c.name).includes(semAcento(s))) };
   }
   const l = await tcgdex(`pt/cards?name=${encodeURIComponent(s)}`), por = new Map(colecoes.map(c => [c.id, c]));
   return { cartas: (l ?? []).filter(c => por.has(colecaoDaCarta(c.id))).map(c => ({ ...c, colecao: por.get(colecaoDaCarta(c.id)).name, lingua: 'pt' })) };

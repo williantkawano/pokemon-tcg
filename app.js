@@ -693,6 +693,7 @@ for (const b of document.querySelectorAll('[data-modo]')) b.onclick = () => modo
 async function procura() {
   const vez = ++busca, s = $('c-busca').value.trim(), col = $('c-colecao').value; $('c-achados').replaceChildren(); escolhida = null; nf.hidden = true;
   const diz = t => { if (vez === busca) $('c-msg').textContent = t; };
+  if (!s && col) return diz('Digite o número ou o nome.');
   if (s) diz('Procurando…');
   try {
     const { cartas: r, falta } = await achaCartas(s, col); if (falta) return diz(falta);
