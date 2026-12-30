@@ -153,17 +153,19 @@ async function ehVerso(img, u) {
   try { const [a, b] = [amostra(img), await verso(u)]; return a.every((x, k) => Math.abs(x - b[k]) <= 4); } catch { return false; }
 }
 const imagemOk = u => typeof u === 'string' && (/^https:\/\/(assets\.tcgdex\.net|images\.scrydex\.com)\//.test(u) || FOTO.test(u));
-/* Quadro da imagem: mostra o nome até a imagem carregar, e continua com ele se não houver imagem. "pronto" diz se achou. */
+/* Quadro da imagem: mostra o nome até a imagem carregar, e continua com ele se não houver imagem. "pronto" diz se achou.
+   Logo de coleção mantém o nome embaixo: vale para o quadro todo (logo) ou só para uma das fontes (f.logo).
+   f.ja carrega na hora, mesmo fora da tela, para quem precisa saber se a imagem existe. */
 function quadro(legenda, fontes, logo) {
   const q = el('div', { className: 'img' + (logo ? ' logo' : '') }, el('span', { textContent: legenda }));
   q.pronto = (async () => {
     for (const f of fontes) {
       let u; try { u = await f(); } catch { continue; }
       if (!imagemOk(u)) continue;
-      const img = el('img', { alt: '', loading: 'lazy', decoding: 'async' });
+      const soLogo = !!(logo || f.logo), img = el('img', { alt: '', loading: f.ja ? 'eager' : 'lazy', decoding: 'async' }); q.classList.toggle('logo', soLogo);
       if (doScrydex(u)) img.crossOrigin = 'anonymous';
       const deu = await new Promise(ok => { img.onload = () => ok(true); img.onerror = () => ok(false); img.src = u; q.append(img); });
-      if (deu && !(doScrydex(u) && await ehVerso(img, u))) { img.classList.add('ok'); if (!logo) q.querySelector('span').textContent = ''; return true; }
+      if (deu && !(doScrydex(u) && await ehVerso(img, u))) { img.classList.add('ok'); if (!soLogo) q.querySelector('span').textContent = ''; return true; }
       img.remove();
     }
     q.classList.add('vazio'); return false;

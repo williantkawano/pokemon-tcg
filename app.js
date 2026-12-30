@@ -27,38 +27,50 @@ function explica(e) {
 const aoEnviar = (form, fazer) => window.Comum.aoEnviar(form, fazer, explica);
 
 /* ---------- 2. Imagens e referências ---------- */
-/* Fotos suas, guardadas no Supabase. Valem mais que a imagem do catálogo e só são baixadas quando aparecem na tela. */
-const comFoto = new Set(), fotos = new Map(), externas = new Map(); let semFotos = false, pedidas = null;
-async function lerFotos() {
-  comFoto.clear(); fotos.clear(); externas.clear(); semFotos = false;
+/* Fotos e imagens escolhidas, guardadas no Supabase. A sua foto vale mais que a imagem do catálogo e só é baixada quando aparece na tela.
+   Cartas ficam em fotos_cartas, pelo código da carta. Selados ficam em fotos_selados, por coleção, formato e idioma, e aqui a chave deles começa com "sel:". */
+const comFoto = new Set(), fotos = new Map(), externas = new Map(), pedidas = {}, semFotos = {};
+const ARQUIVOS = { cartas: { tabela: 'fotos_cartas', campo: 'carta_id', pre: '' }, selados: { tabela: 'fotos_selados', campo: 'produto', pre: 'sel:' } };
+const arquivoDe = chave => chave.startsWith('sel:') ? 'selados' : 'cartas';
+function chaveDaImagem(i) {
+  if (i.tipo === 'selado') { const p = window.Selados.partes(i.sku); return p && 'sel:' + p.produto; }
+  return i.carta_id ?? null;
+}
+async function lerArquivo(qual) {
+  const { tabela, campo, pre } = ARQUIVOS[qual]; semFotos[qual] = false;
   for (let ultima = ''; ;) {
-    const { data, error } = await sb.from('fotos_cartas').select('carta_id,imagem,tem_foto').gt('carta_id', ultima).order('carta_id').limit(1000);
-    if (error) { if (['PGRST205', '42P01', '42501', '42703'].includes(error.code)) { semFotos = true; return; } throw error; }
+    const { data, error } = await sb.from(tabela).select(`${campo},imagem,tem_foto`).gt(campo, ultima).order(campo).limit(1000);
+    if (error) { if (['PGRST205', '42P01', '42501', '42703'].includes(error.code)) { semFotos[qual] = true; return; } throw error; }
     if (!data.length) return;
-    for (const f of data) { if (f.tem_foto) comFoto.add(f.carta_id); if (f.imagem) externas.set(f.carta_id, f.imagem); }
-    ultima = data.at(-1).carta_id;
+    for (const f of data) { if (f.tem_foto) comFoto.add(pre + f[campo]); if (f.imagem) externas.set(pre + f[campo], f.imagem); }
+    ultima = data.at(-1)[campo];
   }
 }
+async function lerFotos() { comFoto.clear(); fotos.clear(); externas.clear(); await Promise.all([lerArquivo('cartas'), lerArquivo('selados')]); }
 /* Junta os pedidos da mesma tela em uma leitura só. */
-function foto(id) {
-  if (!fotos.has(id)) {
-    pedidas ??= { ids: [], p: new Promise(ok => setTimeout(ok, 20)).then(async () => {
-      const { ids } = pedidas; pedidas = null;
-      return new Map(tira(await sb.from('fotos_cartas').select('carta_id,foto').in('carta_id', ids)).map(f => [f.carta_id, f.foto]));
+function foto(chave) {
+  if (!fotos.has(chave)) {
+    const qual = arquivoDe(chave), { tabela, campo, pre } = ARQUIVOS[qual];
+    pedidas[qual] ??= { ids: [], p: new Promise(ok => setTimeout(ok, 20)).then(async () => {
+      const { ids } = pedidas[qual]; pedidas[qual] = null;
+      return new Map(tira(await sb.from(tabela).select(`${campo},foto`).in(campo, ids)).map(f => [pre + f[campo], f.foto]));
     }) };
-    pedidas.ids.push(id);
-    const p = pedidas.p.then(m => m.get(id)); p.catch(() => fotos.delete(id)); fotos.set(id, p);
+    pedidas[qual].ids.push(chave.slice(pre.length));
+    const p = pedidas[qual].p.then(m => m.get(chave)); p.catch(() => fotos.delete(chave)); fotos.set(chave, p);
   }
-  return fotos.get(id);
+  return fotos.get(chave);
 }
 function imagemDoItem(i, tamanho = 'low') {
-  const legenda = i.nome + (i.id_impresso ? `\n${i.id_impresso}` : '');
-  const minha = i.carta_id && comFoto.has(i.carta_id) ? [() => foto(i.carta_id)] : [], externa = i.carta_id ? [() => noTamanho(externas.get(i.carta_id), tamanho)] : [];
+  const legenda = i.nome + (i.id_impresso ? `\n${i.id_impresso}` : ''), chave = chaveDaImagem(i);
+  const minha = chave && comFoto.has(chave) ? [() => foto(chave)] : [], externa = chave ? [() => noTamanho(externas.get(chave), tamanho)] : [];
   if (i.tipo === 'carta' && i.carta_id && !i.carta_id.startsWith('man-')) {
     return quadro(legenda, [...minha, ...doTcgdex(i.carta_id, i.idioma, tamanho), ...externa, () => noTamanho(noScrydex(i.carta_id), tamanho)]);
   }
-  const m = i.tipo === 'selado' && /^sel-(.+?)_/.exec(i.sku);
-  if (m) return quadro(legenda, ['pt', 'en'].map(l => async () => { const u = (await imagens(l, m[1])).logo; return u && u + '.webp'; }), true);
+  if (i.tipo === 'selado' && chave) {
+    /* Sua foto, a imagem escolhida, a imagem padrão do produto e, se nada servir, o logo da coleção. */
+    const logos = ['pt', 'en'].map(l => Object.assign(async () => { const u = (await imagens(l, window.Selados.partes(i.sku).tcgdex)).logo; return u && u + '.webp'; }, { logo: true }));
+    const q = quadro(legenda, [...minha, ...externa, () => noTamanho(window.Selados.padrao(i.sku), tamanho), ...logos]); q.classList.add('produto'); return q;
+  }
   return quadro(legenda, [...minha, ...externa]);
 }
 
@@ -636,13 +648,29 @@ aoEnviar($('f-mover'), async f => {
   if (id === atual) { topo(); historico(); if (!item().quantidade) $('d').close(); }
   recado(`${plural(q, 'unidade foi', 'unidades foram')} para ${nomeDe(para, area)}.`);
 });
-/* Foto da carta: recorta no formato da carta, reduz e guarda. Vale para todas as versões dela. */
+/* Foto da carta: recorta no formato da carta, reduz e guarda. Vale para todas as versões dela. A do selado é só reduzida, sem recorte. */
 function mostraFoto() {
-  const i = item(), tem = comFoto.has(i.carta_id), q = imagemDoItem(i, 'high'), carta = i.tipo === 'carta' && i.carta_id; $('d-img').replaceChildren(q);
-  $('d-foto').hidden = i.tipo !== 'carta' || !i.carta_id; $('d-foto-por').textContent = tem ? 'Trocar foto' : 'Usar minha foto'; $('d-foto-tirar').hidden = !tem;
-  /* Sem imagem nos dois catálogos: procura sozinho cartas com o mesmo nome, para você tocar na que tem o mesmo desenho. */
-  buscaImagem++; $('d-procura').hidden = true; $('d-achados').replaceChildren(); $('d-trocar').hidden = !carta || tem || !externas.has(i.carta_id);
-  if (carta) q.pronto.then(achou => { if (!achou && $('d-img').firstChild === q) procuraImagem(i.nome); });
+  const i = item(), chave = chaveDaImagem(i), tem = comFoto.has(chave), q = imagemDoItem(i, 'high'), selado = i.tipo === 'selado'; $('d-img').replaceChildren(q);
+  $('d-foto').hidden = !chave; $('d-foto-por').textContent = tem ? 'Trocar foto' : 'Usar minha foto'; $('d-foto-tirar').hidden = !tem;
+  /* Sem imagem nos catálogos: mostra sozinho as opções, para você tocar na que tem o mesmo desenho ou é o mesmo produto. */
+  buscaImagem++; $('d-procura').hidden = true; $('d-achados').replaceChildren(); $('d-procura-nome').parentNode.hidden = selado;
+  $('d-trocar').hidden = !chave || tem || !(selado || externas.has(chave));
+  if (chave) q.pronto.then(achou => { if ((!achou || q.classList.contains('logo')) && $('d-img').firstChild === q) selado ? procuraProduto() : procuraImagem(i.nome); });
+}
+const opcaoDeImagem = (titulo, q, imagem) => el('li', {}, el('button', { type: 'button', title: titulo, ariaLabel: titulo, onclick: () => { const u = imagem(); if (u) gravaImagem({ imagem: u }, chave => externas.set(chave, u), 'Imagem guardada no Supabase.'); } }, q));
+/* Produtos da mesma coleção no Scrydex. Ele não diz quantos são: procura de 12 em 12 e para quando uma dúzia inteira não existe. */
+async function procuraProduto() {
+  const vez = ++buscaImagem, i = item(), { colecao } = window.Selados.partes(i.sku), diz = t => { $('d-achados-msg').textContent = t; };
+  $('d-procura').hidden = false; $('d-trocar').hidden = true; $('d-achados').replaceChildren(); diz('Procurando…');
+  let achados = 0;
+  for (let n = 1; colecao && n <= 96; n += 12) {
+    const l = Array.from({ length: 12 }, (_, k) => { const u = window.Selados.endereco(colecao, n + k), q = quadro('', [Object.assign(() => noTamanho(u, 'low'), { ja: true })]); q.classList.add('produto'); return { q, li: opcaoDeImagem(`Imagem ${n + k} de ${i.colecao}`, q, () => u) }; });
+    $('d-achados').append(...l.map(x => x.li));
+    const ok = await Promise.all(l.map(async x => { const deu = await x.q.pronto; if (!deu) x.li.remove(); return deu; }));
+    if (vez !== buscaImagem || i !== item()) return;
+    if (!ok.some(Boolean)) break; achados += ok.filter(Boolean).length;
+  }
+  diz(achados ? 'Toque na imagem igual ao seu produto.' : 'O catálogo não tem produtos desta coleção. Use Usar minha foto.');
 }
 let buscaImagem = 0, esperaImagem;
 async function procuraImagem(nome) {
@@ -656,34 +684,36 @@ async function procuraImagem(nome) {
     const vistas = new Set(), r = l.filter(c => colecaoNoScrydex(colecaoDaCarta(c.id)) && !vistas.has(c.id) && vistas.add(c.id)).reverse().slice(0, 150);
     diz(r.length ? 'Toque na carta com o mesmo desenho da sua.' : 'Nenhuma carta com esse nome. Tente o nome em inglês.');
     $('d-achados').replaceChildren(...r.map(c => {
-      const q = quadro(c.name, doCatalogo(c, 'low')), li = el('li', {}, el('button', { type: 'button', title: `${c.name}, ${c.id}`, onclick: () => {
-        const u = q.querySelector('img.ok')?.src; if (!u) return;
-        const imagem = u.replace(/\/(low\.webp|small\?c=1)$/, '');
-        gravaFoto(async id => { tira(await sb.from('fotos_cartas').upsert({ carta_id: id, imagem, atualizado_em: new Date().toISOString() })); externas.set(id, imagem); }, 'Imagem guardada no Supabase.');
-      } }, q));
+      const q = quadro(c.name, doCatalogo(c, 'low')), li = opcaoDeImagem(`${c.name}, ${c.id}`, q, () => q.querySelector('img.ok')?.src.replace(/\/(low\.webp|small\?c=1)$/, ''));
       q.pronto.then(ok => ok || li.remove()); return li;
     }));
   } catch (e) { if (vez === buscaImagem) diz(explicaCatalogo(e)); }
 }
-$('d-trocar').onclick = () => procuraImagem(item().nome);
+$('d-trocar').onclick = () => item().tipo === 'selado' ? procuraProduto() : procuraImagem(item().nome);
 $('d-procura-nome').oninput = () => { buscaImagem++; clearTimeout(esperaImagem); esperaImagem = setTimeout(() => $('d').open && procuraImagem($('d-procura-nome').value), 400); };
-const FALTA_FOTOS = 'Falta preparar as fotos: rode o arquivo supabase/5-fotos.sql no SQL Editor e recarregue a página.';
-async function reduz(arquivo) {
+const faltaFotos = chave => `Falta preparar as fotos: rode o arquivo supabase/${arquivoDe(chave) === 'selados' ? '8-imagens-selados' : '5-fotos'}.sql no SQL Editor e recarregue a página.`;
+async function reduz(arquivo, selado) {
   let b; try { b = await createImageBitmap(arquivo); } catch { throw new Error('Não consegui abrir esta imagem. Use uma foto JPG ou PNG.'); }
-  const c = el('canvas', { width: 420, height: 587 }), k = Math.max(c.width / b.width, c.height / b.height), l = b.width * k, a = b.height * k;
-  c.getContext('2d').drawImage(b, (c.width - l) / 2, (c.height - a) / 2, l, a); b.close();
+  const cabe = Math.min(1, 560 / Math.max(b.width, b.height)), c = selado ? el('canvas', { width: Math.max(1, Math.round(b.width * cabe)), height: Math.max(1, Math.round(b.height * cabe)) }) : el('canvas', { width: 420, height: 587 });
+  const k = Math.max(c.width / b.width, c.height / b.height), l = b.width * k, a = b.height * k, x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(b, (c.width - l) / 2, (c.height - a) / 2, l, a); b.close();
   return c.toDataURL('image/jpeg', .8);
 }
-async function gravaFoto(f, feito) {
-  const id = item().carta_id, aberto = atual; $('d-foto').disabled = true;
-  try { if (semFotos) throw new Error(FALTA_FOTOS); await f(id); fotos.delete(id); chaveTopo = ''; desenha(); if (atual === aberto) mostraFoto(); recado(feito); } catch (e) { recado(explica(e)); } finally { $('d-foto').disabled = false; }
+/* Guarda a foto ou a imagem do item aberto. "dados" pode ser uma função, para reduzir a foto só depois de conferir o banco. */
+async function gravaImagem(dados, depois, feito) {
+  const chave = chaveDaImagem(item()), qual = arquivoDe(chave), { tabela, campo, pre } = ARQUIVOS[qual], aberto = atual; $('d-foto').disabled = true;
+  try {
+    if (semFotos[qual]) throw new Error(faltaFotos(chave));
+    tira(await sb.from(tabela).upsert({ [campo]: chave.slice(pre.length), ...(typeof dados === 'function' ? await dados() : dados), atualizado_em: new Date().toISOString() }));
+    depois(chave); fotos.delete(chave); chaveTopo = ''; desenha(); if (atual === aberto) mostraFoto(); recado(feito);
+  } catch (e) { recado(explica(e)); } finally { $('d-foto').disabled = false; }
 }
-$('d-foto-por').onclick = () => semFotos ? recado(FALTA_FOTOS) : $('d-foto-arquivo').click();
+$('d-foto-por').onclick = () => { const chave = chaveDaImagem(item()); if (semFotos[arquivoDe(chave)]) recado(faltaFotos(chave)); else $('d-foto-arquivo').click(); };
 $('d-foto-arquivo').onchange = () => {
-  const a = $('d-foto-arquivo').files[0]; $('d-foto-arquivo').value = ''; if (!a) return;
-  gravaFoto(async id => { tira(await sb.from('fotos_cartas').upsert({ carta_id: id, foto: await reduz(a), atualizado_em: new Date().toISOString() })); comFoto.add(id); }, 'Foto guardada no Supabase.');
+  const a = $('d-foto-arquivo').files[0], selado = item().tipo === 'selado'; $('d-foto-arquivo').value = ''; if (!a) return;
+  gravaImagem(async () => ({ foto: await reduz(a, selado) }), chave => comFoto.add(chave), 'Foto guardada no Supabase.');
 };
-$('d-foto-tirar').onclick = () => gravaFoto(async id => { tira(await sb.from('fotos_cartas').update({ foto: null }).eq('carta_id', id)); comFoto.delete(id); }, 'Foto retirada.');
+$('d-foto-tirar').onclick = () => gravaImagem({ foto: null }, chave => comFoto.delete(chave), 'Foto retirada.');
 /* Compra e venda rápidas, pelos botões da lista. */
 let rapido = null;
 function abreRapido(id, tipo) {
@@ -798,8 +828,8 @@ aoEnviar(nf, async e => {
   recado(`${d.nome}: ${inteiro(d.quantidade)} ${d.quantidade === 1 ? 'unidade adicionada' : 'unidades adicionadas'}.`);
   e.quantidade.value = 1; for (const k of ['custo', 'preco', 'nome', 'id_impresso', 'artista']) e[k].value = '';
   if (modoAtual === 'carta') { escolhida = null; nf.hidden = true; $('c-busca').value = ''; $('c-msg').textContent = 'Digite a próxima carta.'; $('c-busca').focus(); } else modo(modoAtual);
-  /* Carta sem imagem nos catálogos: abre a ficha, que já mostra as opções para escolher. */
-  const nova = semImagem && itens.find(i => i.id === id); if (nova?.carta_id && !externas.has(nova.carta_id) && !comFoto.has(nova.carta_id)) abreFicha(id);
+  /* Sem imagem nos catálogos: abre a ficha, que já mostra as opções para escolher. */
+  const nova = (semImagem || d.tipo === 'selado' && !window.Selados.padrao(d.sku)) && itens.find(i => i.id === id), chave = nova && chaveDaImagem(nova); if (chave && !externas.has(chave) && !comFoto.has(chave)) abreFicha(id);
 });
 
 iniciar().catch(e => bloqueio('Não foi possível abrir o aplicativo', explica(e)));

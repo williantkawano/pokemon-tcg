@@ -57,8 +57,8 @@ nav i{font-style:normal;font-size:12px;border-radius:6px;padding:1px 7px;backgro
 /* Fichário: folha, argolas e bolsos */
 .folha{border:1px solid var(--linha-ciano);border-radius:16px;padding:12px;background:#ffffff80}
 .grade{list-style:none;margin:0;padding:0;display:grid;gap:12px}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.g6{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}.g9{grid-template-columns:repeat(9,minmax(0,1fr));gap:8px}
-.bolso{width:100%;height:100%;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;padding:0;border:0;border-radius:0;text-align:left;font-family:Oxanium,Figtree,sans-serif;font-weight:500;color:var(--tinta);background:url(facetas.svg?v=46) 0 0/100% 100%;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%);transition:transform .2s,filter .2s}
-.bolso:hover{transform:translateY(-2px);filter:saturate(1.2);background:url(facetas.svg?v=46) 0 0/100% 100%}.bolso:focus-visible{outline-offset:-3px}
+.bolso{width:100%;height:100%;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;padding:0;border:0;border-radius:0;text-align:left;font-family:Oxanium,Figtree,sans-serif;font-weight:500;color:var(--tinta);background:url(facetas.svg?v=47) 0 0/100% 100%;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%);transition:transform .2s,filter .2s}
+.bolso:hover{transform:translateY(-2px);filter:saturate(1.2);background:url(facetas.svg?v=47) 0 0/100% 100%}.bolso:focus-visible{outline-offset:-3px}
 .bolso .img{width:auto;margin:9px 9px 8px;border:0;flex:none}
 .grade>li:has(.bolso){display:flex;flex-direction:column;gap:3px;min-width:0}.grade .bolso{flex:1;height:auto}.livre{padding-top:16px}
 .folha .grade{row-gap:16px}
@@ -80,6 +80,8 @@ nav i{font-style:normal;font-size:12px;border-radius:6px;padding:1px 7px;backgro
 .img{position:relative;aspect-ratio:63/88;width:100%;border-radius:5%/3.6%;overflow:hidden;border:1px solid var(--linha-ciano);background:linear-gradient(125deg,var(--rosa),#eee4ef 45%,var(--azul));display:grid;place-items:center;text-align:center;font-weight:600;font-size:13px;line-height:1.25}
 .img>*{grid-area:1/1}.img span{padding:10px;white-space:pre-line}.img img{width:100%;height:100%;object-fit:cover;opacity:0}.img img.ok{opacity:1}
 .img:has(img.ok):not(.logo){background:none}.img.logo img{object-fit:contain;padding:12px;align-self:start;height:55%}.img.logo span{align-self:end}
+/* Produto selado: aparece inteiro, sem corte, em fundo branco. */
+.img.produto:has(img.ok):not(.logo){background:#fff}.img.produto:not(.logo) img{object-fit:contain;padding:5%}.tabela .img.produto:not(.logo) img{padding:1px}
 
 #lista{scroll-margin-top:80px}
 
