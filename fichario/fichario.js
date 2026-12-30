@@ -159,7 +159,7 @@ for (const b of $('db-situacao').children) b.onclick = () => { situacao = b.data
 const limpa = () => { $('db-achados').replaceChildren(); $('db-mais').hidden = true; };
 async function procura() {
   const v = ++busca, s = $('db-texto').value.trim(), artista = $('db-artista').value.trim(), diz = t => { if (v === busca) $('db-msg').textContent = t; }; limpa();
-  if (s || artista) diz('Procurando…');
+  if (s || artista || $('db-colecao').value) diz('Procurando…');
   try {
     const { cartas: achadas, falta } = await achaCartas(s, $('db-colecao').value, artista); if (v !== busca) return; if (falta) return diz(falta);
     /* Se o tipo ou o preço não vierem, as cartas aparecem na ordem do catálogo, com o motivo. */
@@ -170,13 +170,15 @@ async function procura() {
     mostra(0);
   } catch (e) { diz(explicaCatalogo(e)); }
 }
+/* Ao rolar até o fim, as próximas cartas entram sozinhas. O botão fica para quem usa o teclado. */
+if (window.IntersectionObserver) new IntersectionObserver(l => { if (l.some(x => x.isIntersecting) && !$('db-mais').hidden) $('db-mais').click(); }, { root: $('d-busca'), rootMargin: '0px 0px 500px' }).observe($('db-mais'));
 $('db-texto').oninput = $('db-artista').oninput = () => { busca++; limpa(); $('db-msg').textContent = 'Procurando…'; clearTimeout(espera); espera = setTimeout(procura, 350); };
 $('db-colecao').onchange = $('db-ordem').onchange = procura;
 async function coloca(c, botao) {
   const b = alvo; if (b == null || $('db-achados').inert) return; $('db-achados').inert = true; botao.classList.add('indo');
   try {
     const s = await tcgdex(`${c.lingua}/sets/${encodeURIComponent(colecaoDaCarta(c.id))}`).catch(() => null);
-    const nova = linha({ carta_id: c.id, nome: c.name, id_impresso: idImpresso(c.localId, s), colecao: s?.name ?? c.colecao, idioma: c.lingua === 'pt' ? 'PT' : 'EN', situacao }, b);
+    const nova = linha({ carta_id: c.id, nome: c.name, id_impresso: idImpresso(c.localId, s), colecao: c.colecao ?? s?.name, idioma: c.lingua === 'pt' ? 'PT' : 'EN', situacao }, b);
     if (!await grava(async () => { tira(await banco().from('fichario_cartas').upsert(nova)); cartas.set(b, nova); })) return;
     /* Segue para o próximo bolso vazio da mesma folha. Folha cheia: fecha. */
     const fim = (Math.floor(b / cabe()) + 1) * cabe(); let k = b + 1; while (k < fim && cartas.has(k)) k++;
