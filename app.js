@@ -78,21 +78,48 @@ function imagemDoItem(i, tamanho = 'low') {
    Preço: TCGdex, média de 30 dias do Cardmarket (euro); sem ele, o TCGplayer (dólar).
    Cotação: Banco Central (venda); se não responder, Frankfurter. Nunca muda o seu preço. A regra está no comum.js. */
 const refs = new Map(), semRef = new Set(), semResposta = new Set();
-let cotacoes = null, semTabela = false;
+/* Selados têm duas referências: o preço dos EUA (TCGplayer, buscado todo dia pelo supabase/9-precos-selados.sql) e o que você viu no Brasil.
+   Em refs fica a que vale para as contas: a do Brasil, se houver. As duas nunca se misturam no total estrangeiro nem no gráfico. */
+const seladoFora = new Map(), noBrasil = new Map(), doBrasil = r => r?.fonte === 'brasil';
+const estrangeira = i => i.tipo === 'selado' ? seladoFora.get(i.id) : refs.get(i.id);
+function escolheRef(id) { const r = noBrasil.get(id) ?? seladoFora.get(id); if (r) refs.set(id, r); else refs.delete(id); }
+let cotacoes = null, semTabela = false, semSelados = false;
 const simbolo = m => m === 'USD' ? 'US$' : '€';
 const dataCurta = d => d ? String(d).slice(0, 10).split('-').reverse().join('/') : '';
 const temCatalogo = i => i.tipo === 'carta' && i.carta_id && !i.carta_id.startsWith('man-');
 const velha = i => temCatalogo(i) && !semRef.has(i.id) && !(Date.now() - Date.parse(refs.get(i.id)?.consultado_em ?? 0) < DIA);
+async function lerFonte(fonte, guardaEm) {
+  for (let ultimo = 0; ;) {
+    const p = tira(await sb.from('precos_atuais').select('*').eq('fonte', fonte).gt('item_id', ultimo).order('item_id').limit(1000));
+    if (!p.length) return;
+    /* Zero é um preço do Brasil que você apagou. */
+    for (const r of p) if (r.valor_brl > 0) guardaEm.set(r.item_id, r); else guardaEm.delete(r.item_id);
+    ultimo = p.at(-1).item_id;
+  }
+}
+async function lerSelados() {
+  await Promise.all([lerFonte('tcgcsv', seladoFora), lerFonte('brasil', noBrasil)]);
+  for (const id of new Set([...seladoFora.keys(), ...noBrasil.keys()])) escolheRef(id);
+}
 async function lerReferencias() {
   try {
-    for (let ultimo = 0; ;) {
-      const p = tira(await sb.from('precos_atuais').select('*').eq('fonte', 'tcgdex').gt('item_id', ultimo).order('item_id').limit(1000));
-      if (!p.length) break;
-      for (const r of p) refs.set(r.item_id, r);
-      ultimo = p.at(-1).item_id;
-    }
+    await Promise.all([lerFonte('tcgdex', refs), lerSelados()]);
     semTabela = false;
   } catch (e) { if (['PGRST205', '42P01', '42501'].includes(e?.code)) semTabela = true; else throw e; }
+}
+/* Pede ao Supabase os preços dos EUA que faltam no dia, uma coleção por vez. Só relê se algo faltava ou se há item sem preço. */
+async function buscaSelados() {
+  if (semTabela || !itens.some(i => i.tipo === 'selado' && i.quantidade > 0)) return;
+  for (let vez = 0; vez < 40; vez++) {
+    const { data, error } = await sb.rpc('app_consultar_selados');
+    if (error) { semSelados = error.code === 'PGRST202'; break; }
+    semSelados = false; if (!data) break;
+  }
+  if (!carregado || semSelados) return;
+  try { await lerSelados(); } catch { return; }
+  dadosGrafico = null; for (const i of itens) if (i.tipo === 'selado') mostraRef(i);
+  totalRef(); desenhaGrafico(); if (!$('t-financeiro').hidden) window.Financeiro.desenha();
+  if ($('d').open && item()?.tipo === 'selado') precosDoSelado();
 }
 /* O preço é o mesmo em qualquer língua, mas nem toda carta existe em todas. As japonesas só existem em ja. */
 async function cartaDoCatalogo(id) {
@@ -126,20 +153,22 @@ function pintaPreco(e, i) {
   const r = refs.get(i.id), meu = i.preco != null; e.dataset.preco = i.id;
   e.textContent = meu ? reais(i.preco) : r ? reais(r.valor_brl) : 'Sem preço';
   e.classList.toggle('longo', e.textContent.length > 11); e.classList.toggle('estimado', !meu && !!r); e.classList.toggle('vazio', !meu && !r);
-  e.title = meu ? 'Seu preço' : r ? 'Referência estrangeira. Você ainda não definiu o preço.' : '';
+  e.title = meu ? 'Seu preço' : r ? `${doBrasil(r) ? 'Preço que você viu no Brasil' : 'Referência estrangeira'}. Você ainda não definiu o preço.` : '';
   return e;
 }
 function mostraRef(i) { for (const e of document.querySelectorAll(`[data-preco="${i.id}"]`)) pintaPreco(e, i); }
 function totalRef() {
   if (!noDashboard()) return;
-  const l = doPainel().filter(i => refs.has(i.id)), t = l.reduce((s, i) => s + i.quantidade * refs.get(i.id).valor_brl, 0);
-  const eur = l.map(i => refs.get(i.id)).filter(r => r.moeda === 'EUR').sort((a, b) => a.consultado_em < b.consultado_em ? 1 : -1)[0];
-  const ultima = l.map(i => refs.get(i.id).consultado_em).sort((a, b) => Date.parse(a) - Date.parse(b)).at(-1);
+  const l = doPainel().filter(estrangeira), t = l.reduce((s, i) => s + i.quantidade * estrangeira(i).valor_brl, 0), br = doPainel().filter(i => noBrasil.has(i.id));
+  const cambio = m => l.map(estrangeira).filter(r => r.moeda === m).sort((a, b) => a.consultado_em < b.consultado_em ? 1 : -1)[0], eur = cambio('EUR'), usd = !eur && cambio('USD');
+  const ultima = l.map(i => estrangeira(i).consultado_em).sort((a, b) => Date.parse(a) - Date.parse(b)).at(-1);
   $('r-total').textContent = l.length ? reais(t) : '–';
   $('r-ultima').textContent = ultima ? `Última consulta: ${new Date(ultima).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : '';
   maisValiosas();
   $('r-nota').textContent = [l.length && 'Preço com “ref.”, ou em azul na lista, é a referência estrangeira, usada quando falta o seu preço.',
+    br.length && `Pelo preço que você viu no Brasil, ${plural(br.reduce((s, i) => s + i.quantidade, 0), 'produto selado vale', 'produtos selados valem')} ${reais(br.reduce((s, i) => s + i.quantidade * noBrasil.get(i.id).valor_brl, 0))}. Nos selados, ele é usado antes do preço de fora.`,
     eur && `Euro a R$ ${mostraValor(eur.cotacao)} em ${dataCurta(eur.cotacao_em)}.`,
+    usd && `Dólar a R$ ${mostraValor(usd.cotacao)} em ${dataCurta(usd.cotacao_em)}.`,
     semTabela && 'Ainda sem histórico: rode de novo o arquivo supabase/3-app.sql.'].filter(Boolean).join(' ');
 }
 /* Atualiza sozinho o que está na tela e passou de 24 horas, e busca as cartas que nunca tiveram preço.
@@ -175,7 +204,7 @@ async function iniciar() {
   try { c = validaConexao(c.url, c.chave); sb = window.supabase.createClient(c.url, c.chave, { auth: { detectSessionInUrl: false } }); }
   catch (e) { sb = null; entrada('f-conexao'); $('f-conexao').querySelector('.aviso').textContent = explica(e); return; }
   $('trocar').hidden = !guarda.ler('conexao');
-  sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { itens = []; dadosGrafico = null; vezGrafico++; chaveTopo = ''; for (const k of ['g-qtd', 'g-preco', 'g-tabela', 'n-topo']) $(k).replaceChildren(); carregado = false; todas = false; vezRef++; refs.clear(); comFoto.clear(); fotos.clear(); externas.clear(); semRef.clear(); semResposta.clear(); $('lista').replaceChildren(); window.Demanda.limpaTudo(); window.Financeiro.limpaTudo(); for (const d of ['d', 'rapido']) if ($(d).open) $(d).close(); entrada('f-login'); } });
+  sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { itens = []; dadosGrafico = null; vezGrafico++; chaveTopo = ''; for (const k of ['g-qtd', 'g-preco', 'g-tabela', 'n-topo']) $(k).replaceChildren(); carregado = false; todas = false; vezRef++; refs.clear(); seladoFora.clear(); noBrasil.clear(); comFoto.clear(); fotos.clear(); externas.clear(); semRef.clear(); semResposta.clear(); $('lista').replaceChildren(); window.Demanda.limpaTudo(); window.Financeiro.limpaTudo(); for (const d of ['d', 'rapido']) if ($(d).open) $(d).close(); entrada('f-login'); } });
   const { data } = await sb.auth.getSession();
   if (data.session) await abrir(); else entrada('f-login');
 }
@@ -207,7 +236,7 @@ async function carregar() {
     if (!carregado) $('resumo').textContent = `Carregando… ${inteiro(todos.length)} itens`;
   }
   await lerReferencias(); await lerFotos();
-  itens = todos; carregado = true; montaColecoes(); desenha();
+  itens = todos; carregado = true; montaColecoes(); desenha(); buscaSelados();
 }
 /* Depois de gravar, relê só os itens afetados. */
 async function reler(filtro) {
@@ -425,8 +454,8 @@ $('r-tudo').onclick = async () => {
 };
 /* Baixa o que está na tela: o estoque filtrado, a lista da demanda ou a do financeiro. */
 function planilhaEstoque() {
-  return { nome: 'estoque-app', cabecalho: ['Pokémon', 'Quantidade', 'ID da carta', 'Coleção', 'Artista', 'Idioma', 'Acabamento', 'Estado', 'Caixa', 'Custo', 'Preço', 'Situação', 'Aba', 'Código', 'Referência estrangeira (R$)', 'Referência de'],
-    linhas: filtrados().map(i => [i.nome, i.quantidade, i.id_impresso, i.colecao, i.artista, nomeDe(IDIOMAS, i.idioma), i.acabamento, i.estado, i.local, i.custo, i.preco, nomeDe(SITUACOES, i.situacao), nomeDe(areasDe(i.tipo), i.area), i.sku, refs.get(i.id)?.valor_brl, dataCurta(refs.get(i.id)?.consultado_em)]) };
+  return { nome: 'estoque-app', cabecalho: ['Pokémon', 'Quantidade', 'ID da carta', 'Coleção', 'Artista', 'Idioma', 'Acabamento', 'Estado', 'Caixa', 'Custo', 'Preço', 'Situação', 'Aba', 'Código', 'Referência estrangeira (R$)', 'Referência de', 'Preço visto no Brasil (R$)'],
+    linhas: filtrados().map(i => [i.nome, i.quantidade, i.id_impresso, i.colecao, i.artista, nomeDe(IDIOMAS, i.idioma), i.acabamento, i.estado, i.local, i.custo, i.preco, nomeDe(SITUACOES, i.situacao), nomeDe(areasDe(i.tipo), i.area), i.sku, estrangeira(i)?.valor_brl, dataCurta(estrangeira(i)?.consultado_em), noBrasil.get(i.id)?.valor_brl]) };
 }
 $('baixar').onclick = () => {
   /* Texto que começa com =, +, - ou @ ganha apóstrofo, para o Excel não tratar como fórmula. */
@@ -452,7 +481,7 @@ async function leTudo(consultaDe) {
 async function leGrafico() {
   const [mov, precos] = await Promise.all([
     leTudo(() => sb.from('movimentacoes').select('id,item_id,quantidade,ocorrido_em')),
-    leTudo(() => sb.from('precos_referencia').select('id,item_id,valor_brl,dia').eq('fonte', 'tcgdex')).catch(e => { if (['PGRST205', '42P01', '42501'].includes(e?.code)) return []; throw e; })]);
+    leTudo(() => sb.from('precos_referencia').select('id,item_id,valor_brl,dia').in('fonte', ['tcgdex', 'tcgcsv'])).catch(e => { if (['PGRST205', '42P01', '42501'].includes(e?.code)) return []; throw e; })]);
   const ordena = l => l.sort((a, b) => a.dia < b.dia ? -1 : a.dia > b.dia ? 1 : a.id - b.id);
   return { mov: ordena(mov.map(m => ({ ...m, dia: diaDe(m.ocorrido_em) }))), precos: ordena(precos) };
 }
@@ -543,7 +572,7 @@ async function desenhaGrafico() {
   some();
   casa.qtd.replaceChildren(gs[0].s, el('p', { textContent: `Registros desde ${diaBr(inicio)}.` }));
   casa.preco.replaceChildren(gs[1]?.s ?? el('p', { className: 'g-vazio', textContent: primeira ? 'Nenhuma referência guardada até o fim deste período.' : 'Ainda não há referências guardadas. Toque em Atualizar referências para começar o histórico.' }),
-    primeira ? el('p', { textContent: `Referências desde ${diaBr(primeira)}. Soma só as cartas que já tinham uma na data.` }) : '');
+    primeira ? el('p', { textContent: `Referências desde ${diaBr(primeira)}. Soma só os itens que já tinham uma na data.` }) : '');
   const td = (t, num) => el('td', { textContent: t, className: num ? 'num' : '' });
   $('g-numeros').hidden = false;
   $('g-tabela').replaceChildren(el('table', {}, el('thead', {}, el('tr', {}, ...['Data', 'Quantidade', 'Referência', 'Itens com referência'].map((t, k) => el('th', { textContent: t, className: k ? 'num' : '' })))),
@@ -567,7 +596,7 @@ function abreFicha(id) {
   for (const a of $('d').querySelectorAll('.aviso')) a.textContent = '';
   $('f-mov').reset(); $('f-mov').elements.tipo.value = i.quantidade ? 'venda' : 'entrada'; ajustaMov();
   mostraFoto();
-  preencheFicha(); topo(); historico(); refsAnteriores();
+  preencheFicha(); preencheSelado(); topo(); historico(); refsAnteriores();
   if (!$('d').open) $('d').showModal();
   $('d').scrollTop = 0;
 }
@@ -577,7 +606,7 @@ function topo() {
   $('d-nome').textContent = i.nome; $('d-qtd').textContent = inteiro(i.quantidade); $('d-qtdt').textContent = `${i.quantidade === 1 ? 'unidade' : 'unidades'} ${{ loja: 'no estoque', bulk: 'no bulk', pessoal: 'na coleção pessoal' }[i.area]}`;
   $('d-versao').textContent = versao(i);
   $('d-ref').textContent = i.tipo === 'carta' ? 'Nome, ID, coleção e artista mudam em todas as versões desta carta.' : '';
-  forasteira();
+  forasteira(); precosDoSelado();
   const mv = $('f-mover').elements; $('f-mover').hidden = !i.quantidade; opcoes(mv.area, areasDe(i.tipo).filter(([a]) => a !== i.area && !(a === 'loja' && i.tipo === 'lote')));
   mv.quantidade.max = i.quantidade; mv.quantidade.value = i.quantidade;
   const c = $('f-corrige'); c.hidden = i.tipo !== 'carta' || !i.quantidade;
@@ -589,13 +618,58 @@ function forasteira() {
   $('d-forat').textContent = r ? `Referência estrangeira: ${reais(r.valor_brl)}. Vem de ${simbolo(r.moeda)} ${mostraValor(r.valor_original)} no ${r.moeda === 'USD' ? 'TCGplayer (preço de mercado nos EUA)' : 'Cardmarket (média de 30 dias na Europa)'}, com ${r.moeda === 'USD' ? 'dólar' : 'euro'} a R$ ${mostraValor(r.cotacao)} em ${dataCurta(r.cotacao_em)}. Não é o preço do Brasil.`
     : semRef.has(i.id) ? 'O TCGdex não tem preço para esta versão da carta.' : 'Buscando a referência estrangeira…';
 }
-$('d-usar').onclick = () => { const e = $('f-ficha').elements.preco; e.value = mostraValor(refs.get(atual).valor_brl); e.focus(); recado('Preço preenchido. Ajuste, se quiser, e toque em Salvar ficha.'); };
+function usaPreco(r) { const e = $('f-ficha').elements.preco; e.value = mostraValor(r.valor_brl); e.focus(); recado('Preço preenchido. Ajuste, se quiser, e toque em Salvar ficha.'); }
+$('d-usar').onclick = () => usaPreco(refs.get(atual));
+/* Preços de referência do selado: o dos EUA, que chega sozinho, e o do Brasil, que você anota. */
+const diasDesde = d => Math.floor((Date.now() - Date.parse(d)) / DIA);
+function precosDoSelado() {
+  const i = item(), f = $('f-selado'); f.hidden = i?.tipo !== 'selado'; if (f.hidden) return;
+  const r = seladoFora.get(i.id), b = noBrasil.get(i.id), p = window.Selados.partes(i.sku);
+  $('ps-usar').hidden = !r; $('ps-br').hidden = !b;
+  $('ps-fora').textContent = r ? `Preço nos EUA: ${reais(r.valor_brl)}. Vem de US$ ${mostraValor(r.valor_original)} no TCGplayer, com dólar a R$ ${mostraValor(r.cotacao)} em ${dataCurta(r.cotacao_em)}. Sem frete nem imposto${i.idioma === 'EN' ? '' : ', e da versão em inglês'}.`
+    : semSelados ? 'Falta preparar o preço dos EUA: rode o arquivo supabase/9-precos-selados.sql no SQL Editor e recarregue a página.'
+    : !i.quantidade ? 'O preço dos EUA só é buscado para o que está em estoque.'
+    : ['JP', 'ZH'].includes(i.idioma) ? 'Não há preço dos EUA para produtos japoneses ou chineses.' : 'Ainda sem preço dos EUA para este produto.';
+  if (b) { const dias = diasDesde(b.consultado_em); $('ps-brt').replaceChildren(`Visto no Brasil: ${reais(b.valor_brl)} em ${dataCurta(diaDe(b.consultado_em))}. ${dias > 30 ? `Já tem ${inteiro(dias)} dias: vale conferir de novo. ` : ''}`, /^https?:/.test(b.link ?? '') ? el('a', { href: b.link, target: '_blank', rel: 'noopener noreferrer', textContent: 'Abrir o anúncio' }) : ''); }
+  qualSelado(i, p, r);
+}
+/* Só ao abrir a ficha e depois de guardar, para não apagar o que você está digitando. */
+function preencheSelado() { const b = noBrasil.get(atual), e = $('f-selado').elements; e.valor.value = mostraValor(b?.valor_brl); e.link.value = b?.link ?? ''; }
+/* Lista do TCGplayer, para trocar o produto ou escolher quando mais de um serve. */
+let vezQual = 0;
+async function qualSelado(i, p, r) {
+  const vez = ++vezQual, casa = $('ps-qual'); casa.hidden = true; if (!p || semSelados || !i.quantidade || ['JP', 'ZH'].includes(i.idioma)) return;
+  const { data } = await sb.from('selados_de_fora').select('product_id,nome,preco_usd').eq('colecao', p.tcgdex).order('nome').limit(500);
+  if (vez !== vezQual || i.id !== atual || !data?.length) return;
+  const s = $('ps-lista'); opcoes(s, [['', 'Escolha o produto igual ao seu'], ...data.map(d => [String(d.product_id), d.nome + (d.preco_usd ? ` (US$ ${mostraValor(d.preco_usd)})` : ' (sem preço)')])]);
+  s.value = /\/product\/(\d+)$/.exec(r?.link ?? '')?.[1] ?? ''; casa.hidden = false;
+  if (!r) $('ps-fora').textContent = 'Mais de um produto pode ser o seu, ou nenhum tem o nome esperado. Escolha na lista abaixo, só na primeira vez.';
+}
+$('ps-lista').onchange = async () => {
+  const id = atual, s = $('ps-lista'); if (!s.value) return; s.disabled = true;
+  try {
+    tira(await sb.rpc('app_escolher_selado', { item: id, product_id: Number(s.value) }));
+    seladoFora.clear(); await lerSelados(); mudouSelado(id); recado(seladoFora.has(id) ? 'Produto escolhido. O preço dos EUA segue ele a partir de agora.' : 'Produto escolhido, mas ele está sem preço hoje no TCGplayer.');
+  } catch (e) { recado(explica(e)); } finally { s.disabled = false; }
+};
+function mudouSelado(id) { dadosGrafico = null; escolheRef(id); desenha(); if (!$('t-financeiro').hidden) window.Financeiro.desenha(); if (id === atual) { precosDoSelado(); refsAnteriores(); } }
+$('ps-usar').onclick = () => usaPreco(seladoFora.get(atual));
+$('ps-usar-br').onclick = () => usaPreco(noBrasil.get(atual));
+aoEnviar($('f-selado'), async f => {
+  const id = atual, valor = dinheiro(f.valor.value), link = texto(f.link.value);
+  if (!valor && !noBrasil.has(id)) throw new Error('Digite o preço que você viu.');
+  if (link && !/^https?:\/\//.test(link)) throw new Error('O link precisa começar com https://');
+  tira(await sb.rpc('app_salvar_referencias', { dados: [{ item_id: id, fonte: 'brasil', valor_brl: valor || 0, moeda: 'BRL', link: valor ? link : null }] }));
+  if (valor) noBrasil.set(id, { item_id: id, fonte: 'brasil', valor_brl: valor, moeda: 'BRL', link, consultado_em: new Date().toISOString() }); else noBrasil.delete(id);
+  mudouSelado(id); if (id === atual) preencheSelado(); recado(valor ? 'Preço do Brasil guardado.' : 'Preço do Brasil apagado.');
+});
 async function refsAnteriores() {
-  const id = atual; $('s-refs').hidden = true; if (semTabela || !temCatalogo(item())) return;
+  const id = atual; $('s-refs').hidden = true; const selado = item().tipo === 'selado'; if (semTabela || !(selado || temCatalogo(item()))) return;
   const { data } = await sb.from('precos_referencia').select('valor_brl,moeda,valor_original,dia,fonte').eq('item_id', id).order('dia', { ascending: false }).limit(12);
   if (id !== atual || !(data?.length > 1)) return;
+  const origem = r => selado ? r.fonte === 'brasil' ? 'Brasil' : 'EUA, ' : '';
   $('s-refs').hidden = false;
-  $('d-refs').replaceChildren(...data.map(r => el('li', {}, el('b', { textContent: reais(r.valor_brl) }), el('span', { textContent: r.moeda === 'BRL' ? '' : `${simbolo(r.moeda)} ${mostraValor(r.valor_original)}` }), el('span', { textContent: dataCurta(r.dia) }))));
+  $('d-refs').replaceChildren(...data.map(r => el('li', {}, el('b', { textContent: r.valor_brl > 0 ? reais(r.valor_brl) : 'Apagado' }), el('span', { textContent: origem(r) + (r.moeda === 'BRL' ? '' : `${simbolo(r.moeda)} ${mostraValor(r.valor_original)}`) }), el('span', { textContent: dataCurta(r.dia) }))));
 }
 function preencheFicha() {
   const i = item(), e = $('f-ficha').elements;
@@ -824,7 +898,7 @@ aoEnviar(nf, async e => {
   }
   const semImagem = modoAtual === 'mao' || modoAtual === 'carta' && !!$('nv-carta').querySelector('.vazio');
   const id = tira(await sb.rpc('app_registrar', { dados: d }));
-  await reler(c => c.eq('id', id));
+  await reler(c => c.eq('id', id)); if (d.tipo === 'selado') buscaSelados();
   recado(`${d.nome}: ${inteiro(d.quantidade)} ${d.quantidade === 1 ? 'unidade adicionada' : 'unidades adicionadas'}.`);
   e.quantidade.value = 1; for (const k of ['custo', 'preco', 'nome', 'id_impresso', 'artista']) e[k].value = '';
   if (modoAtual === 'carta') { escolhida = null; nf.hidden = true; $('c-busca').value = ''; $('c-msg').textContent = 'Digite a próxima carta.'; $('c-busca').focus(); } else modo(modoAtual);

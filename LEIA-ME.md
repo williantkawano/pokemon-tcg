@@ -70,11 +70,26 @@ Desde 29/12/2026, a pedido do Will. Cada selado mostra a foto do próprio produt
 - **Uma imagem por produto:** o estoque junta dois ETBs diferentes da mesma coleção e idioma em um item só, então eles dividem a mesma imagem.
 - **Coleção nova:** acrescente uma linha em `PRODUTOS`, no `selados.js`. O Scrydex não mostra de graça qual número é qual produto, por isso a lista foi conferida a olho. Se ele mudar a numeração, uma imagem pode ficar errada: use **Trocar imagem** e corrija a lista.
 
+## Preços dos produtos selados
+
+Desde 30/12/2026, a pedido do Will. Cada selado pode ter duas referências, na parte **Preços de referência** da ficha. É grátis, sem mensalidade.
+
+- **Preço nos EUA:** chega sozinho, todo dia, entre 6h e 6h45 de Brasília, e também ao abrir o aplicativo, se faltar o do dia. É o preço de mercado do TCGplayer, em dólar, convertido pela cotação do Banco Central. Vem sem frete nem imposto e é da versão em inglês.
+- **Preço visto no Brasil:** você anota, por unidade, com o link se quiser. Depois de 30 dias a ficha lembra de conferir. Para apagar, deixe o campo vazio e guarde.
+- **Qual vale:** nos cartões e no Financeiro, o do Brasil, se houver; senão, o dos EUA. No Dashboard, o total e o gráfico da referência estrangeira usam só o dos EUA, e o total do Brasil aparece na nota embaixo. Nenhum dos dois muda o seu preço sozinho.
+- **Para ligar o preço dos EUA**, rode uma vez [`supabase/9-precos-selados.sql`](supabase/9-precos-selados.sql) no [SQL Editor](https://supabase.com/dashboard/project/_/sql/new), depois do 3 e do 4. O campo do Brasil não precisa dele.
+- **Qual produto é o seu:** quando só um produto da coleção serve para o formato, o aplicativo decide sozinho. Se há dois ETBs ou vários blisters, ou se é lata, box ou baralho, escolha na lista **Produto no TCGplayer**, uma vez só. Trocar de produto apaga os preços guardados do anterior.
+- **De onde vem:** do [TCGCSV](https://tcgcsv.com), que repassa de graça os preços do TCGplayer uma vez por dia. As regras dele: consultar pelo servidor, no máximo uma vez por dia, e dizer quem consulta. O Supabase se apresenta só como `EstoqueTCG/1.0`, sem dados seus.
+- **Risco:** o TCGCSV é mantido por uma pessoa e pode parar. Nesse caso, a ficha continua com o último preço e a data dele, e o campo do Brasil segue funcionando.
+- **Por que não outra fonte:** o Scrydex cobra a partir de US$ 29 por mês. Mercado Livre e MYP não puderam ser lidos automaticamente.
+- **O que não tem preço dos EUA:** produtos japoneses e chineses, e coleções antes de Espada e Escudo (2020).
+- **Coleção nova:** acrescente uma linha em `privado.grupos_selados`, no `9-precos-selados.sql`, com o número da lista do TCGCSV, e rode o arquivo de novo.
+
 ## Financeiro
 
 Mostra quanto cobrar por item e quanto sobra com uma margem de 20% **somada ao preço**: R$ 100,00 vira R$ 120,00. O campo **Margem de lucro** troca os 20%, e o aparelho lembra a escolha. A tela só calcula: não grava nem muda preços.
 
-- **Preço base:** a referência estrangeira; sem ela, o custo; sem custo, o seu preço. O seu preço fica por último para a margem não ser somada duas vezes quando ele já a inclui.
+- **Preço base:** a referência estrangeira (nos selados, antes dela, o preço que você viu no Brasil); sem ela, o custo; sem custo, o seu preço. O seu preço fica por último para a margem não ser somada duas vezes quando ele já a inclui.
 - **Abaixo da meta:** itens em que o seu preço é menor que o preço com a margem.
 - **O que entra:** Estoque, Bulk e Produtos selados. A coleção pessoal e os itens sem preço ficam de fora.
 - **Lucro com +20%** não desconta taxas, frete, embalagem nem impostos, nem usa o que você pagou quando há referência. O **Lucro previsto** do Estoque é outra conta: o seu preço menos o custo.
@@ -192,6 +207,7 @@ Em Settings > Pages do repositório, escolha **Deploy from a branch**, `main` e 
 | Em breve (nos fichários) | Preencha o `config.js` |
 | Esta parte do site ainda está sendo preparada | Rode o `supabase/6-ficharios.sql` |
 | Mostrando só os seus fichários (na Demanda) | Rode o `supabase/7-demanda.sql` |
+| Falta preparar o preço dos EUA | Rode o `supabase/9-precos-selados.sql` |
 | Falta preparar as fotos | Rode o arquivo que a mensagem indica: `5-fotos.sql` para cartas ou `8-imagens-selados.sql` para selados |
 | Sem conexão com o Supabase | O projeto grátis pausa após cerca de uma semana com pouco uso. Reative no painel |
 | Esqueci a senha | No Supabase, crie outro usuário e rode o passo 3 com o novo e-mail em `v_email` |
@@ -219,6 +235,7 @@ O plano grátis não faz backup. Use `7-Backup-da-nuvem.cmd`, na pasta `estoque-
 | `supabase/6-ficharios.sql` | Tabelas dos fichários, regras de acesso e teste de segurança. Rode uma vez no SQL Editor, depois do 3 |
 | `supabase/7-demanda.sql` | Soma a procura de todos os fichários para o painel de demanda, com teste de segurança. Rode uma vez no SQL Editor, depois do 6 |
 | `supabase/8-imagens-selados.sql` | Guarda a imagem escolhida ou a sua foto de cada selado. Rode uma vez no SQL Editor, depois do 3 |
+| `supabase/9-precos-selados.sql` | Busca todo dia o preço dos selados nos EUA. Rode uma vez no SQL Editor, depois do 3 e do 4 |
 | `facetas.svg`, `facetas-fundo.svg`, `facetas-faixa.svg` | Triângulos dos cartões, do fundo da página e das faixas do topo e das janelas |
 | `vendor/` | Biblioteca do Supabase 2.121.0 e fontes Figtree e Oxanium, com as licenças |
 

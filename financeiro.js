@@ -8,15 +8,15 @@ let ctx = null, margem = guarda.ler('financeiro.margem'), quais = 'tudo', ver = 
 if (typeof margem !== 'number' || !(margem >= 0 && margem <= 500)) margem = PADRAO;
 const pct = () => `+${margem.toLocaleString('pt-BR')}%`;
 
-/* Preço base: referência estrangeira; sem ela, o custo; sem ele, o seu preço.
+/* Preço base: referência estrangeira (nos selados, antes dela, o preço visto no Brasil); sem ela, o custo; sem ele, o seu preço.
    O seu preço vem por último de propósito: se ele já tem a margem, ela não é somada duas vezes. */
 function conta(i, ref, m) {
-  const [base, de] = ref != null ? [Number(ref), 'referência'] : i.custo != null ? [Number(i.custo), 'custo'] : i.preco != null ? [Number(i.preco), 'seu preço'] : [null, ''];
+  const [base, de] = ref != null ? [Number(ref.valor_brl), ref.fonte === 'brasil' ? 'visto no Brasil' : ref.fonte === 'tcgcsv' ? 'preço nos EUA' : 'referência'] : i.custo != null ? [Number(i.custo), 'custo'] : i.preco != null ? [Number(i.preco), 'seu preço'] : [null, ''];
   if (!(base > 0)) return { i, base: null };
   const venda = centavos(base * (1 + m / 100)), lucro = centavos(venda - base), compara = de !== 'seu preço' && i.preco != null;
   return { i, base, de, venda, lucro, total: centavos(lucro * i.quantidade), compara, abaixo: compara && Number(i.preco) < venda };
 }
-const contas = () => ctx.itens().filter(i => i.quantidade > 0 && i.area !== 'pessoal' && (quais === 'tudo' || (quais === 'selados') === (i.tipo === 'selado'))).map(i => conta(i, ctx.ref(i.id)?.valor_brl, margem));
+const contas = () => ctx.itens().filter(i => i.quantidade > 0 && i.area !== 'pessoal' && (quais === 'tudo' || (quais === 'selados') === (i.tipo === 'selado'))).map(i => conta(i, ctx.ref(i.id), margem));
 const naLista = () => contas().filter(c => c.base != null && (ver === 'todos' || c.abaixo)).sort((a, b) => b.total - a.total || b.lucro - a.lucro || a.i.nome.localeCompare(b.i.nome, 'pt') || a.i.id - b.i.id);
 
 function abre(c) { ctx = c; linhas = LINHAS; $('fi-margem').value = margem; desenha(); }

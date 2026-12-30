@@ -39,7 +39,7 @@ CREATE POLICY dono ON public.cartas TO authenticated USING ((SELECT privado.e_do
 CREATE POLICY dono ON public.itens_estoque TO authenticated USING ((SELECT privado.e_dono())) WITH CHECK ((SELECT privado.e_dono()));
 CREATE POLICY dono ON public.movimentacoes TO authenticated USING ((SELECT privado.e_dono())) WITH CHECK ((SELECT privado.e_dono()));
 
--- O aplicativo cria estas em 3-app.sql, 5-fotos.sql e 6-ficharios.sql. O REVOKE acima tira a permissão delas, então devolve aqui.
+-- O aplicativo cria estas em 3-app.sql, 5-fotos.sql, 6-ficharios.sql, 8-imagens-selados.sql e 9-precos-selados.sql. O REVOKE acima tira a permissão delas, então devolve aqui.
 DO $$
 BEGIN
   IF to_regclass('public.precos_referencia') IS NOT NULL THEN
@@ -48,6 +48,12 @@ BEGIN
   END IF;
   IF to_regclass('public.fotos_cartas') IS NOT NULL THEN
     GRANT SELECT, INSERT, UPDATE ON public.fotos_cartas TO authenticated;
+  END IF;
+  IF to_regclass('public.fotos_selados') IS NOT NULL THEN
+    GRANT SELECT, INSERT, UPDATE ON public.fotos_selados TO authenticated;
+  END IF;
+  IF to_regclass('public.selados_de_fora') IS NOT NULL THEN
+    GRANT SELECT ON public.selados_de_fora, public.selados_escolhidos TO authenticated;
   END IF;
   IF to_regclass('public.ficharios') IS NOT NULL THEN
     GRANT SELECT, DELETE ON public.ficharios TO authenticated;
