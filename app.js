@@ -143,7 +143,7 @@ async function atualizaVisiveis(lista) {
 
 /* ---------- 3. Conexão e login ---------- */
 let sb = null, itens = [], carregado = false;
-const TELAS = ['entrar', 'estoque', 'adicionar'];
+const TELAS = ['entrar', 'estoque', 'demanda', 'adicionar'];
 function tela(nome) {
   for (const t of TELAS) $('t-' + t).hidden = t !== nome;
   $('nav').hidden = $('novo').hidden = $('acoes').hidden = nome === 'entrar';
@@ -162,7 +162,7 @@ async function iniciar() {
   try { c = validaConexao(c.url, c.chave); sb = window.supabase.createClient(c.url, c.chave, { auth: { detectSessionInUrl: false } }); }
   catch (e) { sb = null; entrada('f-conexao'); $('f-conexao').querySelector('.aviso').textContent = explica(e); return; }
   $('trocar').hidden = !guarda.ler('conexao');
-  sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { itens = []; dadosGrafico = null; vezGrafico++; chaveTopo = ''; for (const k of ['g-qtd', 'g-preco', 'g-tabela', 'n-topo']) $(k).replaceChildren(); carregado = false; todas = false; vezRef++; refs.clear(); comFoto.clear(); fotos.clear(); externas.clear(); semRef.clear(); semResposta.clear(); $('lista').replaceChildren(); for (const d of ['d', 'rapido']) if ($(d).open) $(d).close(); entrada('f-login'); } });
+  sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { itens = []; dadosGrafico = null; vezGrafico++; chaveTopo = ''; for (const k of ['g-qtd', 'g-preco', 'g-tabela', 'n-topo']) $(k).replaceChildren(); carregado = false; todas = false; vezRef++; refs.clear(); comFoto.clear(); fotos.clear(); externas.clear(); semRef.clear(); semResposta.clear(); $('lista').replaceChildren(); window.Demanda.limpaTudo(); for (const d of ['d', 'rapido']) if ($(d).open) $(d).close(); entrada('f-login'); } });
   const { data } = await sb.auth.getSession();
   if (data.session) await abrir(); else entrada('f-login');
 }
@@ -196,7 +196,7 @@ async function carregar() {
 async function reler(filtro) {
   const novos = tira(await filtro(sb.from('itens_estoque').select(COLUNAS))).map(achata);
   const m = new Map(itens.map(i => [i.id, i])); for (const n of novos) m.set(n.id, n);
-  itens = [...m.values()]; dadosGrafico = null; montaColecoes(); desenha();
+  itens = [...m.values()]; dadosGrafico = null; montaColecoes(); desenha(); if (!$('t-demanda').hidden) window.Demanda.desenha();
 }
 
 aoEnviar($('f-conexao'), async f => { const c = validaConexao(f.url.value, f.chave.value); guarda.por('conexao', c); f.chave.value = ''; await iniciar(); });
@@ -249,10 +249,15 @@ const naAba = i => ABAS.find(a => a[0] === tipo)[2](i);
 const doPainel = () => filtrados(true).filter(i => i.quantidade > 0);
 function abas() {
   const noEstoque = !$('t-estoque').hidden;
+  const demanda = el('button', { onclick: abreDemanda, textContent: 'Demanda', title: 'O que as pessoas procuram nos fichários' }); if (!$('t-demanda').hidden) demanda.setAttribute('aria-current', 'page');
   $('nav').replaceChildren(...ABAS.map(([v, t, cabe]) => {
     const b = el('button', { onclick: () => { tipo = v; if (!carregado) return abrir(); tela('estoque'); volta(); } }, t + ' ', el('i', { textContent: inteiro(itens.filter(i => i.quantidade > 0 && cabe(i)).length) }));
     if (noEstoque && tipo === v) b.setAttribute('aria-current', 'page'); return b;
-  }), el('a', { href: 'fichario/', textContent: 'Fichários', title: 'Área pública, onde cada pessoa monta os próprios fichários' }));
+  }), demanda, el('a', { href: 'fichario/', textContent: 'Fichários', title: 'Área pública, onde cada pessoa monta os próprios fichários' }));
+}
+function abreDemanda() {
+  if (!carregado) return abrir();
+  tela('demanda'); scrollTo(0, 0); window.Demanda.abre({ sb, itens: () => itens, imagem: imagemDoItem, abreFicha, explica });
 }
 function filtrados(historico = false) {
   const termos = semAcento($('q').value).split(/\s+/).filter(Boolean), col = $('q-colecao').value, sit = $('q-situacao').value;
@@ -381,12 +386,17 @@ $('r-tudo').onclick = async () => {
   todas = false; dadosGrafico = null; $('r-tudo').textContent = 'Atualizar referências'; if (!carregado) return; desenha(); totalRef();
   recado(erro ?? (falhas ? `Referências atualizadas, mas ${plural(falhas, 'carta falhou', 'cartas falharam')}. Tente de novo mais tarde.` : 'Referências atualizadas.'));
 };
+/* Baixa o que está na tela: o estoque filtrado ou a lista da demanda. */
+function planilhaEstoque() {
+  return { nome: 'estoque-app', cabecalho: ['Pokémon', 'Quantidade', 'ID da carta', 'Coleção', 'Artista', 'Idioma', 'Acabamento', 'Estado', 'Caixa', 'Custo', 'Preço', 'Situação', 'Aba', 'Código', 'Referência estrangeira (R$)', 'Referência de'],
+    linhas: filtrados().map(i => [i.nome, i.quantidade, i.id_impresso, i.colecao, i.artista, nomeDe(IDIOMAS, i.idioma), i.acabamento, i.estado, i.local, i.custo, i.preco, nomeDe(SITUACOES, i.situacao), nomeDe(areasDe(i.tipo), i.area), i.sku, refs.get(i.id)?.valor_brl, dataCurta(refs.get(i.id)?.consultado_em)]) };
+}
 $('baixar').onclick = () => {
   /* Texto que começa com =, +, - ou @ ganha apóstrofo, para o Excel não tratar como fórmula. */
   const c = v => { const s = typeof v === 'number' ? String(v).replace('.', ',') : String(v ?? '').replace(/^(?=[=+\-@\t\r])/, "'"); return `"${s.replace(/"/g, '""')}"`; };
-  const linhas = filtrados().map(i => [i.nome, i.quantidade, i.id_impresso, i.colecao, i.artista, nomeDe(IDIOMAS, i.idioma), i.acabamento, i.estado, i.local, i.custo, i.preco, nomeDe(SITUACOES, i.situacao), nomeDe(areasDe(i.tipo), i.area), i.sku, refs.get(i.id)?.valor_brl, dataCurta(refs.get(i.id)?.consultado_em)].map(c).join(';'));
-  const u = URL.createObjectURL(new Blob(['\ufeff' + ['Pokémon;Quantidade;ID da carta;Coleção;Artista;Idioma;Acabamento;Estado;Caixa;Custo;Preço;Situação;Aba;Código;Referência estrangeira (R$);Referência de', ...linhas].join('\r\n') + '\r\n'], { type: 'text/csv' }));
-  el('a', { href: u, download: `estoque-app_${new Date().toLocaleDateString('sv')}.csv` }).click(); setTimeout(() => URL.revokeObjectURL(u), 1e4);
+  const { nome, cabecalho, linhas } = $('t-demanda').hidden ? planilhaEstoque() : window.Demanda.planilha();
+  const u = URL.createObjectURL(new Blob(['\ufeff' + [cabecalho.join(';'), ...linhas.map(l => l.map(c).join(';'))].join('\r\n') + '\r\n'], { type: 'text/csv' }));
+  el('a', { href: u, download: `${nome}_${new Date().toLocaleDateString('sv')}.csv` }).click(); setTimeout(() => URL.revokeObjectURL(u), 1e4);
 };
 
 /* ---------- Gráfico: quantidade e referência estrangeira ao longo do tempo ----------

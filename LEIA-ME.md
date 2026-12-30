@@ -32,6 +32,7 @@ O `config.js` já guarda o endereço e a chave, então nenhum aparelho precisa d
 | Filtros do topo | **Meu estoque** tem as cartas à venda, com o bulk. **Coleção pessoal** é separada. **Produtos** tem os selados à venda. **Pendentes** repete as cartas sem o seu preço e sem preço no catálogo |
 | Lista | Ver uma linha por item e usar **Comprar**, **Vender** e **Editar** à direita. No celular são os botões +, − e ✎ |
 | Ficha (toque no item) | Mudar nome, ID, coleção, artista, preço, custo, caixa e situação; registrar entrada, venda, contagem ou perda; mover unidades para outra aba; ver a referência de preço e o histórico |
+| Demanda | Ver o que as pessoas marcaram como **Procuro** nos fichários, do mais ao menos procurado, e o que falta comprar. Veja [Painel de demanda](#painel-de-demanda) |
 | Ícone do topo | Voltar à página inicial. Na gestão, é o Meu estoque, sem busca nem filtros. Nos fichários, leva quem cuida da loja à gestão e as outras pessoas à lista de fichários |
 | Adicionar | Registrar carta pelo número ou nome, selado, lote ou carta fora do catálogo |
 
@@ -72,7 +73,7 @@ Cada pessoa cria uma conta e monta os próprios fichários. A aba **Fichários**
 - **Mudar de lugar:** arraste com o mouse ou com o dedo, ou abra a carta e toque em **Mover para outro bolso**. Se o bolso tiver outra carta, as duas trocam.
 - **Abrir como um fichário de verdade.** No computador, a capa fica à esquerda e a folha 1 à direita. Depois vêm 2 e 3, 4 e 5. No celular aparece uma folha por vez, sem a capa.
 - **Personalizar:** nome e seis cores.
-- **Quem vê:** só a própria pessoa. Outro visitante não abre o fichário nem com o endereço dele. Pelo painel do Supabase, o dono do projeto consegue ver todos.
+- **Quem vê:** só a própria pessoa. Outro visitante não abre o fichário nem com o endereço dele. Pelo painel do Supabase, o dono do projeto consegue ver todos. O painel de demanda mostra só a soma, sem dizer de quem é.
 - **Apagar a conta:** em **Minha conta**. Os fichários vão junto. A conta de quem cuida da loja não pode ser apagada por ali.
 - **Ver uma coleção inteira.** Na busca, basta escolher a coleção. As próximas cartas aparecem ao rolar. O catálogo em português não tem as cartas de algumas coleções, como Coleção Básica e Destinos Ocultos: nesses casos elas vêm em inglês.
 - **Busca por artista.** Ao colocar uma carta no fichário, preencha **Artista** com o nome ou parte dele. Dá para juntar com nome, número e coleção. No estoque, digite o artista na busca do topo. Cartas sem artista cadastrado no catálogo não aparecem.
@@ -99,6 +100,29 @@ Antes de divulgar para muita gente: troque o logo (veja no fim), ligue a proteç
 
 Home, marketplace e playground ainda não existem. Para criar uma: copie `fichario/index.html` para uma pasta nova, escreva o script dela e acrescente uma linha em `SECOES`, no `publico/base.js`. Menu, conta e desenho já vêm prontos. Tabela nova precisa de regra de acesso própria, como no `6-ficharios.sql`. O marketplace não deve ler as tabelas do estoque, que têm custo: ele precisa de uma lista separada, só com o que pode ser mostrado.
 
+## Painel de demanda
+
+A aba **Demanda**, na gestão, soma as cartas marcadas como **Procuro** nos fichários e compara com o estoque. Serve para decidir o que comprar e o que já dá para vender.
+
+**Para somar os fichários de todas as pessoas**, rode uma vez [`supabase/7-demanda.sql`](supabase/7-demanda.sql) no [SQL Editor](https://supabase.com/dashboard/project/_/sql/new). Deve aparecer **Pronto**. Sem ele, o painel funciona só com os seus fichários e avisa isso.
+
+| Parte | O que mostra |
+| --- | --- |
+| Números do alto | Cartas procuradas, pessoas procurando, quanto da procura você atende hoje e quanto custaria comprar o que falta |
+| Barras | Do mais ao menos procurado, por Pokémon, carta ou coleção. Azul é o que tem na loja, coral é o que falta. **Acumulado** é a ideia do Pareto: quanto da procura você cobre do primeiro até aquela linha. A linha tracejada marca onde passa de 80% |
+| O que os números dizem | Onde focar, o que comprar primeiro, o que já dá para vender e um aviso quando há menos de 10 pessoas |
+| Lista de cartas | O que comprar, o que já está na loja ou tudo. Toque em uma barra para ver só as cartas dela. **Baixar planilha**, nesta aba, baixa esta lista |
+
+Como as contas são feitas:
+
+- **Procura** é cada bolso marcado como Procuro. Quem põe a mesma carta em dois bolsos conta 2 procuras e 1 pessoa.
+- **Pokémon:** sai do nome da carta. "Charizard ex", "Mega Charizard X ex" e "Charizard de Blaine" contam como Charizard. Carta com dois Pokémon forma um grupo próprio. Treinador e Energia ficam com o próprio nome. A regra acertou 99,9% das cartas do catálogo em 30/12/2026. Os nomes estão no `especies.js`: Pokémon novo entra no fim da lista.
+- **Tem na loja:** a mesma carta em Meu estoque ou Bulk, em qualquer idioma, acabamento ou estado. A coleção pessoal fica de fora. Cartas japonesas, chinesas e fora do catálogo não entram na comparação, porque o fichário não as oferece.
+- **Preço:** a referência estrangeira, em reais, lida ao abrir a aba, para até 800 cartas. Não é o preço do Brasil nem o seu custo de compra.
+- **Seus fichários também contam.** Quando houver clientes, o filtro **Fichários** separa os deles dos seus.
+- **Privacidade:** o painel não recebe nome, e-mail nem código de conta, só um número por pessoa. A tela de cadastro avisa que a loja soma as cartas em Procuro.
+- **O que ainda não faz:** não guarda o passado, então não mostra se a procura por um Pokémon está subindo ou caindo.
+
 ## Cartas registradas por foto
 
 A leitura por foto continua na tela antiga, dentro do Claude. Depois de ler as fotos:
@@ -121,6 +145,7 @@ Em Settings > Pages do repositório, escolha **Deploy from a branch**, `main` e 
 | Área da gestão | Este login não está na lista de donos. Se for o seu, rode o passo 3 com o seu e-mail na linha `v_email` |
 | Em breve (nos fichários) | Preencha o `config.js` |
 | Esta parte do site ainda está sendo preparada | Rode o `supabase/6-ficharios.sql` |
+| Mostrando só os seus fichários (na Demanda) | Rode o `supabase/7-demanda.sql` |
 | Sem conexão com o Supabase | O projeto grátis pausa após cerca de uma semana com pouco uso. Reative no painel |
 | Esqueci a senha | No Supabase, crie outro usuário e rode o passo 3 com o novo e-mail em `v_email` |
 
@@ -131,6 +156,7 @@ O plano grátis não faz backup. Use `7-Backup-da-nuvem.cmd`, na pasta `estoque-
 | Arquivo | O que é |
 | --- | --- |
 | `index.html`, `estilo.css`, `app.js` | Telas, cores e funcionamento |
+| `demanda.js`, `especies.js` | Painel de demanda e os nomes dos Pokémon que ele usa para juntar as cartas |
 | `comum.js` | Peças usadas pelas duas áreas: catálogo, imagens, busca de cartas e conexão |
 | `publico/` | Base da área pública: menu, conta e visual |
 | `fichario/` | Página dos fichários |
@@ -141,6 +167,7 @@ O plano grátis não faz backup. Use `7-Backup-da-nuvem.cmd`, na pasta `estoque-
 | `supabase/4-precos-diarios.sql` | Rotina que atualiza a referência estrangeira todo dia. Rode uma vez no SQL Editor, depois do 3 |
 | `supabase/5-fotos.sql` | Imagens de outros catálogos e fotos suas, para cartas sem imagem no TCGdex. Rode uma vez no SQL Editor, depois do 3 |
 | `supabase/6-ficharios.sql` | Tabelas dos fichários, regras de acesso e teste de segurança. Rode uma vez no SQL Editor, depois do 3 |
+| `supabase/7-demanda.sql` | Soma a procura de todos os fichários para o painel de demanda, com teste de segurança. Rode uma vez no SQL Editor, depois do 6 |
 | `facetas.svg`, `facetas-fundo.svg`, `facetas-faixa.svg` | Triângulos dos cartões, do fundo da página e das faixas do topo e das janelas |
 | `vendor/` | Biblioteca do Supabase 2.121.0 e fontes Figtree e Oxanium, com as licenças |
 
