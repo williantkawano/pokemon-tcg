@@ -164,7 +164,7 @@ Copie `fichario/index.html` para uma pasta nova, escreva o script dela e acresce
 
 ## Aplicação do cliente
 
-Desde 30/12/2026, a pedido do Will, há duas aplicações: a **gestão**, na raiz do site, e a **do cliente**, em `inicio/` (`https://williantkawano.github.io/pokemon-tcg/inicio/`). O endereço ainda não aparece no Google.
+Desde 30/12/2026, a pedido do Will, há duas aplicações: a **gestão**, na raiz do site, e a **do cliente**, em `inicio/` (`https://williantkawano.github.io/pokemon-tcg/inicio/`). A página pede para não aparecer no Google, mas abre para quem tiver o link. Na gestão, o botão **App do cliente** (no celular, **Loja**), no alto da tela, abre a home em outra aba.
 
 | Parte | O que faz |
 | --- | --- |
