@@ -15,7 +15,34 @@ const aVista = f => !larga.matches || f === 0 ? [f] : [f, f + 1].filter(p => p <
 const ondeFica = b => `folha ${Math.floor(b / cabe()) + 1}, bolso ${b % cabe() + 1}`;
 const tenta = async f => { try { return await f(); } catch (e) { recado(explica(e)); } };
 
-const imagem = (c, tamanho = 'low') => quadro(c.nome + (c.id_impresso ? `\n${c.id_impresso}` : ''), [...doTcgdex(c.carta_id, c.idioma, tamanho), () => noTamanho(noScrydex(c.carta_id), tamanho)]);
+const fontesDe = (c, tamanho) => [...doTcgdex(c.carta_id, c.idioma, tamanho), () => noTamanho(noScrydex(c.carta_id), tamanho)];
+const imagem = (c, tamanho = 'low') => quadro(c.nome + (c.id_impresso ? `\n${c.id_impresso}` : ''), fontesDe(c, tamanho));
+
+/* ---------- Segurar para ver a carta grande ---------- */
+/* "grandes" liga cada botão de carta à função que diz o que mostrar. A carta grande fica aberta até tocar em Fechar ou fora dela.
+   Com mouse, vale na busca. Na folha não, porque lá segurar e puxar muda a carta de lugar. */
+const SEGURAR = 380, grandes = new WeakMap();
+function lupa(botao, dados) { grandes.set(botao, dados); return botao; }
+let toque = null, soltou = 0;
+function abreLupa(b) {
+  const pequena = b.querySelector('.img img.ok'), { fontes, nome, info } = grandes.get(b)(), q = quadro(nome, fontes);
+  /* A imagem pequena, que já está na tela, aparece enquanto a grande carrega. */
+  if (pequena) { q.classList.add('com-base'); q.prepend(el('img', { className: 'base', src: pequena.src, alt: '' })); }
+  $('dl-img').replaceChildren(q); $('dl-nome').textContent = nome; $('dl-info').textContent = info; toque.aberta = true; $('d-lupa').showModal();
+}
+function largaToque() { if (!toque) return; clearTimeout(toque.espera); if (toque.aberta) soltou = Date.now(); toque = null; }
+document.addEventListener('pointerdown', ev => {
+  largaToque(); const b = ev.target.closest?.('button'); if (!grandes.has(b) || ev.button || !ev.isPrimary || movendo != null || ev.pointerType === 'mouse' && b.draggable) return;
+  toque = { x: ev.clientX, y: ev.clientY, id: ev.pointerId, aberta: false, tipo: ev.pointerType, espera: setTimeout(() => { if (b.isConnected) abreLupa(b); }, SEGURAR) };
+});
+document.addEventListener('pointermove', ev => { if (toque && !toque.aberta && ev.pointerId === toque.id && Math.hypot(ev.clientX - toque.x, ev.clientY - toque.y) > 10) largaToque(); });
+for (const e of ['pointerup', 'pointercancel']) document.addEventListener(e, largaToque);
+/* Enquanto o dedo segura, a página não rola e o menu do navegador não abre. Soltar não conta como toque. */
+document.addEventListener('touchmove', ev => { if (toque?.aberta) ev.preventDefault(); }, { passive: false });
+document.addEventListener('contextmenu', ev => { if (toque && toque.tipo !== 'mouse') ev.preventDefault(); });
+document.addEventListener('dragstart', ev => { if (toque && toque.tipo !== 'mouse') { ev.preventDefault(); ev.stopPropagation(); } else largaToque(); }, true);
+document.addEventListener('click', ev => { if (Date.now() - soltou < 350 && ev.detail) { ev.preventDefault(); ev.stopPropagation(); } }, true);
+$('d-lupa').onclick = ev => { if (!ev.target.closest('.img,.legenda')) $('d-lupa').close(); };
 
 /* ---------- Meus fichários ---------- */
 async function abreLista() {
@@ -57,7 +84,7 @@ function desenha() {
 function bolso(b) {
   const c = cartas.get(b), bt = el('button', { className: 'furo' + (c ? ' ' + c.situacao : '') + (b === movendo ? ' saindo' : ''), onclick: () => movendo != null ? move(movendo, b) : c ? abreCarta(b) : abreBusca(b) });
   bt.setAttribute('aria-label', c ? `${c.nome}, ${SITUACAO[c.situacao]}, ${ondeFica(b)}` : `Bolso vazio, ${ondeFica(b)}. Colocar carta`);
-  if (c) { bt.append(imagem(c, 'high'), el('span', { className: 'marca-carta', textContent: SITUACAO[c.situacao] })); bt.title = [c.nome, c.id_impresso, c.colecao].filter(Boolean).join(', '); bt.draggable = true; bt.ondragstart = ev => { ev.dataTransfer.setData('text/plain', String(b)); ev.dataTransfer.effectAllowed = 'move'; arrastando = b; }; bt.ondragend = () => { arrastando = null; }; }
+  if (c) { lupa(bt, () => ({ nome: c.nome, info: [c.id_impresso, c.colecao].filter(Boolean).join(' · '), fontes: fontesDe(c, 'high') })); bt.append(imagem(c, 'high'), el('span', { className: 'marca-carta', textContent: SITUACAO[c.situacao] })); bt.title = [c.nome, c.id_impresso, c.colecao].filter(Boolean).join(', '); bt.draggable = true; bt.ondragstart = ev => { ev.dataTransfer.setData('text/plain', String(b)); ev.dataTransfer.effectAllowed = 'move'; arrastando = b; }; bt.ondragend = () => { arrastando = null; }; }
   else bt.append(el('span', { className: 'mais', textContent: '+' }));
   bt.ondragover = ev => { if (arrastando != null) { ev.preventDefault(); bt.classList.add('sobre'); } }; bt.ondragleave = () => bt.classList.remove('sobre');
   bt.ondrop = ev => { ev.preventDefault(); bt.classList.remove('sobre'); if (arrastando != null) move(arrastando, b); };
@@ -138,8 +165,8 @@ async function procura() {
     /* Se o tipo ou o preço não vierem, as cartas aparecem na ordem do catálogo, com o motivo. */
     const ordem = $('db-ordem').value; if (achadas.length && ordem && ordem !== 'nome') diz(ordem === 'tipo' ? 'Lendo os tipos…' : 'Lendo os preços…');
     const { cartas: l, nota } = await ordenaCartas(achadas, ordem, (n, t) => diz(`Lendo os preços… ${n} de ${t}`), () => v !== busca).catch(e => ({ cartas: achadas, nota: `Não consegui ordenar. ${explicaCatalogo(e)}` })); if (v !== busca) return;
-    diz(!l.length ? artista ? 'Nenhuma carta encontrada. Confira o nome do artista ou limpe os outros campos.' : 'Nenhuma carta encontrada. Confira o número ou tente outro nome.' : `${plural(l.length, 'carta encontrada', 'cartas encontradas')}. Toque na carta para colocar no bolso.${nota ? ' ' + nota : ''}`);
-    const mostra = de => { $('db-achados').append(...l.slice(de, de + 60).map(c => el('li', {}, el('button', { className: 'bolso', onclick: ev => coloca(c, ev.currentTarget) }, quadro(c.name, doCatalogo(c, 'low')), el('span', { className: 'pe' }, el('b', { textContent: c.name }), el('small', { textContent: c.localId }), el('small', { textContent: c.colecao }), c.extra ? el('strong', { textContent: c.extra }) : null))))); $('db-mais').hidden = l.length <= de + 60; $('db-mais').onclick = () => mostra(de + 60); };
+    diz(!l.length ? artista ? 'Nenhuma carta encontrada. Confira o nome do artista ou limpe os outros campos.' : 'Nenhuma carta encontrada. Confira o número ou tente outro nome.' : `${plural(l.length, 'carta encontrada', 'cartas encontradas')}. Toque na carta para colocar no bolso. Segure para ver maior.${nota ? ' ' + nota : ''}`);
+    const mostra = de => { $('db-achados').append(...l.slice(de, de + 60).map(c => el('li', {}, lupa(el('button', { className: 'bolso', onclick: ev => coloca(c, ev.currentTarget) }, quadro(c.name, doCatalogo(c, 'low')), el('span', { className: 'pe' }, el('b', { textContent: c.name }), el('small', { textContent: c.localId }), el('small', { textContent: c.colecao }), c.extra ? el('strong', { textContent: c.extra }) : null)), () => ({ nome: c.name, info: [c.localId, c.colecao, c.extra].filter(Boolean).join(' · '), fontes: doCatalogo(c, 'high') }))))); $('db-mais').hidden = l.length <= de + 60; $('db-mais').onclick = () => mostra(de + 60); };
     mostra(0);
   } catch (e) { diz(explicaCatalogo(e)); }
 }

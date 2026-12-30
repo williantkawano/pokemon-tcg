@@ -8,15 +8,15 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#FCE7EC">
 <title>Fichários, Dieiqui TCG</title>
-<link rel="icon" href="../logo.svg?v=29">
-<link rel="stylesheet" href="../estilo.css?v=29">
-<link rel="stylesheet" href="../facetas.css?v=29">
-<link rel="stylesheet" href="../publico/publico.css?v=29">
-<link rel="stylesheet" href="fichario.css?v=29">
+<link rel="icon" href="../logo.svg?v=30">
+<link rel="stylesheet" href="../estilo.css?v=30">
+<link rel="stylesheet" href="../facetas.css?v=30">
+<link rel="stylesheet" href="../publico/publico.css?v=30">
+<link rel="stylesheet" href="fichario.css?v=30">
 </head>
 <body class="publico">
 <header><div class="w">
-  <h1 class="marca"><a href="./" id="inicio" title="Página inicial" aria-label="Dieiqui TCG, página inicial"><img src="../logo.svg?v=29" alt="" width="28" height="28"><span>Dieiqui <b>TCG</b></span></a></h1>
+  <h1 class="marca"><a href="./" id="inicio" title="Página inicial" aria-label="Dieiqui TCG, página inicial"><img src="../logo.svg?v=30" alt="" width="28" height="28"><span>Dieiqui <b>TCG</b></span></a></h1>
   <nav id="nav" aria-label="Partes do site"></nav>
   <button id="minha-conta" class="ciano" hidden>Minha conta</button>
 </div></header>
@@ -88,12 +88,16 @@
     <div class="botoes"><button class="ciano" id="dc-mover">Mover para outro bolso</button><button class="ciano" id="dc-trocar">Trocar por outra carta</button><button id="dc-tirar">Tirar do bolso</button></div>
   </div></div>
 </dialog>
+<dialog id="d-lupa" aria-labelledby="dl-nome">
+  <div id="dl-img"></div>
+  <div class="legenda"><p><b id="dl-nome"></b><span id="dl-info"></span></p><button class="forte" data-fecha>Fechar</button></div>
+</dialog>
 <dialog id="d-conta" aria-label="Minha conta"></dialog>
 <div id="recado" role="status"></div>
 <script src="../config.js"></script>
 <script src="../vendor/supabase.js"></script>
-<script src="../comum.js?v=29"></script>
-<script src="../publico/base.js?v=29"></script>
-<script src="fichario.js?v=29"></script>
+<script src="../comum.js?v=30"></script>
+<script src="../publico/base.js?v=30"></script>
+<script src="fichario.js?v=30"></script>
 </body>
 </html>
