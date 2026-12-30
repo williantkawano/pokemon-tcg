@@ -8,16 +8,16 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#FCE7EC">
 <title>Dieiqui TCG, estoque da loja</title>
-<link rel="icon" href="logo.svg?v=43">
+<link rel="icon" href="logo.svg?v=44">
 <link rel="manifest" href="app.webmanifest">
-<link rel="stylesheet" href="estilo.css?v=43">
-<link rel="stylesheet" href="facetas.css?v=43">
-<link rel="stylesheet" href="menu.css?v=43">
+<link rel="stylesheet" href="estilo.css?v=44">
+<link rel="stylesheet" href="facetas.css?v=44">
+<link rel="stylesheet" href="menu.css?v=44">
 </head>
 <body>
 <header>
   <div class="w">
-    <h1 class="marca"><a href="./" id="inicio" title="Página inicial" aria-label="Dieiqui TCG, página inicial"><img src="logo.svg?v=43" alt="" width="20" height="20"><span>Dieiqui <b>TCG</b></span></a></h1>
+    <h1 class="marca"><a href="./" id="inicio" title="Página inicial" aria-label="Dieiqui TCG, página inicial"><img src="logo.svg?v=44" alt="" width="20" height="20"><span>Dieiqui <b>TCG</b></span></a></h1>
     <div id="menu" role="navigation" aria-label="Seções" hidden></div>
     <div id="acoes" hidden>
       <button id="baixar" class="ciano"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg><span><span class="larga">Baixar planilha</span><span class="curta">Planilha</span></span></button>
@@ -28,7 +28,7 @@
 </header>
 
 <main id="t-entrar" class="w estreito" hidden>
-  <img class="logo-login" src="logo.svg?v=43" alt="" width="96" height="96">
+  <img class="logo-login" src="logo.svg?v=44" alt="" width="96" height="96">
   <form id="f-conexao" hidden>
     <h2>Conectar ao Supabase</h2>
     <p>Só na primeira vez neste aparelho. Os dois dados estão no painel do Supabase, em <a href="https://supabase.com/dashboard/project/_/settings/api-keys" target="_blank" rel="noopener">Settings, API Keys</a>, e no botão Connect.</p>
@@ -53,20 +53,6 @@
 </main>
 
 <main id="t-estoque" class="w" hidden>
-  <section id="painel" class="cartao misto painel" aria-label="Resumo e evolução do estoque">
-    <div class="p-barra"><div class="periodo"><div class="alterna rosa" id="g-por" role="group" aria-label="Agrupar por"><button data-por="dia">Dia</button><button data-por="mes">Mês</button><button data-por="ano">Ano</button></div>
-      <label for="g-de">De</label><input id="g-de" type="date"><label for="g-ate">Até</label><input id="g-ate" type="date"></div>
-      <div class="p-ref"><span id="r-ultima"></span><button id="r-tudo" class="ciano">Atualizar referências</button></div></div>
-    <div id="grafico" class="graficos">
-      <div class="bloco"><h2 id="n-titulo">Cartas em estoque</h2><p class="numero"><strong id="n-cartas">–</strong> <span id="g-dif-qtd"></span></p><p id="n-itens"></p><div id="g-qtd"></div></div>
-      <div class="bloco"><h2 id="n-ref">Referência estrangeira</h2><p class="numero"><strong id="r-total">–</strong> <span id="g-dif-preco"></span></p><p>Não é o preço do Brasil</p><div id="g-preco"></div></div>
-      <div class="bloco destaque" id="destaque"><div id="b-lucro" hidden><h2>Lucro previsto</h2><p class="numero"><strong id="n-lucro">–</strong> <span id="n-pct"></span></p><p id="n-lucrot"></p></div>
-        <div id="b-topo" hidden><h2>Mais valiosas</h2><ol id="n-topo"></ol></div></div>
-      <div class="g-dica" id="g-dica" hidden></div>
-    </div>
-    <details id="g-numeros"><summary>Ver os números</summary><div class="g-tabela" id="g-tabela"></div></details>
-    <p id="r-nota"></p>
-  </section>
   <section id="pendentes" class="cartao misto painel" aria-label="Cartas sem preço" hidden><h2>Cartas sem preço</h2><p>Estas cartas não têm o seu preço nem preço no catálogo. Abra a carta, digite o preço e salve: ela sai desta lista e continua na aba dela.</p><p id="pd-espera" role="status"></p></section>
   <div class="cartao misto filtros">
     <label class="busca"><span class="oculto">Buscar</span><input id="q" type="search" placeholder="Buscar por nome, ID, coleção, artista ou caixa"></label>
@@ -84,6 +70,22 @@
 </main>
 
 <main id="t-demanda" class="w" hidden>
+  <section id="painel" class="cartao misto painel" aria-label="Resumo e evolução do estoque">
+    <div class="p-barra"><div class="periodo" id="r-escolha"><div class="alterna" id="r-de" role="group" aria-label="Quais cartas"><button data-de="">Estoque</button><button data-de="pessoal">Coleção pessoal</button></div>
+      <label class="dm-quem"><span class="oculto">Coleção</span><select id="r-colecao"></select></label></div>
+      <div class="periodo"><div class="alterna rosa" id="g-por" role="group" aria-label="Agrupar por"><button data-por="dia">Dia</button><button data-por="mes">Mês</button><button data-por="ano">Ano</button></div>
+      <label for="g-de">De</label><input id="g-de" type="date"><label for="g-ate">Até</label><input id="g-ate" type="date"></div>
+      <div class="p-ref"><span id="r-ultima"></span><button id="r-tudo" class="ciano">Atualizar referências</button></div></div>
+    <div id="grafico" class="graficos">
+      <div class="bloco"><h2 id="n-titulo">Cartas em estoque</h2><p class="numero"><strong id="n-cartas">–</strong> <span id="g-dif-qtd"></span></p><p id="n-itens"></p><div id="g-qtd"></div></div>
+      <div class="bloco"><h2 id="n-ref">Referência estrangeira</h2><p class="numero"><strong id="r-total">–</strong> <span id="g-dif-preco"></span></p><p>Não é o preço do Brasil</p><div id="g-preco"></div></div>
+      <div class="bloco destaque" id="destaque"><div id="b-lucro" hidden><h2>Lucro previsto</h2><p class="numero"><strong id="n-lucro">–</strong> <span id="n-pct"></span></p><p id="n-lucrot"></p></div>
+        <div id="b-topo" hidden><h2>Mais valiosas</h2><ol id="n-topo"></ol></div></div>
+      <div class="g-dica" id="g-dica" hidden></div>
+    </div>
+    <details id="g-numeros"><summary>Ver os números</summary><div class="g-tabela" id="g-tabela"></div></details>
+    <p id="r-nota"></p>
+  </section>
   <p id="dm-aviso" class="cartao misto" role="status"></p>
   <div id="dm-corpo" hidden>
     <section class="cartao misto painel" aria-label="Números da demanda">
@@ -220,11 +222,11 @@
 <div id="recado" role="status"></div>
 <script src="config.js"></script>
 <script src="vendor/supabase.js"></script>
-<script src="comum.js?v=43"></script>
-<script src="especies.js?v=43"></script>
-<script src="menu.js?v=43"></script>
-<script src="demanda.js?v=43"></script>
-<script src="financeiro.js?v=43"></script>
-<script src="app.js?v=43"></script>
+<script src="comum.js?v=44"></script>
+<script src="especies.js?v=44"></script>
+<script src="menu.js?v=44"></script>
+<script src="demanda.js?v=44"></script>
+<script src="financeiro.js?v=44"></script>
+<script src="app.js?v=44"></script>
 </body>
 </html>

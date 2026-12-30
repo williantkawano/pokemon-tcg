@@ -27,12 +27,12 @@ O `config.js` já guarda o endereço e a chave, então nenhum aparelho precisa d
 
 | Tela | Para quê |
 | --- | --- |
-| Cartas avulsas > Estoque | Ver os totais, folhear o fichário (9×4, 6×4 ou 4×3; três colunas no celular) ou usar a lista, buscar, filtrar, ordenar por data, nome, coleção, ID, preço ou quantidade e baixar a planilha |
-| Resumo (no alto da tela inicial) | Ver o total de cartas, a referência estrangeira, quanto cada um mudou no período e as dez cartas mais valiosas, com rolagem (só no computador). Embaixo de cada número, ver a quantidade em estoque e o valor da referência estrangeira ao longo do tempo, por dia, mês ou ano, com data inicial e final. Respeita o filtro do topo, a coleção e a busca |
+| Cartas avulsas > Estoque | Folhear o fichário (9×4, 6×4 ou 4×3; três colunas no celular) ou usar a lista, buscar, filtrar, ordenar por data, nome, coleção, ID, preço ou quantidade e baixar a planilha |
+| Resumo (no alto de Demanda > Dashboard) | Escolher **Estoque** ou **Coleção pessoal** e ver o total de cartas, a referência estrangeira, quanto cada um mudou no período e as dez cartas mais valiosas, com rolagem (só no computador). Embaixo de cada número, ver a quantidade em estoque e o valor da referência estrangeira ao longo do tempo, por dia, mês ou ano, com data inicial e final. Dá para filtrar por coleção. Até 29/12/2026 ficava no alto do Estoque e da Coleção pessoal: mudou a pedido do Will. Produtos selados continua com o resumo na própria tela, que segue a coleção e a busca |
 | Menu do topo | Trocar de seção. Veja [Menu em quatro seções](#menu-em-quatro-seções) |
 | Lista | Ver uma linha por item e usar **Comprar**, **Vender** e **Editar** à direita. No celular são os botões +, − e ✎ |
 | Ficha (toque no item) | Mudar nome, ID, coleção, artista, preço, custo, caixa e situação; registrar entrada, venda, contagem ou perda; mover unidades para outra aba; ver a referência de preço e o histórico |
-| Demanda > Dashboard | Ver o que as pessoas marcaram como **Procuro** nos fichários, do mais ao menos procurado, e o que falta comprar. Veja [Painel de demanda](#painel-de-demanda) |
+| Demanda > Dashboard | Ver o resumo das cartas e dos preços estrangeiros. Embaixo, ver o que as pessoas marcaram como **Procuro** nos fichários, do mais ao menos procurado, e o que falta comprar. Veja [Painel de demanda](#painel-de-demanda) |
 | Demanda > Financeiro | Ver quanto cobrar e quanto sobra com +20% sobre o preço. Veja [Financeiro](#financeiro) |
 | Ícone do topo | Voltar à página inicial. Na gestão, é o Estoque de Cartas avulsas, sem busca nem filtros. Nos fichários, leva quem cuida da loja à gestão e as outras pessoas à lista de fichários |
 | Adicionar | Em Cartas avulsas, registrar carta pelo número ou nome, lote ou carta fora do catálogo. Em Produtos selados, registrar selado |
@@ -84,7 +84,7 @@ Mostra quanto cobrar por item e quanto sobra com uma margem de 20% **somada ao p
 - Guardar imagem ou foto precisa do arquivo `supabase/5-fotos.sql` rodado uma vez. Selados mostram o logo da coleção.
 - **Para manter:** a regra que liga a coleção do TCGdex à do Scrydex está em `colecaoNoScrydex`, no `comum.js`. Coleção nova que não aparecer entra na lista `SCRYDEX`. O Scrydex devolve o verso de uma carta quando não tem a imagem, e o aplicativo reconhece e descarta esse verso.
 - **Bulk** é para vender por volume e aparece em Estoque com a etiqueta Bulk. Para ver só ele, escolha **Só bulk** no filtro. Lotes ficam sempre em Bulk ou na coleção pessoal. Uma carta movida para Bulk vai sem preço, porque o preço avulso não vale para o volume.
-- **Coleção pessoal** nunca entra no lucro nem na contagem da loja. A mesma carta pode ter unidades na loja e na coleção: são dois itens, e o código do segundo termina em `~pessoal`. Os números do resumo seguem o filtro do topo, a coleção e a busca.
+- **Coleção pessoal** nunca entra no lucro nem na contagem da loja. A mesma carta pode ter unidades na loja e na coleção: são dois itens, e o código do segundo termina em `~pessoal`. No resumo do Dashboard, cada uma tem a sua visão.
 - **Pendentes** é uma lista de tarefas. A carta continua na aba dela e sai de Pendentes quando ganha um preço, seu ou do catálogo. As cartas chinesas não existem no catálogo, então sempre começam aqui.
 - **Cartas que nunca tiveram preço** são consultadas sozinhas quando o aplicativo abre.
 - **Referência estrangeira** vem da TCGdex: média de 30 dias do Cardmarket (Europa, euro) ou, na falta dela, preço de mercado do TCGplayer (Estados Unidos, dólar). Não é o preço do Brasil, não separa idioma nem estado e nunca muda o seu preço sozinha.
@@ -92,8 +92,8 @@ Mostra quanto cobrar por item e quanto sobra com uma margem de 20% **somada ao p
 - **Ordenar por preço** usa o valor que aparece no cartão. Quem não tem preço fica no fim, nos dois sentidos.
 - **Cotação:** Banco Central, última venda publicada. Se ele não responder, o aplicativo usa o Frankfurter. A ficha mostra a cotação e a data usadas.
 - **Gráfico:** a quantidade vem das movimentações e o preço vem das referências guardadas em cada dia. Nada é estimado. A linha começa no primeiro registro e na primeira referência. Com um dia só, aparece apenas um ponto. Em dia sem consulta, vale a última referência conhecida. Uma subida do valor pode ser só uma carta que ganhou referência: passe o dedo ou o mouse para ver quantos itens entraram na conta. Com dezenas de milhares de referências, será melhor passar essa soma para o Supabase.
-- **Todo dia, sozinho:** com o arquivo `supabase/4-precos-diarios.sql` rodado uma vez, o Supabase consulta todas as cartas em estoque entre 6h e 6h55 de Brasília, mesmo com o aplicativo fechado. É grátis e não usa chave. A linha acima dos filtros mostra a última consulta. Se o projeto grátis pausar, a rotina para junto. Para desligar, rode `SELECT cron.unschedule('precos-diarios');`.
-- **Ao usar o aplicativo:** atualiza as cartas que estão na tela, se a referência tiver mais de 24 horas. **Atualizar referências** faz o estoque todo. O Supabase guarda uma referência por dia na tabela `precos_referencia`, que também servirá para outras fontes, como a MYP.
+- **Todo dia, sozinho:** com o arquivo `supabase/4-precos-diarios.sql` rodado uma vez, o Supabase consulta todas as cartas em estoque entre 6h e 6h55 de Brasília, mesmo com o aplicativo fechado. É grátis e não usa chave. O resumo do Dashboard mostra a última consulta. Se o projeto grátis pausar, a rotina para junto. Para desligar, rode `SELECT cron.unschedule('precos-diarios');`.
+- **Ao usar o aplicativo:** atualiza as cartas que estão na tela, se a referência tiver mais de 24 horas. **Atualizar referências**, no Dashboard, faz o estoque todo e a coleção pessoal. O Supabase guarda uma referência por dia na tabela `precos_referencia`, que também servirá para outras fontes, como a MYP.
 
 ## Fichários personalizados (área pública)
 
@@ -140,7 +140,7 @@ A parte **Dashboard**, na seção Demanda da gestão, soma as cartas marcadas co
 
 | Parte | O que mostra |
 | --- | --- |
-| Números do alto | Cartas procuradas, pessoas procurando, quanto da procura você atende hoje e quanto custaria comprar o que falta |
+| Números da demanda | Cartas procuradas, pessoas procurando, quanto da procura você atende hoje e quanto custaria comprar o que falta |
 | Barras | Do mais ao menos procurado, por Pokémon, carta ou coleção. Azul é o que tem na loja, coral é o que falta. **Acumulado** é a ideia do Pareto: quanto da procura você cobre do primeiro até aquela linha. A linha tracejada marca onde passa de 80% |
 | O que os números dizem | Onde focar, o que comprar primeiro, o que já dá para vender e um aviso quando há menos de 10 pessoas |
 | Lista de cartas | O que comprar, o que já está na loja ou tudo. Toque em uma barra para ver só as cartas dela. **Baixar planilha**, nesta aba, baixa esta lista |
