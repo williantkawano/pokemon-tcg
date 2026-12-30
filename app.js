@@ -4,7 +4,7 @@
 (() => {
 'use strict';
 
-const { $, el, semAcento, reais, inteiro, texto, guarda, dinheiro, mostraValor, opcoes, plural, tira, recado, soltaRecado, conexao, validaConexao, API, tcgdex, colecaoDaCarta, imagens, colecaoNoScrydex, noScrydex, noTamanho, quadro, doCatalogo, doTcgdex, listaColecoes, opcaoColecao, achaCartas, idImpresso, explicaCatalogo } = window.Comum;
+const { $, el, semAcento, reais, inteiro, texto, guarda, dinheiro, mostraValor, opcoes, plural, tira, recado, soltaRecado, conexao, validaConexao, API, tcgdex, colecaoDaCarta, imagens, colecaoNoScrydex, noScrydex, noTamanho, quadro, doCatalogo, doTcgdex, listaColecoes, opcaoColecao, achaCartas, idImpresso, explicaCatalogo, DIA, buscaCotacoes, precoDeFora, emReais } = window.Comum;
 
 /* ---------- 1. Utilidades ---------- */
 const IDIOMAS = [['PT', 'Português'], ['EN', 'Inglês'], ['JP', 'Japonês'], ['ZH', 'Chinês'], ['ES', 'Espanhol'], ['XX', 'Outro']];
@@ -64,38 +64,9 @@ function imagemDoItem(i, tamanho = 'low') {
 
 /* ---------- Referência de preço de fora, em reais ----------
    Preço: TCGdex, média de 30 dias do Cardmarket (euro); sem ele, o TCGplayer (dólar).
-   Cotação: Banco Central (venda); se não responder, Frankfurter. Nunca muda o seu preço. */
-const DIA = 864e5, refs = new Map(), semRef = new Set(), semResposta = new Set();
+   Cotação: Banco Central (venda); se não responder, Frankfurter. Nunca muda o seu preço. A regra está no comum.js. */
+const refs = new Map(), semRef = new Set(), semResposta = new Set();
 let cotacoes = null, semTabela = false;
-async function buscaCotacoes() {
-  const g = guarda.ler('cotacoes');
-  if (g && Date.now() - g.lido < DIA / 4) return g;
-  const json = async u => { const r = await fetch(u, { signal: AbortSignal.timeout(12000) }); if (!r.ok) throw new Error('cotação'); return r.json(); };
-  let c;
-  try {
-    const [e, d] = (await Promise.all([21619, 1].map(s => json(`https://api.bcb.gov.br/dados/serie/bcdata.sgs.${s}/dados/ultimos/1?formato=json`)))).map(x => x.at(-1));
-    const iso = t => t.split('/').reverse().join('-');
-    c = { fonte: 'Banco Central', EUR: { v: Number(e.valor), em: iso(e.data) }, USD: { v: Number(d.valor), em: iso(d.data) } };
-  } catch {
-    try {
-      const f = await json('https://api.frankfurter.dev/v1/latest?base=EUR&symbols=BRL,USD');
-      c = { fonte: 'Frankfurter', EUR: { v: f.rates.BRL, em: f.date }, USD: { v: f.rates.BRL / f.rates.USD, em: f.date } };
-    } catch { if (g) return g; throw new Error('Não consegui a cotação do euro e do dólar. Tente mais tarde.'); }
-  }
-  if (!(c.EUR.v > 0 && c.USD.v > 0)) throw new Error('A cotação veio inválida. Tente mais tarde.');
-  c.lido = Date.now(); guarda.por('cotacoes', c); return c;
-}
-/* A rotina diária repete esta regra em supabase/4-precos-diarios.sql. Se mudar aqui, mude lá. */
-function precoDeFora(carta, acabamento) {
-  const cm = carta?.pricing?.cardmarket ?? {}, tp = carta?.pricing?.tcgplayer ?? {}, v = carta?.variants ?? {};
-  /* Quando a carta existe também na versão normal, o preço da brilhante vem nos campos "-holo". */
-  const brilho = v.normal && (acabamento === 'Reverse' || acabamento === 'Holo') || acabamento === 'Reverse' && v.holo;
-  const eur = brilho ? cm['avg30-holo'] || cm['trend-holo'] : cm.avg30 || cm.trend;
-  if (eur > 0) return { moeda: 'EUR', valor: eur };
-  const t = acabamento === 'Reverse' ? tp['reverse-holofoil'] : acabamento === 'Holo' ? tp.holofoil : tp.normal ?? (v.normal ? null : tp.holofoil), usd = t?.marketPrice || t?.midPrice;
-  return usd > 0 ? { moeda: 'USD', valor: usd } : null;
-}
-const emReais = (p, c) => Math.round(p.valor * c[p.moeda].v * 100) / 100;
 const simbolo = m => m === 'USD' ? 'US$' : '€';
 const dataCurta = d => d ? String(d).slice(0, 10).split('-').reverse().join('/') : '';
 const temCatalogo = i => i.tipo === 'carta' && i.carta_id && !i.carta_id.startsWith('man-');

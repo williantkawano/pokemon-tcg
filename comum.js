@@ -219,6 +219,82 @@ async function achaCartas(s, col, artista = '') {
   const l = await tcgdex(`pt/cards?name=${encodeURIComponent(s)}`), por = new Map(colecoes.map(c => [c.id, c]));
   return { cartas: (l ?? []).filter(c => por.has(colecaoDaCarta(c.id))).map(c => ({ ...c, colecao: por.get(colecaoDaCarta(c.id)).name, lingua: 'pt' })) };
 }
+/* ---------- Preço de fora e cotação, em reais ---------- */
+const DIA = 864e5;
+async function buscaCotacoes() {
+  const g = guarda.ler('cotacoes');
+  if (g && Date.now() - g.lido < DIA / 4) return g;
+  const json = async u => { const r = await fetch(u, { signal: AbortSignal.timeout(12000) }); if (!r.ok) throw new Error('cotação'); return r.json(); };
+  let c;
+  try {
+    const [e, d] = (await Promise.all([21619, 1].map(s => json(`https://api.bcb.gov.br/dados/serie/bcdata.sgs.${s}/dados/ultimos/1?formato=json`)))).map(x => x.at(-1));
+    const iso = t => t.split('/').reverse().join('-');
+    c = { fonte: 'Banco Central', EUR: { v: Number(e.valor), em: iso(e.data) }, USD: { v: Number(d.valor), em: iso(d.data) } };
+  } catch {
+    try {
+      const f = await json('https://api.frankfurter.dev/v1/latest?base=EUR&symbols=BRL,USD');
+      c = { fonte: 'Frankfurter', EUR: { v: f.rates.BRL, em: f.date }, USD: { v: f.rates.BRL / f.rates.USD, em: f.date } };
+    } catch { if (g) return g; throw new Error('Não consegui a cotação do euro e do dólar. Tente mais tarde.'); }
+  }
+  if (!(c.EUR.v > 0 && c.USD.v > 0)) throw new Error('A cotação veio inválida. Tente mais tarde.');
+  c.lido = Date.now(); guarda.por('cotacoes', c); return c;
+}
+/* A rotina diária repete esta regra em supabase/4-precos-diarios.sql. Se mudar aqui, mude lá. */
+function precoDeFora(carta, acabamento) {
+  const cm = carta?.pricing?.cardmarket ?? {}, tp = carta?.pricing?.tcgplayer ?? {}, v = carta?.variants ?? {};
+  /* Quando a carta existe também na versão normal, o preço da brilhante vem nos campos "-holo". */
+  const brilho = v.normal && (acabamento === 'Reverse' || acabamento === 'Holo') || acabamento === 'Reverse' && v.holo;
+  const eur = brilho ? cm['avg30-holo'] || cm['trend-holo'] : cm.avg30 || cm.trend;
+  if (eur > 0) return { moeda: 'EUR', valor: eur };
+  const t = acabamento === 'Reverse' ? tp['reverse-holofoil'] : acabamento === 'Holo' ? tp.holofoil : tp.normal ?? (v.normal ? null : tp.holofoil), usd = t?.marketPrice || t?.midPrice;
+  return usd > 0 ? { moeda: 'USD', valor: usd } : null;
+}
+const emReais = (p, c) => Math.round(p.valor * c[p.moeda].v * 100) / 100;
+
+/* ---------- Ordenar cartas achadas ---------- */
+/* Os tipos na ordem usada nas coleções. Treinador e Energia vêm no fim. */
+const TIPOS = { Grass: 'Planta', Fire: 'Fogo', Water: 'Água', Lightning: 'Elétrico', Psychic: 'Psíquico', Fighting: 'Lutador', Darkness: 'Sombrio', Metal: 'Metal', Fairy: 'Fada', Dragon: 'Dragão', Colorless: 'Incolor', Trainer: 'Treinador', Energy: 'Energia' };
+const tipos = new Map(), precos = new Map();
+/* A busca do catálogo não traz o tipo. Ele é pedido à parte: por coleção, se forem poucas, ou o catálogo inteiro de uma vez (cerca de 1,4 MB). */
+async function leTipos(ids) {
+  const colecoes = [...new Set(ids.filter(id => !tipos.has(id)).map(colecaoDaCarta))]; if (!colecoes.length) return;
+  const query = colecoes.length <= 6 && colecoes.every(c => /^[\w.-]+$/.test(c)) ? `{${colecoes.map((c, k) => `c${k}:cards(filters:{id:"${c}-"}){id types category}`).join(' ')}}` : '{todas:cards{id types category}}';
+  const r = await fetch(API + 'graphql', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query }) });
+  if (!r.ok) throw new Error('O catálogo TCGdex não respondeu. Tente de novo.');
+  const { data } = await r.json(); if (!data) throw new Error('O catálogo TCGdex não informou os tipos. Tente de novo.');
+  for (const c of Object.values(data).flat()) if (c) tipos.set(c.id, c.types?.[0] ?? c.category);
+  for (const id of ids) if (!tipos.has(id)) tipos.set(id, null);
+}
+/* O preço só vem na ficha de cada carta, uma por uma. Por isso há um limite de cartas por vez. */
+const MAX_PRECOS = 800;
+async function lePrecos(ids, aoAndar, parar) {
+  const c = await buscaCotacoes(), fila = ids.filter(id => !precos.has(id)), total = fila.length; let feitas = 0, falhas = 0;
+  await Promise.all(Array.from({ length: 8 }, async () => {
+    for (let id; !parar() && (id = fila.shift());) {
+      try { const p = precoDeFora(await tcgdex(`en/cards/${encodeURIComponent(id)}`)); precos.set(id, p ? emReais(p, c) : null); } catch { falhas++; }
+      aoAndar(++feitas, total);
+    }
+  }));
+  if (total && falhas === total) throw new Error('O catálogo TCGdex não informou os preços. Tente de novo.');
+  return falhas;
+}
+const porNome = (a, b) => a.name.localeCompare(b.name, 'pt') || a.colecao.localeCompare(b.colecao, 'pt') || a.localId.localeCompare(b.localId, 'pt', { numeric: true });
+/* Devolve as cartas em ordem, com "extra" (o tipo ou o preço, para mostrar), e "nota", quando há algo a avisar. */
+async function ordenaCartas(l, ordem, aoAndar = () => {}, parar = () => false) {
+  const ids = l.map(c => c.id);
+  if (ordem === 'nome') return { cartas: [...l].sort(porNome) };
+  if (ordem === 'tipo') {
+    await leTipos(ids); const nomes = Object.keys(TIPOS), lugar = c => { const k = nomes.indexOf(tipos.get(c.id)); return k < 0 ? nomes.length : k; };
+    return { cartas: l.map(c => ({ ...c, extra: TIPOS[tipos.get(c.id)] ?? 'Sem tipo' })).sort((a, b) => lugar(a) - lugar(b) || porNome(a, b)) };
+  }
+  if (ordem === 'caras' || ordem === 'baratas') {
+    if (l.length > MAX_PRECOS) return { cartas: l, nota: `Para ordenar por preço, reduza a busca a até ${MAX_PRECOS} cartas: escolha a coleção ou digite o nome.` };
+    const falhas = await lePrecos(ids, aoAndar, parar), s = ordem === 'caras' ? -1 : 1, v = c => precos.get(c.id);
+    return { cartas: l.map(c => ({ ...c, extra: v(c) == null ? 'Sem preço' : reais(v(c)) })).sort((a, b) => (v(a) == null) - (v(b) == null) || (v(a) == null ? 0 : s * (v(a) - v(b))) || porNome(a, b)),
+      nota: 'Preço de fora do Brasil, convertido em reais.' + (falhas ? ` ${plural(falhas, 'carta ficou', 'cartas ficaram')} sem resposta do catálogo.` : '') };
+  }
+  return { cartas: l };
+}
 /* O código impresso na carta, como MEW 063/165. */
 function idImpresso(numero, colecao) {
   const of = colecao?.cardCount?.official;
@@ -226,5 +302,5 @@ function idImpresso(numero, colecao) {
 }
 const explicaCatalogo = e => /fetch|network|load failed/i.test(e.message) ? 'Não consegui abrir o catálogo TCGdex. Confira a internet e tente de novo.' : e.message;
 
-return { $, el, semAcento, reais, inteiro, texto, guarda, dinheiro, mostraValor, opcoes, plural, tira, explica, aoEnviar, recado, soltaRecado, conexao, validaConexao, API, tcgdex, colecaoDaCarta, imagens, colecaoNoScrydex, noScrydex, noTamanho, quadro, doCatalogo, doTcgdex, listaColecoes, listaArtistas, opcaoColecao, achaCartas, idImpresso, explicaCatalogo };
+return { $, el, semAcento, reais, inteiro, texto, guarda, dinheiro, mostraValor, opcoes, plural, tira, explica, aoEnviar, recado, soltaRecado, conexao, validaConexao, API, tcgdex, colecaoDaCarta, imagens, colecaoNoScrydex, noScrydex, noTamanho, quadro, doCatalogo, doTcgdex, listaColecoes, listaArtistas, opcaoColecao, achaCartas, idImpresso, explicaCatalogo, DIA, buscaCotacoes, precoDeFora, emReais, ordenaCartas };
 })();

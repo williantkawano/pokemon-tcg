@@ -50,7 +50,7 @@ BEGIN
   RETURN QUERY VALUES ('EUR', (f->'rates'->>'BRL')::numeric, (f->>'date')::date), ('USD', (f->'rates'->>'BRL')::numeric / (f->'rates'->>'USD')::numeric, (f->>'date')::date);
 END $$;
 
--- Mesma regra do aplicativo (precoDeFora, no app.js). Se mudar lá, mude aqui.
+-- Mesma regra do aplicativo (precoDeFora, no comum.js). Se mudar lá, mude aqui.
 CREATE OR REPLACE FUNCTION privado.preco_de_fora(carta jsonb, acabamento text) RETURNS TABLE (moeda text, valor numeric)
 LANGUAGE plpgsql IMMUTABLE SET search_path = '' AS $$
 DECLARE
