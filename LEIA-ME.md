@@ -7,7 +7,7 @@ O site tem duas áreas, com acessos separados:
 | Área | Endereço | Quem entra |
 | --- | --- | --- |
 | Gestão: estoque, bulk, produtos, coleção pessoal | `/pokemon-tcg/` | Só quem está na lista de donos |
-| Cliente: loja, carrinho e fichários | `/pokemon-tcg/inicio/` | Só quem entrou na própria conta, em `/pokemon-tcg/entrar/` |
+| Cliente: loja, carrinho e fichários | `/pokemon-tcg/inicio/` | Qualquer pessoa vê a loja. A conta, em `/pokemon-tcg/entrar/`, só é pedida em algumas ações |
 
 Este repositório é público. Ele tem só o código: nenhuma carta, custo ou senha.
 
@@ -158,37 +158,52 @@ Copie `fichario/index.html` para uma pasta nova, escreva o script dela e acresce
 
 ## Entrada dos clientes
 
-Desde 31/12/2026, a pedido do Will, ninguém vê a loja sem entrar em uma conta. Quem abre `inicio/` sem conta vai para `entrar/`, cria a conta ou entra, e volta para a parte que tinha pedido.
+Decisão do Will em 31/12/2026: a loja fica aberta para ver, e o login aparece durante a interação. A primeira versão pedia conta já na chegada e foi trocada antes de publicar, porque poderia afastar quem chega por um link.
+
+### Quando o login aparece
+
+Proposta do Claude, para o Will revisar:
+
+| Ação | Pede conta? | Situação |
+| --- | --- | --- |
+| Ver notícias, produtos, preços e fotos; buscar e filtrar | Não | Pronto |
+| Pôr no carrinho e mudar quantidade | Não. O carrinho fica no aparelho | Pronto |
+| Finalizar pedido | Sim | O carrinho já convida a criar a conta. A exigência entra junto com o pagamento |
+| Montar, editar e compartilhar fichário | Sim | Pronto |
+| Participar de sorteio e ver o token | Sim | A aba já convida a criar a conta. A exigência entra junto com os sorteios |
+| Minha conta e, no futuro, meus pedidos | Sim | Minha conta pronta |
+
+Depois de entrar, a pessoa volta para onde estava: o carrinho, os sorteios ou a parte aberta.
+
+### Formas de entrar
 
 | Forma de entrar | Custo | Observação |
 | --- | --- | --- |
 | Google | Grátis | Recomendada para abrir primeiro. O cliente não cria senha |
 | Discord | Grátis | Sugestão: muitos jogadores de TCG já usam |
-| E-mail e senha | Grátis com um Gmail da loja | Precisa do serviço de e-mail do passo 3, para confirmar a conta e trocar a senha |
+| E-mail e senha | Grátis com um Gmail da loja | Precisa do serviço de e-mail do passo 2, para confirmar a conta e trocar a senha |
 | X | Cobrado por uso | O X não tem mais plano grátis. Sites que acompanham a tabela citam de US$ 0,001 a US$ 0,01 por consulta de usuário. Confira no painel do X |
 | Facebook | Grátis | O botão já está pronto, mas a Meta tem um cadastro próprio, que não foi avaliado |
 
 - **Quem manda é o painel do Supabase.** A página pergunta a ele se o cadastro está aberto e quais formas estão ligadas, e mostra só essas. A exceção é o X, que não aparece na resposta: ligue também `x: true` no `config.js`.
 - **Mesma pessoa, uma conta só.** Quem criou a conta com senha e depois usa o Google com o mesmo e-mail confirmado cai na mesma conta. Isso vale para você: se o login da gestão usa o seu Gmail, quem entrar no seu Gmail também entra na gestão. Mantenha a verificação em duas etapas dele ligada.
 - **Conta nova é sempre de cliente.** Entrar com Google, X ou Discord nunca dá acesso à gestão.
-- **A trava está no banco.** O `supabase/10-loja.sql` só entrega a lista da loja a quem entrou.
-- **O que se perde:** visitante curioso e Google não veem os produtos. Se isso atrapalhar as vendas, dá para voltar atrás e pedir a conta só na hora de comprar.
+- **O que o visitante vê** continua limitado pelo `supabase/10-loja.sql`: só itens À venda, sem custo. Pedidos e sorteios, quando existirem, precisam exigir a conta também no banco, e não só na tela.
 - **Privacidade e termos** ficam em `privacidade/`. O X exige o endereço deles. É um rascunho escrito pelo Claude, sem revisão de advogado.
 
 ### Abrir a entrada dos clientes
 
-Os passos 1 e 2 fecham a loja. Do 3 ao 6, nada fica aberto. O passo 7 abre o cadastro.
+Até o passo 6, ninguém cria conta. O passo 6 abre o cadastro. Não é preciso rodar nenhum arquivo SQL.
 
-1. **Publique o código** (junte o PR). Até o passo 7, só você entra na loja, com o seu login.
-2. **Feche a lista no banco.** Rode de novo, inteiro, o [`supabase/10-loja.sql`](supabase/10-loja.sql) no [SQL Editor](https://supabase.com/dashboard/project/_/sql/new). Deve aparecer **Pronto**. Faça depois do passo 1: na ordem contrária, a loja mostra erro até o código novo entrar.
-3. **E-mails.** O envio padrão do Supabase só atende a equipe do projeto, 2 por hora. Crie um Gmail só da loja, ligue a verificação em duas etapas e gere uma **senha de app**. No Supabase, em Authentication > Emails > SMTP, preencha: servidor `smtp.gmail.com`, porta `587`, usuário e remetente com o Gmail da loja, e a senha de app. O Supabase começa com 30 e-mails por hora, e o Gmail comum tem um limite diário, de cerca de 100 a 150 segundo a Mailtrap. Quando houver domínio próprio, troque por um serviço como Resend ou Brevo.
-4. **Endereços.** Em Authentication > URL Configuration, ponha `https://williantkawano.github.io/pokemon-tcg/entrar/` em **Site URL** e acrescente `https://williantkawano.github.io/pokemon-tcg/**` em **Redirect URLs**. Se a loja mudar de hospedagem, troque os dois.
-5. **Google.** No [Google Auth Platform](https://console.cloud.google.com/auth/overview), crie um projeto, informe nome e e-mail da loja, escolha público **Externo** e **Publish app**. Em **Clients**, crie um cliente do tipo **Web application**, com origem `https://williantkawano.github.io` e endereço de retorno `https://vwmucistdqviqxqunlml.supabase.co/auth/v1/callback`. Copie o Client ID e o Client Secret para Authentication > Sign In / Providers > **Google**, no Supabase, e ligue. A tela do Google vai mostrar o endereço do Supabase, e não o nome da loja, até haver domínio próprio e verificação da marca.
-6. **Discord e X, se quiser.**
+1. **Publique o código** (junte o PR).
+2. **E-mails.** O envio padrão do Supabase só atende a equipe do projeto, 2 por hora. Crie um Gmail só da loja, ligue a verificação em duas etapas e gere uma **senha de app**. No Supabase, em Authentication > Emails > SMTP, preencha: servidor `smtp.gmail.com`, porta `587`, usuário e remetente com o Gmail da loja, e a senha de app. O Supabase começa com 30 e-mails por hora, e o Gmail comum tem um limite diário, de cerca de 100 a 150 segundo a Mailtrap. Quando houver domínio próprio, troque por um serviço como Resend ou Brevo.
+3. **Endereços.** Em Authentication > URL Configuration, ponha `https://williantkawano.github.io/pokemon-tcg/entrar/` em **Site URL** e acrescente `https://williantkawano.github.io/pokemon-tcg/**` em **Redirect URLs**. Se a loja mudar de hospedagem, troque os dois.
+4. **Google.** No [Google Auth Platform](https://console.cloud.google.com/auth/overview), crie um projeto, informe nome e e-mail da loja, escolha público **Externo** e **Publish app**. Em **Clients**, crie um cliente do tipo **Web application**, com origem `https://williantkawano.github.io` e endereço de retorno `https://vwmucistdqviqxqunlml.supabase.co/auth/v1/callback`. Copie o Client ID e o Client Secret para Authentication > Sign In / Providers > **Google**, no Supabase, e ligue. A tela do Google vai mostrar o endereço do Supabase, e não o nome da loja, até haver domínio próprio e verificação da marca.
+5. **Discord e X, se quiser.**
    - Discord: em [discord.com/developers](https://discord.com/developers/applications), **New Application** > **OAuth2** > **Add Redirect**, com o mesmo endereço de retorno. Copie os dois códigos para o Supabase.
    - X: no painel de desenvolvedor do X, crie o aplicativo, ligue **Request email from users**, escolha **Web App**, use o mesmo endereço de retorno e informe `https://williantkawano.github.io/pokemon-tcg/privacidade/` (com `#termos` no fim para os termos). No Supabase, ligue **X / Twitter (OAuth 2.0)**, e não o Twitter antigo. Por fim, `x: true` no `config.js`.
-7. **Abra o cadastro.** Antes, preencha `contato` no `config.js` com o e-mail da loja. Em Authentication > Sign In / Providers, ligue **Allow new users to sign up**, com **Confirm email** ligado, e ponha 8 como tamanho mínimo da senha. Os botões aparecem sozinhos.
-8. **Teste** em uma janela anônima: crie uma conta com um e-mail que não seja o seu, entre na loja e tente abrir a gestão. Ela deve dizer "Área da gestão".
+6. **Abra o cadastro.** Antes, preencha `contato` no `config.js` com o e-mail da loja. Em Authentication > Sign In / Providers, ligue **Allow new users to sign up**, com **Confirm email** ligado, e ponha 8 como tamanho mínimo da senha. Os botões aparecem sozinhos.
+7. **Teste** em uma janela anônima: crie uma conta com um e-mail que não seja o seu, monte um fichário e tente abrir a gestão. Ela deve dizer "Área da gestão".
 
 Os segredos (Client Secret e senha de app) vão só no painel do Supabase. Nunca no Git, nem em mensagem para o Claude.
 
@@ -196,7 +211,7 @@ Os segredos (Client Secret e senha de app) vão só no painel do Supabase. Nunca
 
 ## Aplicação do cliente
 
-Desde 30/12/2026, a pedido do Will, há duas aplicações: a **gestão**, na raiz do site, e a **do cliente**, em `inicio/` (`https://williantkawano.github.io/pokemon-tcg/inicio/`). A página pede para não aparecer no Google e só abre para quem entrou na conta. Na gestão, o botão **App do cliente** (no celular, **Loja**), no alto da tela, abre a home em outra aba.
+Desde 30/12/2026, a pedido do Will, há duas aplicações: a **gestão**, na raiz do site, e a **do cliente**, em `inicio/` (`https://williantkawano.github.io/pokemon-tcg/inicio/`). A página pede para não aparecer no Google, mas abre para quem tiver o link. Na gestão, o botão **App do cliente** (no celular, **Loja**), no alto da tela, abre a home em outra aba.
 
 | Parte | O que faz |
 | --- | --- |
@@ -220,7 +235,7 @@ UPDATE public.itens_estoque SET situacao = 'a_venda'
 WHERE area = 'loja' AND tipo IN ('carta', 'selado') AND situacao = 'rascunho' AND preco > 0 AND quantidade > 0;
 ```
 
-**Separação das duas aplicações:** desde 30/12/2026, a pedido do Will, o app do cliente não tem nenhum link para a gestão, nem quando o dono está com o login dele. O fichário é a mesma página nos dois lados: `fichario/` é o do cliente e `fichario/?gestao`, aberto pelo menu da gestão, mostra o menu das quatro seções só para o dono. A conta também é a mesma: quem entra em um lado já está dentro do outro, no mesmo navegador. Para ver o app como um cliente, use uma janela anônima e uma conta de teste.
+**Separação das duas aplicações:** desde 30/12/2026, a pedido do Will, o app do cliente não tem nenhum link para a gestão, nem quando o dono está com o login dele. O fichário é a mesma página nos dois lados: `fichario/` é o do cliente e `fichario/?gestao`, aberto pelo menu da gestão, mostra o menu das quatro seções só para o dono. A conta também é a mesma: quem entra em um lado já está dentro do outro, no mesmo navegador. Para ver o app como um cliente sem conta, use uma janela anônima.
 
 **O que o cliente vê e o que não vê:** só item da loja, À venda, com preço e em estoque. Custo, caixa, histórico, coleção pessoal, bulk e a quantidade exata acima de 10 não saem do banco. O arquivo testa isso sozinho toda vez que é rodado.
 
@@ -239,8 +254,8 @@ As regras ficam no banco, não só na tela. Mesmo quem mexer no endereço ou no 
 
 | Quem | Vê | Pode mudar |
 | --- | --- | --- |
-| Visitante sem conta | Só a tela de entrar e a página de privacidade | Nada |
-| Cliente com conta | Notícias no ar, itens À venda, sem custo, e os próprios fichários | Só os próprios fichários e a própria conta. O carrinho fica só no aparelho |
+| Visitante sem conta | Notícias no ar e itens À venda, sem custo | Nada. O carrinho fica só no aparelho |
+| Cliente com conta | O mesmo, mais os próprios fichários | Só os próprios fichários e a própria conta. O carrinho fica só no aparelho |
 | Dono | Tudo da loja, com custo, e a soma da demanda | Tudo da loja |
 
 Toda conta nova é de cliente. Vira dono só quem entra na lista de donos, pelo SQL Editor. Quem acessa o painel do Supabase ou a chave secreta passa por cima dessas regras: não compartilhe.
@@ -334,7 +349,7 @@ O plano grátis não faz backup. Use `7-Backup-da-nuvem.cmd`, na pasta `estoque-
 | `publico/` | Base da área pública: menu, conta e visual |
 | `fichario/` | Página dos fichários. O `exporta.js` cuida do botão Compartilhar |
 | `inicio/` | Aplicação do cliente: home, catálogo, carrinho e sorteios |
-| `entrar/` | Porta da loja: entrar, criar conta, Minha conta |
+| `entrar/` | Entrar, criar conta e Minha conta |
 | `privacidade/` | Política de privacidade e termos de uso (rascunho) |
 | `noticias/` | Página em que o dono escreve as notícias da home |
 | `publico/icones.js` | Ícones da aplicação do cliente |
@@ -349,7 +364,7 @@ O plano grátis não faz backup. Use `7-Backup-da-nuvem.cmd`, na pasta `estoque-
 | `supabase/7-demanda.sql` | Soma a procura de todos os fichários para o painel de demanda, com teste de segurança. Rode uma vez no SQL Editor, depois do 6 |
 | `supabase/8-imagens-selados.sql` | Guarda a imagem escolhida ou a sua foto de cada selado. Rode uma vez no SQL Editor, depois do 3 |
 | `supabase/9-precos-selados.sql` | Busca todo dia o preço dos selados nos EUA. Rode uma vez no SQL Editor, depois do 3 e do 4 |
-| `supabase/10-loja.sql` | Lista do que está à venda, só para quem entrou, e as notícias, com teste de segurança. Rode uma vez no SQL Editor, depois do 3, do 5 e do 8 |
+| `supabase/10-loja.sql` | Lista pública do que está à venda e as notícias, com teste de segurança. Rode uma vez no SQL Editor, depois do 3, do 5 e do 8 |
 | `facetas.svg`, `facetas-fundo.svg`, `facetas-faixa.svg` | Triângulos dos cartões, do fundo da página e das faixas do topo e das janelas |
 | `vendor/` | Biblioteca do Supabase 2.121.0 e fontes Figtree e Oxanium, com as licenças |
 

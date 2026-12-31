@@ -1,5 +1,5 @@
 /* Base da área pública: menu, conta (entrar, criar, trocar senha, apagar) e sessão.
-   Cada parte pública é uma pasta com a sua página: entrar/, fichario/ e noticias/ usam esta base. A home do cliente, inicio/, tem visual próprio e manda para entrar/ quem não tem conta aberta. Para criar outra,
+   Cada parte pública é uma pasta com a sua página: entrar/, fichario/ e noticias/ usam esta base. A home do cliente, inicio/, tem visual próprio e manda para entrar/ quem precisa de conta. Para criar outra,
    copie fichario/index.html, escreva o script dela e acrescente uma linha em SECOES. */
 window.Publico = (() => {
 'use strict';
