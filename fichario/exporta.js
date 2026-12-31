@@ -6,7 +6,7 @@ const { $, el, inteiro, plural, recado, reais, lePrecos, precoLido, doTcgdex, no
 const PARTES = [['tenho', 'Tenho', '#2d7ba2'], ['procuro', 'Procuro', '#cb4562']], POR_IMAGEM = 20;
 /* Endereço grande demais não abre o WhatsApp. Acima disso, o texto é copiado. */
 const MAX_LINK = 6000;
-let dados = null, ver = 'tudo', comValor = false, vez = 0, prontas = {};
+let dados = null, ver = 'tudo', comValor = false, vez = 0, prontas = {}, folhas = new Set();
 
 /* Cartas iguais, na mesma situação, viram uma linha com a quantidade. Ordem: coleção e número. */
 function junta(cartas, situacao) {
@@ -15,7 +15,9 @@ function junta(cartas, situacao) {
   const t = (a, b) => String(a ?? '').localeCompare(String(b ?? ''), 'pt-BR', { numeric: true });
   return [...m.values()].sort((a, b) => t(a.colecao, b.colecao) || t(a.id_impresso, b.id_impresso) || t(a.nome, b.nome));
 }
-const partes = () => PARTES.filter(([s]) => ver === 'tudo' || ver === s).map(([s, nome, cor]) => ({ s, nome, cor, l: junta(dados.cartas, s) })).filter(p => p.l.length);
+/* "folhas" guarda as folhas escolhidas, contadas a partir de 1. Vazio quer dizer todas. */
+const folhaDe = c => Math.floor(c.bolso / dados.cabe) + 1, escolhidas = () => folhas.size ? dados.cartas.filter(c => folhas.has(folhaDe(c))) : dados.cartas;
+const partes = () => PARTES.filter(([s]) => ver === 'tudo' || ver === s).map(([s, nome, cor]) => ({ s, nome, cor, l: junta(escolhidas(), s) })).filter(p => p.l.length);
 const total = l => l.reduce((n, c) => n + c.quantas, 0);
 const valor = c => comValor && precoLido(c.carta_id) != null ? reais(precoLido(c.carta_id)) : '';
 /* Asterisco, sublinhado, til e crase mudam a letra no WhatsApp. */
@@ -34,17 +36,26 @@ function texto() {
 }
 function mostra() {
   prontas = {}; vez++; for (const t of Object.values(TIPOS)) { $(t.b).textContent = t.nome; $(t.b).disabled = false; } $('de-msg').textContent = '';
-  for (const b of $('de-ver').children) { const n = b.dataset.v === 'tudo' ? dados.cartas.length : dados.cartas.filter(c => c.situacao === b.dataset.v).length; b.setAttribute('aria-pressed', b.dataset.v === ver); b.querySelector('i').textContent = inteiro(n); b.disabled = !n; }
+  const l = escolhidas(); if (ver !== 'tudo' && !l.some(c => c.situacao === ver)) ver = 'tudo';
+  for (const b of $('de-folhas').children) b.setAttribute('aria-pressed', b.dataset.f ? folhas.has(Number(b.dataset.f)) : !folhas.size);
+  for (const b of $('de-ver').children) { const n = b.dataset.v === 'tudo' ? l.length : l.filter(c => c.situacao === b.dataset.v).length; b.setAttribute('aria-pressed', b.dataset.v === ver); b.querySelector('i').textContent = inteiro(n); b.disabled = !n; }
   $('de-texto').value = texto();
 }
 /* Os preços chegam depois. O texto só é refeito se a pessoa não mexeu nele. */
 async function precos() {
   const antes = $('de-texto').value, v = vez; $('de-msg').textContent = 'Buscando os preços…';
-  try { const falhas = await lePrecos([...new Set(dados.cartas.map(c => c.carta_id))], () => {}, () => v !== vez); if (v !== vez) return; $('de-msg').textContent = falhas ? 'Alguns preços não carregaram agora.' : ''; if ($('de-texto').value === antes) $('de-texto').value = texto(); }
+  try { const falhas = await lePrecos([...new Set(escolhidas().map(c => c.carta_id))], () => {}, () => v !== vez); if (v !== vez) return; $('de-msg').textContent = falhas ? 'Alguns preços não carregaram agora.' : ''; if ($('de-texto').value === antes) $('de-texto').value = texto(); }
   catch { if (v === vez) $('de-msg').textContent = 'Não consegui carregar os preços agora.'; }
 }
+/* Só entram folhas com cartas. O primeiro toque em um número deixa só aquela folha, e os seguintes somam ou tiram. */
+function pintaFolhas() {
+  const com = [...new Set(dados.cartas.map(folhaDe))].sort((a, b) => a - b), muda = () => { mostra(); if (comValor) precos(); };
+  const todas = el('button', { type: 'button', textContent: 'Todas', onclick: () => { folhas.clear(); muda(); } });
+  $('de-folhas').replaceChildren(todas, ...com.map(f => { const b = el('button', { type: 'button', textContent: f, ariaLabel: `Folha ${f}`, onclick: () => { if (!folhas.delete(f)) folhas.add(f); if (folhas.size === com.length) folhas.clear(); muda(); } }); b.dataset.f = f; return b; }));
+  $('de-parte').hidden = com.length < 2;
+}
 function abre(fichario, cartas) {
-  dados = { nome: fichario.nome, cartas }; ver = 'tudo'; comValor = guarda.ler('exporta.preco') === true; $('de-preco').checked = comValor;
+  dados = { nome: fichario.nome, cartas, cabe: fichario.colunas * fichario.linhas }; ver = 'tudo'; folhas.clear(); pintaFolhas(); comValor = guarda.ler('exporta.preco') === true; $('de-preco').checked = comValor;
   mostra(); $('d-exporta').showModal(); if (comValor) precos();
 }
 for (const b of $('de-ver').children) b.onclick = () => { ver = b.dataset.v; mostra(); if (comValor) precos(); };
@@ -141,7 +152,7 @@ async function cria(tipo) {
   const v = vez, emPdf = tipo === 'pdf', f = [], folhas = partes().flatMap(p => Array.from({ length: Math.ceil(p.l.length / POR_IMAGEM) }, (_, k) => [p, p.l.slice(k * POR_IMAGEM, (k + 1) * POR_IMAGEM), k + 1, Math.ceil(p.l.length / POR_IMAGEM), emPdf]));
   const trava = s => { for (const t of Object.values(TIPOS)) $(t.b).disabled = s; }; trava(true);
   try {
-    if (comValor) await lePrecos([...new Set(dados.cartas.map(c => c.carta_id))], () => {}, () => v !== vez).catch(() => {});
+    if (comValor) await lePrecos([...new Set(escolhidas().map(c => c.carta_id))], () => {}, () => v !== vez).catch(() => {});
     await Promise.all([document.fonts.load(letra(20)), document.fonts.load(letra(20, 800))]).catch(() => {});
     for (const q of folhas) { if (v !== vez) return; $('de-msg').textContent = `Criando ${emPdf ? 'página' : 'imagem'} ${f.length + 1} de ${folhas.length}…`; f.push(await pagina(...q)); }
     const l = emPdf ? [await pdf(f)] : f.map(x => x.arquivo); if (v !== vez) return;
