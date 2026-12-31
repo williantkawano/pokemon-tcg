@@ -189,7 +189,14 @@ addEventListener('storage', e => { if (e.key !== 'estoque.carrinho') return; car
 
 const c = conexao();
 try { const v = validaConexao(c.url, c.chave); sb = window.supabase.createClient(v.url, v.chave); } catch { estado = 'preparando'; }
-if (!sb) return pinta();
-pinta(); carrega();
-sb.auth.onAuthStateChange((ev, s) => { $('entrar').textContent = s ? 'Minha conta' : 'Entrar'; });
+const mostra = () => { document.querySelector('.pg').hidden = false; };
+if (!sb) { mostra(); return pinta(); }
+/* A loja só abre para quem tem conta. O endereço pedido fica guardado, para voltar a ele depois de entrar.
+   Esta parte é só navegação: quem impede a leitura sem conta é o Supabase, em supabase/10-loja.sql. */
+let dentro = false;
+sb.auth.onAuthStateChange((ev, s) => {
+  if (!s) { try { if (ev === 'INITIAL_SESSION') sessionStorage.setItem('estoque.volta', location.hash); } catch { /* sem espaço: volta ao início */ } return location.replace('../entrar/'); }
+  if (dentro) return;
+  dentro = true; mostra(); pinta(); setTimeout(carrega, 0); /* fora do aviso do Supabase, que trava a sessão */
+});
 })();

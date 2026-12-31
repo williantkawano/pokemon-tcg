@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src https://*.supabase.co; form-action 'none'; base-uri 'none'">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#FCE7EC">
+<title>Entrar, Dieiqui TCG</title>
+<link rel="icon" href="../logo.svg?v=53">
+<link rel="stylesheet" href="../estilo.css?v=53">
+<link rel="stylesheet" href="../facetas.css?v=53">
+<link rel="stylesheet" href="../publico/publico.css?v=55">
+</head>
+<body class="publico">
+<header><div class="w">
+  <h1 class="marca"><a href="./" id="inicio" aria-label="Dieiqui TCG, página inicial"><img src="../logo.svg?v=53" alt="" width="28" height="28"><span>Dieiqui <b>TCG</b></span></a></h1>
+  <nav id="nav" aria-label="Partes do site" hidden></nav>
+  <button id="minha-conta" class="ciano" hidden>Minha conta</button>
+</div></header>
+
+<main id="t-conta" class="w conta" hidden>
+  <section id="apresenta"><div>
+    <h2>Entre para ver a loja</h2>
+    <p>Com a sua conta grátis, você vê os cards e os produtos selados, monta o carrinho e cria os seus fichários.</p>
+  </div></section>
+</main>
+<main id="t-parte" class="w" hidden></main>
+
+<dialog id="d-conta" aria-label="Minha conta"></dialog>
+<div id="recado" role="status"></div>
+<script src="../config.js"></script>
+<script src="../vendor/supabase.js"></script>
+<script src="../comum.js?v=53"></script>
+<script src="../publico/base.js?v=55"></script>
+<script src="entrar.js?v=55"></script>
+</body>
+</html>

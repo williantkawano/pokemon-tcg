@@ -16,3 +16,7 @@
 @media(max-width:760px){.conta{grid-template-columns:minmax(0,1fr);padding-block:16px;gap:16px}#apresenta{min-height:0;padding-top:90px}#apresenta>div{padding:16px 40px 18px 16px}.conta form{grid-column:1}.publico nav{order:0;width:auto}.publico nav a{flex:none}.publico header .w{flex-wrap:nowrap;gap:8px}.publico .marca{font-size:15px;white-space:nowrap}.publico header button,.publico nav a{font-size:13px;padding-inline:10px;white-space:nowrap}}
 /* No celular, a marca mostra só o desenho, para caberem as partes do site e a conta em uma linha. */
 @media(max-width:480px){.publico .marca span{display:none}}
+/* Entrar com outra conta */
+.provedores{display:grid;gap:10px}.conta .provedor{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:46px;font-size:16px;color:#1e293b;background:#fff;box-shadow:inset 0 0 0 2px #9ccfe4;clip-path:none}.conta .provedor:hover{background:#edf8fd}
+.ou{display:flex;align-items:center;gap:12px;color:#475569}.ou::before,.ou::after{content:"";flex:1;height:1px;background:#9ccfe4}.conta .provedores+.aviso:empty{display:none}
+.texto{max-width:760px;padding-block:28px 56px}.texto h2{margin-top:32px}.texto h3{margin:20px 0 4px;font-size:18px}.texto :is(p,li){font-size:16px;line-height:1.55}.texto ul{padding-left:20px}

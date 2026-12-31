@@ -1,10 +1,10 @@
--- Loja do cliente: a lista pública do que está à venda e as notícias da home.
+-- Loja do cliente: a lista do que está à venda e as notícias da home.
 -- Onde rodar: painel do Supabase > SQL Editor. Cole tudo e clique em Run. Rode antes o 3-app.sql, o 5-fotos.sql e o 8-imagens-selados.sql.
 -- Pode rodar de novo sem perder dados. Não muda nada no estoque.
 --
 -- O que aparece para o cliente: só itens da loja com a situação "À venda", com preço e com unidade em estoque.
 -- O que nunca aparece: custo, caixa, histórico, coleção pessoal, bulk e a quantidade exata acima de 10.
--- As tabelas do estoque continuam fechadas. O cliente só alcança as duas funções daqui.
+-- As tabelas do estoque continuam fechadas. O cliente só alcança as duas funções daqui, e só depois de entrar na conta.
 
 BEGIN;
 
@@ -69,8 +69,9 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
   LEFT JOIN public.fotos_selados fs ON i.tipo = 'selado' AND fs.produto = substring(i.sku FROM '^sel-(.+?_[A-Z0-9]+_[A-Z]+)_')
   WHERE i.id = loja_foto.item
 $$;
-REVOKE ALL ON FUNCTION public.loja_vitrine(), public.loja_foto(bigint) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.loja_vitrine(), public.loja_foto(bigint) TO anon, authenticated;
+-- Só quem entrou na conta vê a loja, desde 31/12/2026. Antes, qualquer visitante via.
+REVOKE ALL ON FUNCTION public.loja_vitrine(), public.loja_foto(bigint) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.loja_vitrine(), public.loja_foto(bigint) TO authenticated;
 
 -- Confere a segurança como alguém sem conta e como um visitante com conta (um código inventado). Se algo vazar, tudo é desfeito.
 DO $$
@@ -81,6 +82,7 @@ BEGIN
   SELECT coalesce(array_agg(DISTINCT k), '{}') INTO campos FROM jsonb_array_elements(public.loja_vitrine() -> 'itens') x, jsonb_object_keys(x) k
   WHERE k IN ('custo','local','quantidade','referencia_eur','situacao','area');
   ruins := ruins || campos;
+  IF has_function_privilege('anon', 'public.loja_vitrine()', 'EXECUTE') OR has_function_privilege('anon', 'public.loja_foto(bigint)', 'EXECUTE') THEN ruins := ruins || 'a loja, sem ter conta'::text; END IF;
   PERFORM set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-000000000000","role":"authenticated"}', true);
   PERFORM set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000000', true);
   FOREACH t IN ARRAY ARRAY['cartas','itens_estoque','movimentacoes','estoque_atual','fotos_cartas','fotos_selados','noticias'] LOOP

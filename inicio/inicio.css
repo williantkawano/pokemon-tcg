@@ -68,3 +68,4 @@ a{color:#276f94;text-decoration:none}a:hover{color:#b03750}
 /* A altura do banner acompanha a notícia mais longa, para nada ser cortado. */
 .palco{height:auto;min-height:400px;display:grid}.slide{position:relative;grid-area:1/1;display:flex}.slide .txt{height:auto}.slide.saiu{visibility:hidden}
 @container (max-width:760px){.palco{height:auto;min-height:372px}.slide{flex-direction:column;justify-content:space-between}.leque{position:relative;flex:none;margin-top:16px}}
+.rodape a{color:#8fd0e8;text-decoration:underline}.rodape a.bt{color:#fff;text-decoration:none}
