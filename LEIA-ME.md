@@ -187,7 +187,7 @@ Pedido do Will em 01/01/2027: adiantar o cadastro do endereço, com a localizaç
 - **Para ligar:** rode uma vez [`supabase/11-enderecos.sql`](supabase/11-enderecos.sql) no [SQL Editor](https://supabase.com/dashboard/project/_/sql/new), antes de abrir o cadastro. Deve aparecer **Pronto**. Sem ele, o site funciona e só não mostra a parte do endereço.
 - **Quem vê:** só a própria pessoa, pelo site. Você consegue ver pelo painel do Supabase. O backup semanal passa a ter endereços de clientes: guarde essa pasta com cuidado.
 - **Ver um endereço antes de existir a tela de pedidos:** `SELECT u.email, e.* FROM privado.enderecos e JOIN auth.users u ON u.id = e.usuario_id;`
-- **Custo:** nenhum. A busca é do [ViaCEP](https://viacep.com.br/), gratuito, que recebe só o CEP e pode bloquear uso em massa.
+- **Custo:** nenhum. A busca é do [ViaCEP](https://viacep.com.br/), gratuito, que recebe só o CEP e pode bloquear uso em massa. Testado de verdade em 01/01/2027, com CEP de rua, de cidade inteira e inexistente.
 - **Para a etapa de pagamento:** a Baymard também recomenda deixar comprar sem conta e oferecer a conta no fim. Vale decidir isso quando o pagamento for construído.
 
 ### Formas de entrar

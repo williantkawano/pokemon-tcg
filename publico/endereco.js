@@ -27,7 +27,7 @@ function formulario(sb, { atual, pronto, explica, outros = [], classe = '' }) {
     campo('Bairro', 'bairro', { maxLength: 80, autocomplete: 'shipping address-level3' }, 'largo'),
     campo('Cidade', 'cidade', { maxLength: 80, autocomplete: 'shipping address-level2' }), el('label', {}, 'Estado', uf),
     el('p', { className: 'aviso largo', role: 'alert' }), el('div', { className: 'botoes largo' }, el('button', { className: 'forte', type: 'submit', textContent: 'Guardar endereço' }), ...outros));
-  const f = form.elements; let ultimo = numeros(f.cep.value), achado = true, insistiu = '';
+  const f = form.elements; let ultimo = numeros(f.cep.value), achado = true, insistiu = '', veioDoCep = !!atual;
   /* Cidade e estado que vieram do CEP ficam travados, para nunca discordarem dele. */
   const trava = sim => { f.cidade.readOnly = sim; uf.disabled = sim; };
   const ajustaNumero = () => { f.numero.readOnly = semNumero.checked; if (semNumero.checked) f.numero.value = 'S/N'; else if (f.numero.value === 'S/N') f.numero.value = ''; };
@@ -35,6 +35,7 @@ function formulario(sb, { atual, pronto, explica, outros = [], classe = '' }) {
   f.cep.oninput = async () => {
     f.cep.value = comTraco(f.cep.value); const cep = numeros(f.cep.value);
     if (cep === ultimo) return; ultimo = cep; achado = true; trava(false); dica.textContent = ''; if (cep.length < 8) return;
+    if (veioDoCep) { for (const k of ['rua', 'bairro', 'cidade', 'uf']) f[k].value = ''; veioDoCep = false; } /* o endereço do CEP anterior não serve mais */
     dica.textContent = 'Procurando o CEP…';
     let d; const abre = () => form.classList.remove('so-cep'); /* o resto do formulário só aparece depois do CEP */
     try { d = await buscaCep(cep); } catch { abre(); if (ultimo === cep) dica.textContent = 'Não deu para buscar o CEP agora. Preencha o endereço abaixo.'; return; }
@@ -42,7 +43,7 @@ function formulario(sb, { atual, pronto, explica, outros = [], classe = '' }) {
     abre();
     if (!d) { achado = false; dica.textContent = 'Não achamos este CEP. Confira os números ou preencha o endereço abaixo.'; return; }
     /* Troca tudo, para não misturar a rua de um CEP com a cidade de outro. CEP de cidade inteira vem sem rua. */
-    for (const k of ['rua', 'bairro', 'cidade', 'uf']) f[k].value = d[k] ?? '';
+    for (const k of ['rua', 'bairro', 'cidade', 'uf']) f[k].value = d[k] ?? ''; veioDoCep = true;
     trava(!!(d.cidade && d.uf)); semNumero.checked = false; f.numero.value = f.complemento.value = ''; ajustaNumero(); dica.textContent = d.rua ? 'Endereço preenchido. Falta o número.' : 'Este CEP vale para a cidade toda. Preencha a rua e o bairro.'; (d.rua ? f.numero : f.rua).focus();
   };
   aoEnviar(form, async x => {
