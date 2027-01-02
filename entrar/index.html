@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src https://*.supabase.co; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src https://*.supabase.co https://viacep.com.br; form-action 'none'; base-uri 'none'">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#FCE7EC">
@@ -11,7 +11,7 @@
 <link rel="icon" href="../logo.svg?v=53">
 <link rel="stylesheet" href="../estilo.css?v=53">
 <link rel="stylesheet" href="../facetas.css?v=53">
-<link rel="stylesheet" href="../publico/publico.css?v=56">
+<link rel="stylesheet" href="../publico/publico.css?v=57">
 </head>
 <body class="publico">
 <header><div class="w">
@@ -26,14 +26,15 @@
     <p id="motivo-texto">Ver a loja não precisa de conta. Ela é grátis e serve para comprar, participar dos sorteios e montar os seus fichários.</p>
   </div></section>
 </main>
-<main id="t-parte" class="w" hidden></main>
+<main id="t-parte" class="w" hidden><section id="t-endereco" class="cartao f-painel" hidden></section></main>
 
 <dialog id="d-conta" aria-label="Minha conta"></dialog>
 <div id="recado" role="status"></div>
 <script src="../config.js"></script>
 <script src="../vendor/supabase.js"></script>
 <script src="../comum.js?v=53"></script>
-<script src="../publico/base.js?v=56"></script>
-<script src="entrar.js?v=56"></script>
+<script src="../publico/base.js?v=57"></script>
+<script src="../publico/endereco.js?v=57"></script>
+<script src="entrar.js?v=57"></script>
 </body>
 </html>

@@ -99,16 +99,27 @@ function aviso(titulo, t, tentar) {
 }
 
 /* ---------- Minha conta ---------- */
+/* Parte do endereço. Só aparece nas páginas que carregam endereco.js e depois de rodar o supabase/11-enderecos.sql. */
+async function parteEndereco(caixa) {
+  const E = window.Endereco; if (!E || naGestao) return;
+  let e; try { e = await E.le(sb); } catch { return; }
+  const botao = (t, onclick, className = 'ciano') => el('button', { type: 'button', className, textContent: t, onclick }), erro = el('p', { className: 'aviso', role: 'alert' }), volta = () => parteEndereco(caixa);
+  const muda = () => { caixa.replaceChildren(el('h3', { textContent: 'Endereço de entrega' }), E.formulario(sb, { atual: e, explica, outros: [botao('Cancelar', volta)], pronto: async () => { await volta(); recado('Endereço guardado.'); } })); caixa.querySelector('input').focus(); };
+  const apaga = async ev => { const b = ev.currentTarget; b.disabled = true; try { tira(await sb.rpc('apagar_meu_endereco')); await volta(); recado('Endereço apagado.'); } catch (x) { erro.textContent = explica(x); b.disabled = false; } };
+  caixa.replaceChildren(el('h3', { textContent: 'Endereço de entrega' }), el('p', { className: e ? 'onde' : 'suave', textContent: e ? E.resumo(e) : 'Ainda não cadastrado. Guarde agora para comprar mais rápido depois.' }),
+    el('div', { className: 'botoes' }, botao(e ? 'Mudar endereço' : 'Cadastrar endereço', muda), e ? botao('Apagar endereço', apaga, '') : null), erro);
+}
 async function minhaConta() {
   const d = $('d-conta'), { data } = await sb.auth.getSession(), dono = (await sb.rpc('app_sou_dono')).data === true; let certeza = false;
   const erro = el('p', { className: 'aviso', role: 'alert' });
   const apagar = el('button', { type: 'button', textContent: 'Apagar minha conta', onclick: async () => {
-    if (!certeza) { certeza = true; apagar.textContent = 'Apagar conta e fichários para sempre'; apagar.classList.add('forte'); return; }
+    if (!certeza) { certeza = true; apagar.textContent = 'Apagar conta, endereço e fichários para sempre'; apagar.classList.add('forte'); return; }
     apagar.disabled = true;
-    try { tira(await sb.rpc('app_apagar_conta')); despedida = 'Sua conta e os seus fichários foram apagados.'; await sb.auth.signOut({ scope: 'local' }); d.close(); } catch (e) { erro.textContent = explica(e); } finally { apagar.disabled = false; }
+    try { tira(await sb.rpc('app_apagar_conta')); despedida = 'Sua conta, o seu endereço e os seus fichários foram apagados.'; await sb.auth.signOut({ scope: 'local' }); d.close(); } catch (e) { erro.textContent = explica(e); } finally { apagar.disabled = false; }
   } });
+  const caixa = el('section', { className: 'parte-endereco' }); parteEndereco(caixa);
   d.replaceChildren(el('div', { className: 'barra' }, el('h2', { textContent: 'Minha conta' }), el('button', { className: 'ciano', textContent: 'Fechar', onclick: () => d.close() })),
-    el('p', { textContent: data.session?.user.email ?? '' }),
+    el('p', { textContent: data.session?.user.email ?? '' }), caixa,
     el('div', { className: 'botoes' }, el('button', { className: 'ciano', textContent: 'Sair', onclick: async () => { await sb.auth.signOut({ scope: 'local' }); d.close(); } }),
       dono ? (naGestao ? el('a', { href: RAIZ, textContent: 'Ir para a gestão da loja' }) : null) : apagar), erro);
   d.showModal();

@@ -134,7 +134,7 @@ Cada pessoa cria uma conta e monta os próprios fichários. A seção **Fichári
 - **Abrir como um fichário de verdade.** No computador, a capa fica à esquerda e a folha 1 à direita. Depois vêm 2 e 3, 4 e 5. No celular aparece uma folha por vez, sem a capa.
 - **Personalizar:** nome e seis cores.
 - **Quem vê:** só a própria pessoa. Outro visitante não abre o fichário nem com o endereço dele. Pelo painel do Supabase, o dono do projeto consegue ver todos. O painel de demanda mostra só a soma, sem dizer de quem é.
-- **Apagar a conta:** em **Minha conta**. Os fichários vão junto. A conta de quem cuida da loja não pode ser apagada por ali.
+- **Apagar a conta:** em **Minha conta**. Os fichários e o endereço vão junto. A conta de quem cuida da loja não pode ser apagada por ali.
 - **Ver uma coleção inteira.** Na busca, basta escolher a coleção. As próximas cartas aparecem ao rolar. O catálogo em português não tem as cartas de algumas coleções, como Coleção Básica e Destinos Ocultos: nesses casos elas vêm em inglês.
 - **Busca por artista.** Ao colocar uma carta no fichário, preencha **Artista** com o nome ou parte dele. Dá para juntar com nome, número e coleção. No estoque, digite o artista na busca do topo. Cartas sem artista cadastrado no catálogo não aparecem.
 - **Ordenar a busca** por nome, tipo, maior ou menor preço. O preço é a mesma referência estrangeira da gestão (média do Cardmarket ou, sem ela, TCGplayer), em reais. Não é o preço do Brasil nem o da loja. Como o catálogo informa o preço carta por carta, essa ordem funciona em buscas de até 800 cartas.
@@ -175,6 +175,21 @@ Proposta do Claude, para o Will revisar:
 
 Depois de entrar, a pessoa volta para onde estava: o carrinho, os sorteios ou a parte aberta.
 
+### Endereço de entrega
+
+Pedido do Will em 01/01/2027: adiantar o cadastro do endereço, com a localização correta.
+
+- **Quando aparece:** logo depois de entrar, uma vez por aparelho, com **Agora não**. Também fica em **Minha conta**, para cadastrar, mudar ou apagar. Nenhuma forma de entrar traz o endereço completo sozinha.
+- **Como funciona:** a pessoa digita o nome e o CEP. Só depois aparecem os outros campos, com rua, bairro, cidade e estado preenchidos. Faltam o número e o complemento.
+- **Para o endereço sair certo:** cidade e estado ficam travados quando vêm do CEP; há **Sem número** e **Não sei o meu CEP**; um CEP que não existe pede confirmação antes de guardar. Se a busca de CEP falhar, dá para preencher à mão.
+- **Comparação feita em 01/01/2027:** o [guia dos Correios](https://www.correios.com.br/enviar/precisa-de-ajuda/como-enderecar-suas-encomendas) pede nome, rua, número, bairro, CEP, cidade e estado, com complemento se houver e "s/n" sem número. A [Shopify](https://help.shopify.com/pt-BR/manual/checkout-settings/address-collection-preferences) usa os mesmos campos no Brasil, com número e bairro separados e obrigatórios. A [Baymard](https://baymard.com/blog/ecommerce-checkout-usability), que pesquisa compras online, recomenda preencher cidade e estado pelo CEP. Não consegui abrir as telas do Mercado Livre, da Liga Pokémon nem da MYP.
+- **O que ficou de fora:** GPS e mapa, porque o envio é pelo endereço escrito, e a localização do celular é um dado a mais para proteger. CPF e telefone, que podem ser pedidos no fechamento do pedido se a transportadora exigir.
+- **Para ligar:** rode uma vez [`supabase/11-enderecos.sql`](supabase/11-enderecos.sql) no [SQL Editor](https://supabase.com/dashboard/project/_/sql/new), antes de abrir o cadastro. Deve aparecer **Pronto**. Sem ele, o site funciona e só não mostra a parte do endereço.
+- **Quem vê:** só a própria pessoa, pelo site. Você consegue ver pelo painel do Supabase. O backup semanal passa a ter endereços de clientes: guarde essa pasta com cuidado.
+- **Ver um endereço antes de existir a tela de pedidos:** `SELECT u.email, e.* FROM privado.enderecos e JOIN auth.users u ON u.id = e.usuario_id;`
+- **Custo:** nenhum. A busca é do [ViaCEP](https://viacep.com.br/), gratuito, que recebe só o CEP e pode bloquear uso em massa.
+- **Para a etapa de pagamento:** a Baymard também recomenda deixar comprar sem conta e oferecer a conta no fim. Vale decidir isso quando o pagamento for construído.
+
 ### Formas de entrar
 
 | Forma de entrar | Custo | Observação |
@@ -193,9 +208,9 @@ Depois de entrar, a pessoa volta para onde estava: o carrinho, os sorteios ou a 
 
 ### Abrir a entrada dos clientes
 
-Até o passo 6, ninguém cria conta. O passo 6 abre o cadastro. Não é preciso rodar nenhum arquivo SQL.
+Até o passo 6, ninguém cria conta. O passo 6 abre o cadastro.
 
-1. **Publique o código** (junte o PR).
+1. **Publique o código** (junte o PR) e rode o [`supabase/11-enderecos.sql`](supabase/11-enderecos.sql) uma vez.
 2. **E-mails.** O envio padrão do Supabase só atende a equipe do projeto, 2 por hora. Crie um Gmail só da loja, ligue a verificação em duas etapas e gere uma **senha de app**. No Supabase, em Authentication > Emails > SMTP, preencha: servidor `smtp.gmail.com`, porta `587`, usuário e remetente com o Gmail da loja, e a senha de app. O Supabase começa com 30 e-mails por hora, e o Gmail comum tem um limite diário, de cerca de 100 a 150 segundo a Mailtrap. Quando houver domínio próprio, troque por um serviço como Resend ou Brevo.
 3. **Endereços.** Em Authentication > URL Configuration, ponha `https://williantkawano.github.io/pokemon-tcg/entrar/` em **Site URL** e acrescente `https://williantkawano.github.io/pokemon-tcg/**` em **Redirect URLs**. Se a loja mudar de hospedagem, troque os dois.
 4. **Google.** No [Google Auth Platform](https://console.cloud.google.com/auth/overview), crie um projeto, informe nome e e-mail da loja, escolha público **Externo** e **Publish app**. Em **Clients**, crie um cliente do tipo **Web application**, com origem `https://williantkawano.github.io` e endereço de retorno `https://vwmucistdqviqxqunlml.supabase.co/auth/v1/callback`. Copie o Client ID e o Client Secret para Authentication > Sign In / Providers > **Google**, no Supabase, e ligue. A tela do Google vai mostrar o endereço do Supabase, e não o nome da loja, até haver domínio próprio e verificação da marca.
@@ -255,7 +270,7 @@ As regras ficam no banco, não só na tela. Mesmo quem mexer no endereço ou no 
 | Quem | Vê | Pode mudar |
 | --- | --- | --- |
 | Visitante sem conta | Notícias no ar e itens À venda, sem custo | Nada. O carrinho fica só no aparelho |
-| Cliente com conta | O mesmo, mais os próprios fichários | Só os próprios fichários e a própria conta. O carrinho fica só no aparelho |
+| Cliente com conta | O mesmo, mais os próprios fichários e o próprio endereço | Só os próprios fichários, o endereço e a própria conta. O carrinho fica só no aparelho |
 | Dono | Tudo da loja, com custo, e a soma da demanda | Tudo da loja |
 
 Toda conta nova é de cliente. Vira dono só quem entra na lista de donos, pelo SQL Editor. Quem acessa o painel do Supabase ou a chave secreta passa por cima dessas regras: não compartilhe.
@@ -365,6 +380,7 @@ O plano grátis não faz backup. Use `7-Backup-da-nuvem.cmd`, na pasta `estoque-
 | `supabase/8-imagens-selados.sql` | Guarda a imagem escolhida ou a sua foto de cada selado. Rode uma vez no SQL Editor, depois do 3 |
 | `supabase/9-precos-selados.sql` | Busca todo dia o preço dos selados nos EUA. Rode uma vez no SQL Editor, depois do 3 e do 4 |
 | `supabase/10-loja.sql` | Lista pública do que está à venda e as notícias, com teste de segurança. Rode uma vez no SQL Editor, depois do 3, do 5 e do 8 |
+| `supabase/11-enderecos.sql` | Endereço de entrega dos clientes, com teste de segurança. Rode uma vez no SQL Editor, depois do 3 |
 | `facetas.svg`, `facetas-fundo.svg`, `facetas-faixa.svg` | Triângulos dos cartões, do fundo da página e das faixas do topo e das janelas |
 | `vendor/` | Biblioteca do Supabase 2.121.0 e fontes Figtree e Oxanium, com as licenças |
 
