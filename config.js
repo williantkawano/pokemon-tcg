@@ -3,7 +3,8 @@
 window.ESTOQUE_CONFIG = {
   url: 'https://vwmucistdqviqxqunlml.supabase.co',
   chave: 'sb_publishable_p9oU_5P1yxUWi2ko5p1l8w_q5vrgaVN',
-  cadastro: false, // true mostra "Criar conta" a quem visita. Só mude depois de seguir "Abrir os fichários ao público", no LEIA-ME.
+  x: false, // true mostra o botão Continuar com X. Mude só depois de ligar X / Twitter (OAuth 2.0) no Supabase. Google, Discord e Facebook aparecem sozinhos.
+  contato: '', // e-mail da loja, mostrado na página de privacidade. Use um da loja, não o seu pessoal: este arquivo é público.
   canal: '', // endereço do canal, como https://www.youtube.com/@nome. Vazio: o botão não aparece na home do cliente.
   whatsapp: '', // só números, com 55 e DDD, como 5511999999999. Vazio: o botão não aparece. Este arquivo é público.
 };

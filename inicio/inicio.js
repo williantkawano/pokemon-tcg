@@ -53,6 +53,15 @@ function abreFicha(i) {
   d.showModal(); d.scrollTop = 0;
 }
 
+/* ---------- Conta: ver a loja e encher o carrinho não pede login ---------- */
+let logado = false;
+/* "para" diz à tela de entrar por que a conta foi pedida e para onde voltar. */
+const convite = (para, t) => el('a', { className: 'convite', href: `../entrar/?para=${para}`, textContent: t });
+function pintaConta() {
+  $('entrar').textContent = logado ? 'Minha conta' : 'Entrar'; $('entrar').href = logado ? '../entrar/?conta' : '../entrar/';
+  $('s-conta').hidden = logado; pintaCarrinho();
+}
+
 /* ---------- Carrinho: fica só neste aparelho e não reserva o produto ---------- */
 function muda(id, quanto) {
   const i = item(id), q = (carrinho.get(id) ?? 0) + quanto; if (!i) return;
@@ -68,7 +77,8 @@ function pintaCarrinho() {
   $('cesta').replaceChildren(el('h2', { textContent: 'Seu carrinho', tabIndex: -1 }),
     ...(l.length ? [...l.map(([i, q]) => el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: i.nome }), el('span', { textContent: `${reais(i.preco)}${linha(i) ? ', ' + linha(i) : ''}` })), passo(i, '−', -1, 'Tirar um'), el('b', { textContent: q }), passo(i, '+', 1, 'Pôr mais um', q >= i.disponivel))),
       el('p', { className: 'soma' }, el('span', { textContent: 'Total' }), el('span', { textContent: reais(l.reduce((s, [i, q]) => s + i.preco * q, 0)) })),
-      el('p', { className: 'suave', textContent: 'O pagamento pelo site ainda está em preparação. O carrinho fica guardado neste aparelho, mas não reserva os produtos. O frete não está incluído.' }), el('button', { className: 'bt', textContent: 'Finalizar pedido, em breve', disabled: true })]
+      el('p', { className: 'suave', textContent: 'O pagamento pelo site ainda está em preparação. O carrinho fica guardado neste aparelho, mas não reserva os produtos. O frete não está incluído.' }), el('button', { className: 'bt', textContent: 'Finalizar pedido, em breve', disabled: true }),
+      ...(logado ? [] : [el('p', { className: 'suave' }, 'Para finalizar, você vai precisar de uma conta grátis. ', convite('comprar', 'Entrar ou criar conta'))])]
       : [el('p', { className: 'suave', textContent: n && estado !== 'pronto' ? 'Os produtos do seu carrinho aparecem quando a loja carregar.' : 'Ainda está vazio. Toque em Pôr no carrinho em um card ou produto.' })]));
   if (foco) ([...$('cesta').querySelectorAll('[data-passo]')].find(b => b.dataset.passo === foco && !b.disabled) ?? $('cesta').querySelector('h2')).focus();
 }
@@ -152,6 +162,7 @@ function vaiPara() {
   for (const a of document.querySelectorAll('#nav a,#barra a')) if (a.dataset.parte === id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   document.title = id === 'inicio' ? 'Dieiqui TCG' : `${PARTES.find(p => p[0] === id)[1]}, Dieiqui TCG`;
   if (mudou) { scrollTo(0, 0); if (id !== 'inicio') $(lista ? 'l-titulo' : 's-titulo').focus({ preventScroll: true }); }
+  if (pedido === 'carrinho') { pintaCarrinho(); abreCarrinho(true); } /* volta de entrar/?para=comprar */
 }
 function pinta() { pintaNoticias(); pintaHome(); if (!$('v-lista').hidden) preparaLista(tipoLista); pintaCarrinho(); }
 
@@ -178,6 +189,8 @@ function monta() {
   $('contatos').replaceChildren(...[[c.canal, 'Canal no YouTube', /^https:\/\/(www\.)?youtube\.com\//], [c.whatsapp && `https://wa.me/${String(c.whatsapp).replace(/\D/g, '')}`, 'Falar no WhatsApp', /^https:\/\/wa\.me\/\d{12,13}$/]].filter(([u, , certo]) => certo.test(u ?? '')).map(([href, textContent]) => el('a', { className: 'bt', href, textContent, target: '_blank', rel: 'noopener noreferrer' })));
 }
 monta(); vaiPara(); addEventListener('hashchange', vaiPara);
+/* Entrar pelo topo volta à parte que estava aberta. */
+$('entrar').addEventListener('click', () => { try { sessionStorage.setItem('estoque.volta', location.hash); } catch { /* sem memória: volta ao início */ } });
 $('sacola').onclick = () => abreCarrinho($('cesta').hidden);
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('cesta').hidden) { abreCarrinho(false); $('sacola').focus(); } });
 $('q-inicio').oninput = pintaHome; $('q').oninput = $('q-colecao').onchange = $('q-ordem').onchange = () => { quantos = POR_VEZ; pintaLista(); };
@@ -191,5 +204,6 @@ const c = conexao();
 try { const v = validaConexao(c.url, c.chave); sb = window.supabase.createClient(v.url, v.chave); } catch { estado = 'preparando'; }
 if (!sb) return pinta();
 pinta(); carrega();
-sb.auth.onAuthStateChange((ev, s) => { $('entrar').textContent = s ? 'Minha conta' : 'Entrar'; });
+/* A loja é aberta para ver. A conta só é pedida nas ações que precisam dela: veja "Quando o login aparece" no LEIA-ME.md. */
+sb.auth.onAuthStateChange((ev, s) => { logado = !!s; pintaConta(); });
 })();
